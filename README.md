@@ -60,18 +60,28 @@ The order of the cards on the board is their priority.
 
 ### Workers the lead can start
 
-Without this, the lead gives you a prompt to paste into the other tool. With it, the lead starts the worker in the background. [Kilo](https://kilo.ai) is supported, through its command line:
+Without this, the lead gives you a prompt to paste into the other tool. With it, the lead starts the worker in the background, through the command line of its tool:
 
 ```json
 "workers": {
-  "glm": { "tool": "kilo", "model": "zai-coding-plan/glm-5.3-flash", "commands": ["pnpm *"] }
+  "glm": { "tool": "kilo", "model": "zai-coding-plan/glm-5.3-flash", "commands": ["pnpm *"] },
+  "claude": { "tool": "claude", "model": "sonnet", "commands": ["pnpm *"] }
 }
 ```
 
+Workers in `.rickshaw/project.json` are for the whole team. Put your own in `.rickshaw/local.json`, which git ignores, in the same form: `{ "workers": { ... } }`. A worker there replaces a shared one with the same name.
+
+| Tool | Notes |
+| :--- | :--- |
+| `kilo` | Tried with real workers |
+| `claude` | Not tried with a real worker yet. If the project's Claude settings ask before `git commit`, the worker cannot commit |
+| `agy` (Antigravity) | Not tried with a real worker yet. Use it in WSL, Linux or macOS: on native Windows it accepts only exact commands |
+
 | Setting | Meaning |
 | :--- | :--- |
-| `model` | One of the names `kilo models` prints |
-| `commands` | Commands the worker may run, besides reading, committing and signalling |
+| `tool` | `kilo`, `claude` or `agy` |
+| `model` | A model name of that tool: see `kilo models` or `agy models`, or `sonnet` and the like for Claude |
+| `commands` | Commands the worker may run, besides reading, committing and signalling. A `*` can stand only at the end |
 | `timeout` | Minutes before it is stopped: 60 unless you say otherwise |
 | `atOnce` | How many of this worker may run at the same time: 1 unless you say otherwise |
 

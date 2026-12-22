@@ -11,6 +11,7 @@ test("install adds the skills, a Claude Code wrapper for each, and leaves settin
   const settings = fs.readFileSync(path.join(root, ".rickshaw/project.json"), "utf8");
   const result = rickshaw(root, "install");
   assert.equal(result.code, 0, result.err);
+  assert.equal(fs.readFileSync(path.join(root, ".rickshaw/.gitignore"), "utf8"), "local.json\n");
   for (const name of ["rickshaw-lead", "rickshaw-worker"]) {
     assert.match(fs.readFileSync(path.join(root, `.agents/skills/${name}/SKILL.md`), "utf8"), new RegExp(`^---\nname: ${name}\n`));
     assert.match(fs.readFileSync(path.join(root, `.claude/skills/${name}/SKILL.md`), "utf8"), new RegExp(`^---\nname: ${name}\n[\\s\\S]*\\.agents/skills/${name}/SKILL\\.md`));

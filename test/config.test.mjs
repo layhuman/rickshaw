@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { checkConfig, loadConfig, worktreesDir } from "../lib/config.mjs";
-import { SETTINGS, project, rickshaw } from "./helpers.mjs";
+import { SETTINGS, git, project, rickshaw, write } from "./helpers.mjs";
 
 test("good settings get their defaults", () => {
   const config = checkConfig(SETTINGS);
@@ -24,9 +24,20 @@ test("every problem in the settings is reported at once", () => {
 test("workers get safe defaults, and nothing in them can smuggle in a command", () => {
   const settings = (worker) => ({ ...SETTINGS, workers: { glm: { tool: "kilo", model: "zai/glm", ...worker } } });
   assert.deepEqual(checkConfig(settings({})).workers.glm, { tool: "kilo", model: "zai/glm", commands: [], timeout: 60, atOnce: 1 });
-  for (const [worker, part] of [[{ model: "a/b & calc" }, "model"], [{ model: "glm" }, "model"], [{ tool: "sh" }, "tool"], [{ commands: "pnpm *" }, "commands"], [{ atOnce: 0 }, "atOnce"], [{ speed: 1 }, "speed"]]) {
+  for (const [worker, part] of [[{ model: "a/b & calc" }, "model"], [{ model: "glm" }, "model"], [{ tool: "sh" }, "tool"], [{ tool: "claude" }, "model"], [{ commands: ["pnpm * --force"] }, "commands"], [{ commands: "pnpm *" }, "commands"], [{ atOnce: 0 }, "atOnce"], [{ speed: 1 }, "speed"]]) {
     assert.throws(() => checkConfig(settings(worker)), new RegExp(`workers\\.glm\\.${part}`));
   }
+});
+
+test("each person's own workers come from the main checkout and cannot change project settings", (t) => {
+  const root = project(t, { workers: { glm: { tool: "kilo", model: "zai/glm" }, shared: { tool: "claude", model: "sonnet" } } });
+  const worktree = path.join(path.dirname(root), "tree");
+  git(root, "worktree", "add", "-q", "--detach", worktree);
+  write(root, ".rickshaw/local.json", JSON.stringify({ workers: { glm: { tool: "agy", model: "Gemini 4 Hydrogen" } } }));
+  const { workers } = loadConfig(worktree, root);
+  assert.deepEqual([workers.glm.tool, workers.shared.tool], ["agy", "claude"]);
+  write(root, ".rickshaw/local.json", JSON.stringify({ verify: "true" }));
+  assert.throws(() => loadConfig(worktree, root), /only "workers", not "verify"/);
 });
 
 test("missing and unreadable settings say what to do", (t) => {

@@ -147,8 +147,8 @@ The core only knows "start a worker with this brief". A small launcher does it f
 | :--- | :--- | :--- |
 | Claude Code | Claude Code | The lead starts it |
 | Antigravity | Antigravity | The lead starts it with Swarm (untested) |
-| Antigravity | Claude Code | The lead runs a command (untested) |
-| Claude Code | Antigravity | Pasted prompt, unless a usable command line is found |
+| Antigravity | Claude Code | The lead runs `rickshaw part --worker` (untested) |
+| Claude Code | Antigravity | The lead runs `rickshaw part --worker` (untested), or a pasted prompt |
 | Either | Kilo with GLM | The lead runs `rickshaw part --worker`, or a pasted prompt |
 
 The pasted prompt:
@@ -156,6 +156,8 @@ The pasted prompt:
 > You are the worker for part 2 of DEE-360. Read its brief in `DEE-360.md` and do only that part, on branch `DEE-360-p2`. Commit, don't push, then run `rickshaw done`. If anything is unclear, run `rickshaw blocked "<question>"`.
 
 **Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so a lead runs at most two GLM workers at once. Two ran side by side without trouble on 2026-12-22. GLM-5.3-Flash is the default model and GLM-5.4 takes the harder parts. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
+
+**Whose workers.** The project's settings list workers the whole team can use. Each person can add their own in a file git ignores, because people use different tools and plans.
 
 ## Two ways to work on an item
 

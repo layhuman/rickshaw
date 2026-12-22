@@ -35,6 +35,34 @@ test("a worker is started in its worktree, and the lead hears when it is done", 
   assert.equal(Object.keys(permission.bash).some((pattern) => pattern.startsWith("git push")), false);
 });
 
+const RECORDS = `
+const args = process.argv.slice(2);
+const settings = JSON.parse(fs.readFileSync(args[args.indexOf("--settings") + 1], "utf8"));
+fs.writeFileSync("seen.json", JSON.stringify({ prompt, args, settings }));
+git("add", "-A");
+git("commit", "-q", "-m", "work");
+rickshaw("done");
+`;
+
+for (const { tool, model, promptOf, allowed, refused } of [
+  { tool: "claude", model: "sonnet", promptOf: (seen) => seen.prompt, allowed: ["Edit", "Bash(git commit:*)", "Bash(pnpm:*)", "Bash(git branch --show-current)"], refused: ["Bash(git push:*)", "WebFetch"] },
+  { tool: "agy", model: "Gemini 4 Hydrogen", promptOf: (seen) => seen.args[seen.args.indexOf("-p") + 1], allowed: ["command(git commit)", "command(pnpm)", "command(git branch --show-current)"], refused: ["command(git push)", "mcp(*)"] },
+]) {
+  test(`${tool} gets the prompt, the model and rules for this run only`, (t) => {
+    fakeTool(t, tool, RECORDS);
+    const root = planned(t, { workers: { helper: { tool, model, commands: ["pnpm *"] } } });
+    const started = rickshaw(root, "part", "24", "1", "--worker", "helper");
+    assert.equal(started.code, 0, started.err);
+    assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 0);
+    const seen = JSON.parse(fs.readFileSync(path.join(treeOf(root, "GH-24-p1"), "seen.json"), "utf8"));
+    assert.match(promptOf(seen), /worker for part 1 of GH-24/);
+    assert.equal(seen.args[seen.args.indexOf("--model") + 1], model);
+    for (const rule of allowed) assert.ok(seen.settings.permissions.allow.includes(rule), rule);
+    for (const rule of refused) assert.ok(seen.settings.permissions.deny.includes(rule), rule);
+    assert.equal(seen.args.some((arg) => arg.includes("dangerously")), false);
+  });
+}
+
 test("a worker that stops without a signal is reported with its log, and can be started again", (t) => {
   fakeTool(t, "kilo", `if (!prompt.includes("Carry on")) { console.log("quota used up"); process.exit(7); }${WORKS}`);
   const root = planned(t, settings());
