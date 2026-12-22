@@ -75,7 +75,7 @@ Workers in `.rickshaw/project.json` are for the whole team. Put your own in `.ri
 | :--- | :--- |
 | `kilo` | Tried with real workers |
 | `claude` | Tried with real workers. If the project's Claude settings ask before `git commit`, the worker cannot commit |
-| `agy` (Antigravity) | Tried. It stops at the first command that is not in its `commands`; the log names it. Use it in WSL, Linux or macOS: on native Windows it accepts only exact commands |
+| `agy` (Antigravity) | Tried. It stops at the first command that is not in its `commands`; the log says so. Use it in WSL, Linux or macOS: on native Windows it accepts only exact commands |
 
 | Setting | Meaning |
 | :--- | :--- |
@@ -84,6 +84,8 @@ Workers in `.rickshaw/project.json` are for the whole team. Put your own in `.ri
 | `commands` | Commands the worker may run, besides reading, committing and signalling. A `*` can stand only at the end |
 | `timeout` | Minutes before it is stopped: 60 unless you say otherwise |
 | `atOnce` | How many of this worker may run at the same time: 1 unless you say otherwise |
+
+To see what the workers of an item are doing, run `rickshaw watch GH-24` in a terminal. It shows each file they open or change, each command and what they say, until they have stopped. Stopping `watch` with Ctrl+C does not stop the workers. A Claude worker's log also names its session, which you can open with `claude --resume <session>` in the worktree once the worker has stopped.
 
 The worker may read and edit files in its worktree. Every command that is not allowed is refused, including `git push`, and so are web access and your MCP servers. This prevents accidents; it is not a sandbox. A command such as `pnpm *` can run any script in the project.
 

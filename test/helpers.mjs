@@ -85,11 +85,15 @@ const rickshaw = (...args) => execFileSync(process.execPath, [${JSON.stringify(B
   });
 }
 
-/** Starts a command and resolves when it ends. */
+/** Starts a command and resolves when it ends. A function as the last argument hears the output so far. */
 export function rickshawLater(cwd, ...args) {
+  const listen = typeof args.at(-1) === "function" ? args.pop() : () => {};
   const child = spawn(process.execPath, [BIN, ...args], { cwd, env: ENV });
   let out = "";
-  child.stdout.on("data", (chunk) => (out += chunk));
+  child.stdout.on("data", (chunk) => {
+    out += chunk;
+    listen(out);
+  });
   return new Promise((resolve) => child.on("close", (code) => resolve({ code, out })));
 }
 

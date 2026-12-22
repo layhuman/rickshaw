@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { fakeTool, git, planned, rickshaw, treeOf, write } from "./helpers.mjs";
+import { fakeTool, git, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
 
 const GLM = { tool: "kilo", model: "zai/glm-flash", commands: ["pnpm *"] };
 const settings = (worker = {}) => ({ workers: { glm: { ...GLM, ...worker } } });
@@ -75,6 +75,78 @@ test("a worker that stops without a signal is reported with its log, and can be 
   write(root, "../answer.md", "Carry on.");
   assert.equal(rickshaw(root, "return", "GH-24-p1", "../answer.md", "--worker", "glm").code, 0);
   assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 0);
+});
+
+const CLAUDE_EVENTS = [
+  { type: "system", subtype: "init", session_id: "abc-1" },
+  { type: "assistant", message: { content: [{ type: "text", text: "Reading \u001b[31mfirst\u001b[0m." }, { type: "tool_use", name: "Bash", input: { command: "pnpm verify" } }] } },
+  { type: "user", message: { content: [{ type: "tool_result", content: "refused:\nno commit", is_error: true }] } },
+  { type: "assistant", message: { content: null } },
+  { type: "result", subtype: "success", is_error: false, result: "Reading first." },
+];
+const AGY_EVENTS = [
+  { event: "step_update", step_update: { step_type: "agent_response", state: "ACTIVE", text_delta: "Reading " } },
+  { event: "step_update", step_update: { step_type: "agent_response", state: "DONE", text_delta: "first." } },
+  { event: "step_update", step_update: { step_type: "tool", state: "ACTIVE", tool_name: "run_command", tool_info: { parameters: { CommandLine: "pnpm verify" } } } },
+  { event: "step_update", step_update: { step_type: "tool", state: "ERROR", tool_name: "run_command", tool_info: { error: { message: "refused:\nno commit" } } } },
+  { event: "result", result: { status: "SUCCESS", response: "", denied_actions: [{ action: "command", display_name: "Bash" }] } },
+];
+
+for (const { tool, name, events, expected } of [
+  { tool: "claude", name: "Bash", events: CLAUDE_EVENTS, expected: [/claude --resume abc-1/] },
+  { tool: "agy", name: "run_command", events: AGY_EVENTS, expected: [/may not do: Bash/] },
+]) {
+  test(`watch shows the steps of a ${tool} worker while it works, and ends when it stops`, async (t) => {
+    // It works until the test lets it go, so the first lines can only have been seen live.
+    fakeTool(t, tool, `for (const event of ${JSON.stringify(events)}) console.log(JSON.stringify(event));
+console.log("not an event");
+const wait = setInterval(() => { if (fs.existsSync("go")) { clearInterval(wait); console.log("the end"); } }, 50);`);
+    const root = planned(t, { workers: { helper: { tool, model: "m", commands: [] } } });
+    assert.match(rickshaw(root, "part", "24", "1", "--worker", "helper").out, /rickshaw watch GH-24/);
+    let live = "";
+    const { code, out } = await rickshawLater(root, "watch", "24", (text) => {
+      live = text;
+      if (text.includes("not an event")) fs.writeFileSync(path.join(treeOf(root, "GH-24-p1"), "go"), "");
+    });
+    assert.equal(code, 0);
+    assert.ok(live);
+    const lines = out.split("\n").map((line) => line.replace(/^(p1 {2})\d\d:\d\d:\d\d /, "$1"));
+    for (const line of ["p1  Reading first.", `p1  > ${name}: pnpm verify`, "p1  ! refused: no commit", "p1  not an event", "p1  the end"]) {
+      assert.equal(lines.filter((one) => one === line).length, 1, `${line}\n${out}`);
+    }
+    for (const pattern of expected) assert.match(out, pattern);
+    assert.match(out, /No started worker is running\.\nGH-24-p1 {2}blocked: The helper worker stopped without a signal/);
+  });
+}
+
+test("watch leaves out parts that have landed", (t) => {
+  fakeTool(t, "kilo", `console.log("old news");${WORKS}`);
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  rickshaw(root, "wait", "24", "--timeout", "0.5");
+  assert.match(rickshaw(root, "watch", "24").out, /old news[\s\S]*GH-24-p1 {2}ready/);
+  git(root, "merge", "-q", "--no-ff", "-m", "land", "ready/GH-24-p1");
+  const { out } = rickshaw(root, "watch", "24");
+  assert.doesNotMatch(out, /old news/);
+  assert.match(out, /GH-24-p1 {2}landed/);
+});
+
+test("a worker that left something running still counts as stopped", { skip: process.platform === "win32" }, (t) => {
+  fakeTool(t, "kilo", `const { spawn } = await import("node:child_process");
+spawn("sleep", ["20"], { stdio: "inherit", detached: true }).unref();
+console.log("bye");`);
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  const waited = rickshaw(root, "wait", "24", "--timeout", "0.2");
+  assert.equal(waited.code, 2, waited.out);
+  assert.match(waited.out, /ended with exit code 0/);
+});
+
+test("watch says so when there is nothing to watch", (t) => {
+  const root = planned(t);
+  assert.match(rickshaw(root, "watch", "24").err, /no parts yet/);
+  rickshaw(root, "part", "24", "1");
+  assert.match(rickshaw(root, "watch", "24").out, /No started worker is running\.\nGH-24-p1 {2}running/);
 });
 
 test("a worker that runs too long is stopped", (t) => {

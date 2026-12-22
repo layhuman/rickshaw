@@ -126,6 +126,8 @@ A worker:
 
 **A worker that stops without a signal** counts as blocked, and the lead is told where its log is. This covers a used-up quota, a crash and a time limit.
 
+**The developer can follow the workers** with `rickshaw watch <ID>`. Started workers have no window, so their steps go to a log as they happen, in the same form for every tool.
+
 **Signals are branches,** so they work in every tool:
 
 | Branch | Meaning |
