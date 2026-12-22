@@ -58,10 +58,20 @@ export function trackerContract(name, make) {
     ]);
   });
 
-  test(`${name}: creates an item that is ready to start`, () => {
+  test(`${name}: creates an item with the status asked for`, () => {
     const { tracker } = make();
-    const id = tracker.create({ title: "New", body: "Text" });
-    const item = tracker.get(id);
-    assert.deepEqual([item.title, item.body, item.status, item.open], ["New", "Text", "Todo", true]);
+    for (const status of ["Todo", "Decide"]) {
+      const item = tracker.get(tracker.create({ title: "New", body: "Text", status }));
+      assert.deepEqual([item.title, item.body, item.status, item.open], ["New", "Text", status, true]);
+    }
+  });
+
+  test(`${name}: lists open items that are not on the board`, () => {
+    const { tracker, seed } = make();
+    seed({ title: "Placed", status: "Todo" });
+    const loose = seed({ title: "Loose", status: null });
+    seed({ title: "Closed", status: null, open: false });
+    assert.deepEqual(tracker.unplaced(), [{ id: loose, title: "Loose" }]);
+    assert.ok(!tracker.list().some((item) => item.id === loose));
   });
 }

@@ -4,7 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { loadConfig } from "../lib/config.mjs";
 import { Git } from "../lib/git.mjs";
-import { finish, move, start } from "../lib/lifecycle.mjs";
+import { add, finish, items, move, release, show, start } from "../lib/lifecycle.mjs";
 import { fakeTracker } from "./fake-tracker.mjs";
 import { commit, git, project, rickshaw, write } from "./helpers.mjs";
 
@@ -246,4 +246,75 @@ test("finish leaves the branch on origin alone by default and says so", (t) => {
   finish(["1"], context());
   assert.match(notes.mock.calls.map((call) => call.arguments[0]).join(""), /still on origin/);
   assert.ok(branches(origin).includes(branch));
+});
+
+/** What a command prints. */
+function printed(t, action) {
+  const mock = t.mock.method(process.stdout, "write", () => true);
+  try {
+    action();
+    return mock.mock.calls.map((call) => call.arguments[0]).join("");
+  } finally {
+    mock.mock.restore();
+  }
+}
+
+test("add creates an item from a file, and refuses what a reader could not use", (t) => {
+  const { root, tracker, context } = setUp(t);
+  const file = path.join(root, "text.md");
+  fs.writeFileSync(file, "It breaks.\n");
+  assert.match(printed(t, () => add(["Second", file], context())), /GH-2 is now Todo/);
+  assert.match(printed(t, () => add(["Which one?", file, "--status", "decide"], context())), /GH-3 is now Decide/);
+  assert.equal(tracker.get("GH-2").body, "It breaks.\n");
+  fs.writeFileSync(file, " \n");
+  assert.throws(() => add(["Third", file], context()), /empty/);
+  assert.throws(() => add(["Third", "no-such-file"], context()), /Cannot read/);
+  assert.throws(() => add(["Third"], context()), /title and a file/);
+  assert.throws(() => add(["Third", file, "--status", "Live"], context()), /Todo or Decide/);
+  assert.equal(tracker.list().length, 3);
+});
+
+test("items --all shows every status and what is not on the board, and show prints one item", (t) => {
+  const { seed, context } = setUp(t, { assignees: ["ana"] });
+  seed({ title: "Old", status: "Live", open: false });
+  seed({ title: "Loose", status: null });
+  const out = printed(t, () => items(["--all"], context()));
+  assert.equal(out, "Todo:\n  GH-1  Fix the link (ana)\n\nLive:\n  GH-2  Old\n\nNot on the board:\n  GH-3  Loose\n");
+  assert.match(printed(t, () => show(["1"], context())), /GH-1 {2}Fix the link\nStatus: Todo\nAssigned to: ana\nhttps:.*\n\nBroken\./);
+});
+
+test("release finds the items a commit contains, and changes them only with --yes", (t) => {
+  const { root, tracker, seed, context } = setUp(t, { status: "Merged" });
+  seed({ title: "Later", status: "Merged" });
+  seed({ title: "Old way", status: "Merged" });
+  seed({ title: "Staged before", status: "Staged" });
+  seed({ title: "Not finished", status: "In Review" });
+  seed({ title: "Next", status: "Todo" });
+  const done = (number) => write(root, `docs/items/GH-${number}.md`, "## Outcome\n\nFixed.\n");
+  for (const number of [1, 4, 5]) done(number);
+  write(root, "docs/items/GH-3.md", "## Outcome\n");
+  commit(root, "first");
+  const deployed = git(root, "rev-parse", "HEAD");
+  done(2);
+  commit(root, "second");
+
+  const statuses = () => tracker.list().map((item) => item.status).join(" ");
+  const before = statuses();
+  const plan = printed(t, () => assert.equal(release(["staged", deployed], context()), undefined, "the result would become the exit code"));
+  assert.match(plan, /would become Staged:\n {2}GH-1 .*\n\nMerged later.*\n {2}GH-2 .*\n\nCannot tell.*\n {2}GH-3 .*\n\nIn it, but still In Review.*\n {2}GH-5 .*\n\nNothing has been changed/);
+  assert.equal(statuses(), before);
+
+  printed(t, () => release(["Staged", deployed, "--yes"], context()));
+  assert.equal(statuses(), "Staged Merged Merged Staged In Review Todo");
+  printed(t, () => release(["Live", deployed, "--yes"], context()));
+  assert.equal(statuses(), "Live Merged Merged Live In Review Todo");
+  assert.equal(tracker.get("GH-1").open, false);
+  assert.match(printed(t, () => release(["Live", deployed, "--yes"], context())), /No item in/);
+
+  assert.throws(() => release(["Merged", deployed], context()), /Name the status/);
+  assert.throws(() => release(["Live"], context()), /Name the status/);
+  assert.throws(() => release(["Live", "nothing"], context()), /no commit/);
+  const shared = context();
+  shared.config.tracker.columns = { Merged: "Staged" };
+  assert.throws(() => release(["Staged", deployed], shared), /same column/);
 });

@@ -212,8 +212,10 @@ These are starting points. Change them when there is evidence.
 
 | Command | What it does |
 | :--- | :--- |
+| `rickshaw add "<title>" <file>` | Creates an item in the tracker |
+| `rickshaw show <ID>` | Prints an item's text, status and assignees |
 | `rickshaw start <ID>` | Checks and claims the item, and creates its branch and item file |
-| `rickshaw items` | Shows your items in progress, and what is ready to start |
+| `rickshaw items` | Shows your items in progress, and what is ready to start; with `--all`, every item |
 | `rickshaw part <ID> <n>` | Gives a worker a branch and a worktree, and prints its prompt |
 | `rickshaw return <part> <file>` | Sends a part back with findings or an answer |
 | `rickshaw move <ID> <status>` | Changes a status in the tracker |
@@ -222,6 +224,7 @@ These are starting points. Change them when there is evidence.
 | `rickshaw wait <ID>` | Waits for the workers |
 | `rickshaw done`, `rickshaw blocked` | A worker's signals |
 | `rickshaw finish <ID>` | Removes the worktrees after the merge; refuses if work is uncommitted or unpushed |
+| `rickshaw release <Staged or Live> <commit>` | Shows which items a deployment contains; changes their status with `--yes` |
 | `rickshaw install` | Puts the skills and a settings file into a project |
 | `rickshaw roadmap` | Prints the generated roadmap |
 | `rickshaw doctor` | Checks a person's machine and says how to fix what is missing |
@@ -244,6 +247,18 @@ Compared with the skills DeepLegal has today:
 `schema-change`, `add-microservice-endpoint` and the commands inside `verify` belong to the project layer. The rest belong to the core.
 
 **Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. `rickshaw doctor` reports copies that were edited by hand, and upgrades replace them.
+
+**Three layers.** An upgrade replaces only the first one:
+
+| Layer | Holds | Where |
+| :--- | :--- | :--- |
+| Core | How items, leads, workers and releases work | The `rickshaw` command, and the installed `rickshaw-*` skills |
+| Project | Checks, risky areas, approval rules, commit style, what the statuses mean, its own skills | `AGENTS.md` and what it links, and `.rickshaw/project.json` |
+| Person | Their own workers | `.rickshaw/local.json`, which git ignores |
+
+The core skills tell agents to follow the project's rules as well, so a project adds to them without editing them. `rickshaw install` refuses to replace a skill that was edited by hand.
+
+**Versions.** Skills reach the team when they pull; the command is installed on each machine. Every installed skill names its version, so the command warns when it is older than the project's skills, and refuses to replace them with older ones. A change to a skill or a command therefore needs a new version number.
 
 ## Setting up a project
 
@@ -289,6 +304,8 @@ People returning to a project also get a short account of what changed.
 4. **Bring the team in.** WSL is the standard environment for DeepLegal.
 
 DeepLegal's roadmap item `M2`, which would copy the current method into `nammadepos`, waits until Rickshaw is ready.
+
+**Progress on step 2** (2026-12-22): two items have been merged with version 0.2. Version 0.3 adds the skills for new work and releases, so new items no longer need the old roadmap there. Still to do: an item with several parts at once, and moving the old workflow out.
 
 ### What already works
 

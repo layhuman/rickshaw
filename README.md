@@ -4,7 +4,7 @@ A way of working for building software with LLM agents, alone or as a team.
 
 You talk to one **lead** session. It claims an item from your tracker, plans it with you, and hands parts to up to three **workers**, each in its own git worktree. Workers can run in other agent tools, because everything they exchange goes through git. The lead reviews and merges their work, tests it, and opens a pull request when you approve.
 
-> **Version 0.2.** Two real items have gone through it, with one worker each. It supports GitHub Projects. YouTrack comes next.
+> **Version 0.3.** Two real items have gone through it, with one worker each. It supports GitHub Projects. YouTrack comes next.
 
 The reasons behind it are in [docs/design.md](docs/design.md).
 
@@ -31,7 +31,7 @@ Then, in your project:
 rickshaw install
 ```
 
-This adds two skills and a settings file, `.rickshaw/project.json`. Fill in the settings and commit everything on your main branch:
+This adds the skills and a settings file, `.rickshaw/project.json`. Fill in the settings and commit everything on your main branch:
 
 ```json
 {
@@ -94,6 +94,19 @@ The worker may read and edit files in its worktree. Every command that is not al
 
 Check that your model provider allows its plan to be used this way.
 
+### What belongs to the project
+
+Rickshaw owns the installed `rickshaw-*` skills. Do not edit them: an upgrade replaces them, and `rickshaw install` stops if they were changed by hand.
+
+Everything about your project goes in your own files, which Rickshaw never touches: checks, risky areas, approval rules, commit style and what each status means go in `AGENTS.md` or a file it links; settings go in `.rickshaw/project.json`; and your own skills go next to Rickshaw's, under any other name. The Rickshaw skills tell agents to follow those rules too.
+
+### Upgrade
+
+1. Everyone updates the command, with the `npm install` line above.
+2. One person runs `rickshaw install` in the project and commits the result. The others get the skills when they pull.
+
+Someone who has the new skills but an old command gets a warning that says how to update.
+
 ## Use
 
 Open a session in your project and say what you want:
@@ -101,6 +114,10 @@ Open a session in your project and say what you want:
 > Lead the next item.
 
 > Lead GH-24. I want to do it live.
+
+> Add these bugs to the tracker: ...
+
+> Version 1.4 is live. Update the tracker.
 
 The lead takes it from there, and asks when it needs a decision or your approval. For a worker in another tool, it gives you a prompt to paste.
 
@@ -110,12 +127,14 @@ The lead takes it from there, and asks when it needs a decision or your approval
 
 - Only one session at a time may lead. Nothing checks this yet.
 - Statuses change when a command runs, not when a pull request is opened or merged.
-- The tests are set up to run on Windows, but have not run there yet.
+- The tests also pass on native Windows, but no real worker has been tried there.
 
 ## Develop
 
 ```sh
 npm test
 ```
+
+Give every change to a skill or a command a new version in `package.json`, or the check for old versions will not notice it.
 
 Plain Node, no dependencies. `git` and `gh` are run without a shell. A new tracker is one file in `lib/trackers/` that passes `test/tracker-contract.mjs`.

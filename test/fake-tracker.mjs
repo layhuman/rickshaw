@@ -9,8 +9,9 @@ export function fakeTracker(me = "ben") {
   const tracker = {
     me: () => me,
     get: (id) => structuredClone(items.get(id)),
-    list: () => [...items.values()].map(({ id, title, status, assignees }) => ({ id, title, status, assignees: [...assignees] })),
-    create: ({ title, body }) => seed({ title, body }),
+    list: () => [...items.values()].filter((item) => item.status !== null).map(({ id, title, status, assignees }) => ({ id, title, status, assignees: [...assignees] })),
+    unplaced: () => [...items.values()].filter((item) => item.status === null && item.open).map(({ id, title }) => ({ id, title })),
+    create: ({ title, body, status }) => seed({ title, body, status }),
     claim: (id) => void (items.get(id).assignees.includes(me) || items.get(id).assignees.push(me)),
     release: (id) => void (items.get(id).assignees = items.get(id).assignees.filter((login) => login !== me)),
     setStatus(id, status) {

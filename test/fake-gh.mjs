@@ -47,6 +47,7 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
       }));
       return JSON.stringify({ items: [{ content: { type: "DraftIssue", title: "a note" } }, { content: { type: "Issue", number: 1, repository: "acme/other" } }, ...cards] });
     }
+    if (command === "issue list") return JSON.stringify(issues.filter((issue) => issue.state === "OPEN").map(({ number, title }) => ({ number, title })));
     if (command === "issue create") return `Creating issue in ${repo}\n${issues[add({ title: flag("--title"), body: input }) - 1].url}`.split("\n").at(-1);
     if (command === "issue edit") {
       const issue = find(args[2]);

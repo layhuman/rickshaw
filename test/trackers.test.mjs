@@ -37,6 +37,12 @@ test("a missing column is reported with the ones that exist, and nothing changes
   assert.equal(fake.issues[0].column, "Todo");
 });
 
+test("an issue that could not be put on the board is named, so that nobody creates it twice", () => {
+  const fake = fakeGh({ columns: ["Doing"] });
+  const tracker = githubProjects(SETTINGS, fake.gh);
+  assert.throws(() => tracker.create({ title: "x", body: "y", status: "Todo" }), /GH-1 was created.*Do not create it again.*rickshaw move GH-1 Todo.*no column "Todo"/s);
+});
+
 test("IDs of another tracker are refused", () => {
   assert.throws(() => github().tracker.get("DEE-360"), /not a GitHub issue/);
 });
