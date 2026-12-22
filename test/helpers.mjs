@@ -28,7 +28,8 @@ Object.assign(process.env, ENV);
 
 /** A temporary project: a git repository with settings and a check that fails when `broken` exists. */
 export function project(t, settings = {}) {
-  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "rickshaw-")));
+  // "native" also expands short Windows names such as RUNNER~1, as git does.
+  const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "rickshaw-")));
   t.after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
   const root = path.join(base, "shop");
   fs.mkdirSync(root);
