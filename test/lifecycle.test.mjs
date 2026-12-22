@@ -149,6 +149,49 @@ test("finish after a merge marks the item and removes its branches and worktrees
   assert.equal(fs.existsSync(path.dirname(tree)), false);
 });
 
+test("finish keeps uncommitted changes in the lead's checkout, unless switching would lose them", (t) => {
+  const { root, tracker, context } = finished(t);
+  const branch = git(root, "branch", "--show-current");
+  git(root, "switch", "-q", "main");
+  git(root, "merge", "-q", "--no-ff", "-m", "merge", branch);
+  write(root, "later.txt", "on main");
+  commit(root, "someone else's work");
+  git(root, "switch", "-q", branch);
+
+  write(root, "later.txt", "mine");
+  assert.throws(() => finish(["1"], context()), /nothing was cleaned up[\s\S]*later\.txt/);
+  assert.equal(tracker.get("GH-1").status, "Doing");
+  assert.ok(branches(root).includes(branch));
+
+  fs.renameSync(path.join(root, "later.txt"), path.join(root, "mine.txt"));
+  fs.appendFileSync(path.join(root, FILE), "Note.\n");
+  finish(["1"], context());
+  assert.equal(git(root, "branch", "--show-current"), "main");
+  assert.match(fs.readFileSync(path.join(root, FILE), "utf8"), /Note\.\n$/);
+  assert.equal(fs.readFileSync(path.join(root, "mine.txt"), "utf8"), "mine");
+  assert.deepEqual(branches(root), ["main"]);
+});
+
+test("finish cleans up after a part whose branch was deleted by hand, unless its work is not merged", (t) => {
+  const { root, context } = finished(t);
+  const branch = git(root, "branch", "--show-current");
+  const signal = (name, from) => git(root, "branch", name, git(root, "commit-tree", `${from}^{tree}`, "-p", from, "-m", "signal"));
+  signal("blocked/GH-1-p1", branch);
+  signal("blocked/GH-10-p1", branch);
+  const logs = path.join(root, ".git", "rickshaw");
+  fs.mkdirSync(logs);
+  for (const file of ["GH-1-p1.json", "GH-1-p1.settings.json", "GH-1-p1.log", "GH-10-p1.log"]) fs.writeFileSync(path.join(logs, file), "{}");
+  git(root, "switch", "-q", "main");
+  git(root, "merge", "-q", "--no-ff", "-m", "merge", branch);
+
+  signal("ready/GH-1-p2", branch);
+  assert.throws(() => finish(["1"], context()), /ready\/GH-1-p2 has work that is not in/);
+  git(root, "branch", "-D", "ready/GH-1-p2");
+  finish(["1"], context());
+  assert.deepEqual(branches(root), ["blocked/GH-10-p1", "main"]);
+  assert.deepEqual(fs.readdirSync(logs), ["GH-10-p1.log"]);
+});
+
 test("finish recognises a squash merge only for the commit that was merged", (t) => {
   const { root, tracker, context } = finished(t);
   const merged = git(root, "rev-parse", "HEAD");
