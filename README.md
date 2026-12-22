@@ -4,7 +4,7 @@ A way of working for building software with LLM agents, alone or as a team.
 
 You talk to one **lead** session. It claims an item from your tracker, plans it with you, and hands parts to up to three **workers**, each in its own git worktree. Workers can run in other agent tools, because everything they exchange goes through git. The lead reviews and merges their work, tests it, and opens a pull request when you approve.
 
-> **Version 0.2.** One real item has gone through it, with one worker. It supports GitHub Projects. YouTrack comes next.
+> **Version 0.2.** Two real items have gone through it, with one worker each. It supports GitHub Projects. YouTrack comes next.
 
 The reasons behind it are in [docs/design.md](docs/design.md).
 
@@ -14,13 +14,16 @@ You need Node 22 or newer, git, and the [GitHub CLI](https://cli.github.com) sig
 
 ```sh
 gh auth refresh -s project
+gh auth setup-git
 ```
 
-Get the `rickshaw` command, from this folder:
+Get the `rickshaw` command. This repository is private, so you need access to it first. Run the same line again to update:
 
 ```sh
-npm link
+npm install -g git+https://github.com/layhuman/rickshaw.git
 ```
+
+To work on Rickshaw itself, clone it and run `npm link` in the clone instead.
 
 Then, in your project:
 
