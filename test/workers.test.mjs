@@ -2,25 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { newItemFile } from "../lib/items.mjs";
-import { commit, git, project, rickshaw, rickshawLater, write } from "./helpers.mjs";
-
-const ITEM = "docs/items/GH-24.md";
-
-/** A project whose item GH-24 is planned with four parts. */
-function planned(t, settings) {
-  const root = project(t, settings);
-  git(root, "switch", "-q", "-c", "GH-24-link");
-  const brief = [1, 2, 3, 4].map((n) => `### Part ${n}: thing ${n}\nDo it.\n`).join("\n");
-  const file = newItemFile({ id: "GH-24", title: "Link", url: "u", body: "Broken." })
-    .replace("## Acceptance checks\n", "## Acceptance checks\n\n- It works.\n")
-    .replace("## Plan\n", `## Plan\n\n${brief}`);
-  write(root, ITEM, file);
-  commit(root, "plan");
-  return root;
-}
-
-const treeOf = (root, part) => path.join(path.dirname(root), "shop-worktrees", part);
+import { ITEM, commit, git, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
 
 function work(root, part, file = `${part}.txt`) {
   const tree = treeOf(root, part);

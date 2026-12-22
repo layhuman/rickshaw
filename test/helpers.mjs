@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { newItemFile } from "../lib/items.mjs";
 
 const BIN = fileURLToPath(new URL("../bin/rickshaw.mjs", import.meta.url));
 
@@ -14,6 +15,7 @@ export const SETTINGS = {
 // Keeps the developer's own git settings (signing, hooks, default branch) out of the tests.
 const ENV = {
   ...process.env,
+  PATH: process.env.PATH,
   GIT_CONFIG_GLOBAL: os.devNull,
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_AUTHOR_NAME: "Test",
@@ -58,6 +60,31 @@ export function rickshaw(cwd, ...args) {
   return { code: result.status, out: result.stdout, err: result.stderr };
 }
 
+/** A pretend agent tool on the PATH: `source` is the body of a script that gets its prompt in `prompt`. */
+export function fakeTool(t, name, source) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rickshaw-bin-"));
+  const script = path.join(dir, `${name}.mjs`);
+  const lead = `#!/usr/bin/env node
+import fs from "node:fs";
+import { execFileSync } from "node:child_process";
+const prompt = fs.readFileSync(0, "utf8");
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
+const rickshaw = (...args) => execFileSync(process.execPath, [${JSON.stringify(BIN)}, ...args], { encoding: "utf8" });
+`;
+  fs.writeFileSync(script, lead + source);
+  if (process.platform === "win32") fs.writeFileSync(path.join(dir, `${name}.cmd`), `@"${process.execPath}" "${script}" %*\r\n`);
+  else {
+    fs.chmodSync(script, 0o755);
+    fs.symlinkSync(script, path.join(dir, name));
+  }
+  const before = ENV.PATH;
+  ENV.PATH = `${dir}${path.delimiter}${before}`;
+  t.after(() => {
+    ENV.PATH = before;
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  });
+}
+
 /** Starts a command and resolves when it ends. */
 export function rickshawLater(cwd, ...args) {
   const child = spawn(process.execPath, [BIN, ...args], { cwd, env: ENV });
@@ -65,3 +92,20 @@ export function rickshawLater(cwd, ...args) {
   child.stdout.on("data", (chunk) => (out += chunk));
   return new Promise((resolve) => child.on("close", (code) => resolve({ code, out })));
 }
+
+export const ITEM = "docs/items/GH-24.md";
+
+/** A project whose item GH-24 is planned with four parts. */
+export function planned(t, settings) {
+  const root = project(t, settings);
+  git(root, "switch", "-q", "-c", "GH-24-link");
+  const brief = [1, 2, 3, 4].map((n) => `### Part ${n}: thing ${n}\nDo it.\n`).join("\n");
+  const file = newItemFile({ id: "GH-24", title: "Link", url: "u", body: "Broken." })
+    .replace("## Acceptance checks\n", "## Acceptance checks\n\n- It works.\n")
+    .replace("## Plan\n", `## Plan\n\n${brief}`);
+  write(root, ITEM, file);
+  commit(root, "plan");
+  return root;
+}
+
+export const treeOf = (root, part) => path.join(path.dirname(root), "shop-worktrees", part);

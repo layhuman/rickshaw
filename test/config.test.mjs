@@ -21,6 +21,14 @@ test("every problem in the settings is reported at once", () => {
   });
 });
 
+test("workers get safe defaults, and nothing in them can smuggle in a command", () => {
+  const settings = (worker) => ({ ...SETTINGS, workers: { glm: { tool: "kilo", model: "zai/glm", ...worker } } });
+  assert.deepEqual(checkConfig(settings({})).workers.glm, { tool: "kilo", model: "zai/glm", commands: [], timeout: 60, atOnce: 1 });
+  for (const [worker, part] of [[{ model: "a/b & calc" }, "model"], [{ model: "glm" }, "model"], [{ tool: "sh" }, "tool"], [{ commands: "pnpm *" }, "commands"], [{ atOnce: 0 }, "atOnce"], [{ speed: 1 }, "speed"]]) {
+    assert.throws(() => checkConfig(settings(worker)), new RegExp(`workers\\.glm\\.${part}`));
+  }
+});
+
 test("missing and unreadable settings say what to do", (t) => {
   const root = project(t);
   fs.writeFileSync(path.join(root, ".rickshaw/project.json"), "{");
@@ -31,7 +39,7 @@ test("missing and unreadable settings say what to do", (t) => {
 
 test("the command line answers help and version, and refuses unknown commands", (t) => {
   const root = project(t);
-  assert.equal(rickshaw(root, "--version").out, "0.1.0\n");
+  assert.equal(rickshaw(root, "--version").out, `${JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version}\n`);
   assert.equal(rickshaw(root).code, 0);
   const unknown = rickshaw(root, "toString");
   assert.equal(unknown.code, 1);

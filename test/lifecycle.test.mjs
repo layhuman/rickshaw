@@ -172,3 +172,35 @@ test("finish leaves worktrees that another tool made", (t) => {
   assert.ok(fs.existsSync(other));
   assert.deepEqual(branches(root), ["GH-1-p1", "main"]);
 });
+
+test("finish deletes the branch on origin only when asked, and only if nothing was added there", (t) => {
+  const { root, context } = finished(t);
+  const branch = git(root, "branch", "--show-current");
+  const origin = path.join(path.dirname(root), "origin.git");
+  git(root, "clone", "-q", "--bare", root, origin);
+  git(root, "remote", "add", "origin", origin);
+  git(root, "switch", "-q", "main");
+  git(root, "merge", "-q", "--ff-only", branch);
+  const local = () => ({ ...context(), mergedPullRequest: () => [] });
+  const tip = git(root, "rev-parse", branch);
+  git(origin, "symbolic-ref", "HEAD", "refs/heads/main");
+  git(origin, "update-ref", `refs/heads/${branch}`, git(root, "rev-parse", "main~1"));
+  assert.throws(() => finish(["1", "--delete-remote"], local()), /other commits/);
+  git(origin, "update-ref", `refs/heads/${branch}`, tip);
+  finish(["1", "--delete-remote"], local());
+  assert.deepEqual(branches(origin), ["main"]);
+});
+
+test("finish leaves the branch on origin alone by default and says so", (t) => {
+  const { root, context } = finished(t);
+  const branch = git(root, "branch", "--show-current");
+  const origin = path.join(path.dirname(root), "origin.git");
+  git(root, "clone", "-q", "--bare", root, origin);
+  git(root, "remote", "add", "origin", origin);
+  git(root, "switch", "-q", "main");
+  git(root, "merge", "-q", "--ff-only", branch);
+  const notes = t.mock.method(process.stderr, "write", () => true);
+  finish(["1"], context());
+  assert.match(notes.mock.calls.map((call) => call.arguments[0]).join(""), /still on origin/);
+  assert.ok(branches(origin).includes(branch));
+});

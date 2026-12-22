@@ -4,7 +4,7 @@ A way of working for building software with LLM agents, alone or as a team.
 
 You talk to one **lead** session. It claims an item from your tracker, plans it with you, and hands parts to up to three **workers**, each in its own git worktree. Workers can run in other agent tools, because everything they exchange goes through git. The lead reviews and merges their work, tests it, and opens a pull request when you approve.
 
-> **Version 0.1.** It has automated tests, but no real item has gone through it yet. It supports GitHub Projects. YouTrack comes next.
+> **Version 0.2.** One real item has gone through it, with one worker. It supports GitHub Projects. YouTrack comes next.
 
 The reasons behind it are in [docs/design.md](docs/design.md).
 
@@ -53,9 +53,31 @@ This adds two skills and a settings file, `.rickshaw/project.json`. Fill in the 
 | `itemsDir` | Where item files go: `docs/items` unless you say otherwise |
 | `worktreesDir` | Where worktrees go: a folder beside the project unless you say otherwise |
 | `maxParts` | How many parts can be under way at once: 3 unless you say otherwise |
+| `workers` | Workers the lead can start itself; see below. Optional |
 | `tracker.columns` | Your board's names for the statuses, where they differ. The statuses are Decide, Todo, Doing, In Review, Merged, Staged, Live and Dropped |
 
 The order of the cards on the board is their priority.
+
+### Workers the lead can start
+
+Without this, the lead gives you a prompt to paste into the other tool. With it, the lead starts the worker in the background. [Kilo](https://kilo.ai) is supported, through its command line:
+
+```json
+"workers": {
+  "glm": { "tool": "kilo", "model": "zai-coding-plan/glm-5.3-flash", "commands": ["pnpm *"] }
+}
+```
+
+| Setting | Meaning |
+| :--- | :--- |
+| `model` | One of the names `kilo models` prints |
+| `commands` | Commands the worker may run, besides reading, committing and signalling |
+| `timeout` | Minutes before it is stopped: 60 unless you say otherwise |
+| `atOnce` | How many of this worker may run at the same time: 1 unless you say otherwise |
+
+The worker may read and edit files in its worktree. Every command that is not allowed is refused, including `git push`, and so are web access and your MCP servers. This prevents accidents; it is not a sandbox. A command such as `pnpm *` can run any script in the project.
+
+Check that your model provider allows its plan to be used this way.
 
 ## Use
 

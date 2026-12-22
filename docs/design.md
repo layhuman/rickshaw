@@ -124,6 +124,8 @@ A worker:
 - runs the verify command and commits, but never merges or pushes;
 - signals that it is finished or blocked, then stops.
 
+**A worker that stops without a signal** counts as blocked, and the lead is told where its log is. This covers a used-up quota, a crash and a time limit.
+
 **Signals are branches,** so they work in every tool:
 
 | Branch | Meaning |
@@ -147,7 +149,7 @@ The core only knows "start a worker with this brief". A small launcher does it f
 | Antigravity | Antigravity | The lead starts it with Swarm (untested) |
 | Antigravity | Claude Code | The lead runs a command (untested) |
 | Claude Code | Antigravity | Pasted prompt, unless a usable command line is found |
-| Either | Kilo with GLM | Pasted prompt; by command once tested |
+| Either | Kilo with GLM | The lead runs `rickshaw part --worker`, or a pasted prompt |
 
 The pasted prompt:
 
@@ -293,7 +295,6 @@ DeepLegal's roadmap item `M2`, which would copy the current method into `nammade
 | # | Question | Recommendation |
 | :--- | :--- | :--- |
 | 1 | Who owns schema, auth, billing and infrastructure in DeepLegal? | Not one person for all four. Decide before the team joins. |
-| 2 | Does Z.ai list Kilo as a supported tool, and does it allow unattended runs? | Ask Z.ai. Paste prompts until then. |
-| 3 | Can a lead start Kilo workers by command? Version 0.18.0 has the options (`--auto`, `--workspace`, `--model`, `--timeout`), but it is installed on Windows, not in WSL, and has not been tried. | Install it in WSL and test it with one harmless part. |
-| 4 | Can Antigravity wait in the background and be started by command? | Test it during the trial. |
-| 5 | Is Rickshaw public, and how is it installed? An unrelated charting library is already called `rickshaw` on npm. | Keep it private during the trial and install it from GitHub. |
+| 2 | Does Z.ai's plan cover Kilo's command line and unattended runs? Its list of supported tools (read on 2026-12-22) names only Kilo's VS Code extension, and its usage policy does not mention unattended use. | Ask Z.ai. Until then, paste prompts into the extension. |
+| 3 | Can Antigravity wait in the background and be started by command? | Test it during the trial. |
+| 4 | Is Rickshaw public, and how is it installed? An unrelated charting library is already called `rickshaw` on npm. | Keep it private during the trial and install it from GitHub. |

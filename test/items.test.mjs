@@ -10,6 +10,8 @@ test("item IDs are read in the forms people type", () => {
 
 test("branches of an item and of its parts are told apart", () => {
   assert.equal(branchName("GH-24", "The link button: does nothing!"), "GH-24-the-link-button-does-nothing");
+  assert.equal(branchName("GH-24", "B3: The toolbar's link button does nothing, without a message"), "GH-24-b3-the-toolbar-s-link-button-does");
+  assert.equal(branchName("GH-24", "x".repeat(60)), `GH-24-${"x".repeat(40)}`);
   assert.equal(branchName("GH-24", "P1"), "GH-24-item-p1");
   assert.equal(branchName("GH-24", "日本"), "GH-24-item");
   assert.deepEqual(parsePart("GH-24-p2"), { name: "GH-24-p2", id: "GH-24", number: 2 });
