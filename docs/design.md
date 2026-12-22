@@ -147,7 +147,7 @@ The core only knows "start a worker with this brief". A small launcher does it f
 | :--- | :--- | :--- |
 | Claude Code | Claude Code | The lead starts it |
 | Antigravity | Antigravity | The lead starts it with Swarm (untested) |
-| Antigravity | Claude Code | The lead runs `rickshaw part --worker` (untested) |
+| Antigravity | Claude Code | The lead runs `rickshaw part --worker`; the worker is tested, Antigravity as lead is not |
 | Claude Code | Antigravity | The lead runs `rickshaw part --worker` (untested), or a pasted prompt |
 | Either | Kilo with GLM | The lead runs `rickshaw part --worker`, or a pasted prompt |
 
