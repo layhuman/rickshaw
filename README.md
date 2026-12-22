@@ -75,7 +75,7 @@ Workers in `.rickshaw/project.json` are for the whole team. Put your own in `.ri
 | :--- | :--- |
 | `kilo` | Tried with real workers |
 | `claude` | Tried with real workers. If the project's Claude settings ask before `git commit`, the worker cannot commit |
-| `agy` (Antigravity) | Not tried with a real worker yet. Use it in WSL, Linux or macOS: on native Windows it accepts only exact commands |
+| `agy` (Antigravity) | Tried. It stops at the first command that is not in its `commands`; the log names it. Use it in WSL, Linux or macOS: on native Windows it accepts only exact commands |
 
 | Setting | Meaning |
 | :--- | :--- |

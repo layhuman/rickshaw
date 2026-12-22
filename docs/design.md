@@ -147,8 +147,8 @@ The core only knows "start a worker with this brief". A small launcher does it f
 | :--- | :--- | :--- |
 | Claude Code | Claude Code | The lead starts it |
 | Antigravity | Antigravity | The lead starts it with Swarm (untested) |
-| Antigravity | Claude Code | The lead runs `rickshaw part --worker`; the worker is tested, Antigravity as lead is not |
-| Claude Code | Antigravity | The lead runs `rickshaw part --worker` (untested), or a pasted prompt |
+| Antigravity | Claude Code | The lead runs `rickshaw part --worker`; tested from the command line, not in the Antigravity app |
+| Claude Code | Antigravity | The lead runs `rickshaw part --worker` (tested), or a pasted prompt |
 | Either | Kilo with GLM | The lead runs `rickshaw part --worker`, or a pasted prompt |
 
 The pasted prompt:
@@ -297,5 +297,5 @@ DeepLegal's roadmap item `M2`, which would copy the current method into `nammade
 | # | Question | Recommendation |
 | :--- | :--- | :--- |
 | 1 | Who owns schema, auth, billing and infrastructure in DeepLegal? | Not one person for all four. Decide before the team joins. |
-| 2 | Can Antigravity wait in the background and be started by command? | Test it during the trial. |
+| 2 | Can Antigravity wait in the background and be started by command? | Yes, both, from its command line (tested 2026-12-22). The app is still to be tried. |
 | 3 | Is Rickshaw public, and how is it installed? An unrelated charting library is already called `rickshaw` on npm. | Keep it private during the trial and install it from GitHub. |
