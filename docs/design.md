@@ -155,7 +155,7 @@ The pasted prompt:
 
 > You are the worker for part 2 of DEE-360. Read its brief in `DEE-360.md` and do only that part, on branch `DEE-360-p2`. Commit, don't push, then run `rickshaw done`. If anything is unclear, run `rickshaw blocked "<question>"`.
 
-**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so a lead uses one GLM worker by default. GLM-5.3-Flash is the default model and GLM-5.4 takes the harder parts.
+**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so a lead runs at most two GLM workers at once. Two ran side by side without trouble on 2026-12-22. GLM-5.3-Flash is the default model and GLM-5.4 takes the harder parts. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
 
 ## Two ways to work on an item
 
@@ -295,6 +295,5 @@ DeepLegal's roadmap item `M2`, which would copy the current method into `nammade
 | # | Question | Recommendation |
 | :--- | :--- | :--- |
 | 1 | Who owns schema, auth, billing and infrastructure in DeepLegal? | Not one person for all four. Decide before the team joins. |
-| 2 | Does Z.ai's plan cover Kilo's command line and unattended runs? Its list of supported tools (read on 2026-12-22) names only Kilo's VS Code extension, and its usage policy does not mention unattended use. | Ask Z.ai. Until then, paste prompts into the extension. |
-| 3 | Can Antigravity wait in the background and be started by command? | Test it during the trial. |
-| 4 | Is Rickshaw public, and how is it installed? An unrelated charting library is already called `rickshaw` on npm. | Keep it private during the trial and install it from GitHub. |
+| 2 | Can Antigravity wait in the background and be started by command? | Test it during the trial. |
+| 3 | Is Rickshaw public, and how is it installed? An unrelated charting library is already called `rickshaw` on npm. | Keep it private during the trial and install it from GitHub. |
