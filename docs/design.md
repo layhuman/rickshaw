@@ -1,7 +1,7 @@
 # Rickshaw: design
 
 Created: 2026-12-22 11:50 UTC (17:20 IST)
-Status: approved by the owner on 2026-12-22. Nothing described here is built yet.
+Status: approved by the owner on 2026-12-22. Version 0.1 builds the first part of it; see [plans/v0.1.md](plans/v0.1.md) for what is in and what is left.
 
 Rickshaw is a method for building software with LLM agents. People decide what to build, steer, and approve. Agents plan, write, check and merge the code. The same method works for one person or a team, and for any agent tool.
 
@@ -131,7 +131,7 @@ A worker:
 | `ready/<part>` | The part is finished and can be reviewed |
 | `blocked/<part>` | The worker has a question, written in the latest commit message |
 
-`rickshaw done` and `rickshaw blocked "<question>"` create them. `rickshaw wait` returns when every worker has signalled or the time runs out. If the lead session closes, a new one runs `rickshaw status` and carries on.
+`rickshaw done` and `rickshaw blocked "<question>"` create them. `rickshaw wait` returns when every part is ready, as soon as a worker is blocked, or when the time runs out. With `--any` it also returns at the first part that is ready. If the lead session closes, a new one runs `rickshaw status` and carries on.
 
 **Review.** The lead reruns the checks itself and does not rely on the worker's report. Findings go back to the worker as a numbered list. If a part fails review twice, the lead takes it over or gives it to a stronger model.
 
@@ -206,13 +206,17 @@ These are starting points. Change them when there is evidence.
 
 | Command | What it does |
 | :--- | :--- |
-| `rickshaw start <ID>` | Checks and claims the item, creates its branch and item file, and creates worktrees when asked |
-| `rickshaw list` | Shows your items, branches and worktrees |
+| `rickshaw start <ID>` | Checks and claims the item, and creates its branch and item file |
+| `rickshaw items` | Shows your items in progress, and what is ready to start |
+| `rickshaw part <ID> <n>` | Gives a worker a branch and a worktree, and prints its prompt |
+| `rickshaw return <part> <file>` | Sends a part back with findings or an answer |
+| `rickshaw move <ID> <status>` | Changes a status in the tracker |
 | `rickshaw context <ID>` | Prints what an agent needs to know |
 | `rickshaw status <ID>` | Shows which parts are ready, blocked or still running |
 | `rickshaw wait <ID>` | Waits for the workers |
 | `rickshaw done`, `rickshaw blocked` | A worker's signals |
 | `rickshaw finish <ID>` | Removes the worktrees after the merge; refuses if work is uncommitted or unpushed |
+| `rickshaw install` | Puts the skills and a settings file into a project |
 | `rickshaw roadmap` | Prints the generated roadmap |
 | `rickshaw doctor` | Checks a person's machine and says how to fix what is missing |
 
