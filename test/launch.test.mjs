@@ -24,7 +24,7 @@ test("a worker is started in its worktree, and the lead hears when it is done", 
 
   const seen = JSON.parse(fs.readFileSync(path.join(treeOf(root, "GH-24-p1"), "seen.json"), "utf8"));
   assert.equal(seen.pwd, treeOf(root, "GH-24-p1"));
-  assert.match(seen.prompt, /worker for part 1 of GH-24[\s\S]*one plain command at a time/);
+  assert.match(seen.prompt, /worker for part 1 of GH-24[\s\S]*pnpm \*[\s\S]*one plain command at a time/);
   assert.equal(seen.args[seen.args.indexOf("-m") + 1], "zai/glm-flash");
   assert.ok(!seen.args.includes("--auto"));
   const { permission } = seen.config.agent[seen.args[seen.args.indexOf("--agent") + 1]];
