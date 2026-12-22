@@ -1,0 +1,67 @@
+// What every tracker adapter must do. `make` returns { tracker, seed, rival }:
+//   seed({ title, body?, status?, assignees?, open? }) -> id
+//   rival(id, login) assigns someone else
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { STATUSES } from "../lib/config.mjs";
+
+export function trackerContract(name, make) {
+  test(`${name}: reads an item`, () => {
+    const { tracker, seed } = make();
+    const id = seed({ title: "Link", body: "Broken.", status: "Todo", assignees: ["ana"] });
+    const item = tracker.get(id);
+    assert.equal(item.id, id);
+    assert.equal(item.title, "Link");
+    assert.equal(item.body, "Broken.");
+    assert.equal(item.open, true);
+    assert.equal(item.status, "Todo");
+    assert.deepEqual(item.assignees, ["ana"]);
+    assert.ok(item.url);
+  });
+
+  test(`${name}: an item without a place on the board has no status, until it gets one`, () => {
+    const { tracker, seed } = make();
+    const id = seed({ title: "Loose", status: null });
+    assert.equal(tracker.get(id).status, null);
+    tracker.setStatus(id, "Doing");
+    assert.equal(tracker.get(id).status, "Doing");
+  });
+
+  test(`${name}: every status can be set and read back`, () => {
+    const { tracker, seed } = make();
+    for (const status of STATUSES) {
+      const id = seed({ title: status, status: "Todo" });
+      tracker.setStatus(id, status);
+      const item = tracker.get(id);
+      assert.equal(item.status, status);
+      assert.equal(item.open, !["Live", "Dropped"].includes(status), `${status} leaves the item ${item.open ? "open" : "closed"}`);
+    }
+  });
+
+  test(`${name}: claiming adds only me, and releasing leaves others alone`, () => {
+    const { tracker, seed, rival } = make();
+    const id = seed({ title: "Shared", status: "Todo" });
+    tracker.claim(id);
+    assert.deepEqual(tracker.get(id).assignees, [tracker.me()]);
+    rival(id, "ana");
+    tracker.release(id);
+    assert.deepEqual(tracker.get(id).assignees, ["ana"]);
+  });
+
+  test(`${name}: lists items in the order of the board`, () => {
+    const { tracker, seed } = make();
+    const first = seed({ title: "One", status: "Todo" });
+    const second = seed({ title: "Two", status: "Doing", assignees: ["ana"] });
+    assert.deepEqual(tracker.list(), [
+      { id: first, title: "One", status: "Todo", assignees: [] },
+      { id: second, title: "Two", status: "Doing", assignees: ["ana"] },
+    ]);
+  });
+
+  test(`${name}: creates an item that is ready to start`, () => {
+    const { tracker } = make();
+    const id = tracker.create({ title: "New", body: "Text" });
+    const item = tracker.get(id);
+    assert.deepEqual([item.title, item.body, item.status, item.open], ["New", "Text", "Todo", true]);
+  });
+}

@@ -1,0 +1,64 @@
+// Stands in for the GitHub CLI: answers the calls the adapter makes, from memory.
+export const COLUMNS = ["Decide", "Todo", "Doing", "Done (not deployed)", "Staged", "Live", "Dropped", "In Review", "Merged"];
+
+export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, columns = COLUMNS } = {}) {
+  const issues = [];
+  const calls = [];
+  const find = (number) => issues.find((issue) => issue.number === Number(number));
+
+  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN" }) {
+    const number = issues.length + 1;
+    issues.push({ number, title, body, column, onBoard, assignees: [...assignees], state, url: `https://github.com/${repo}/issues/${number}` });
+    return number;
+  }
+
+  const card = (issue) => ({
+    id: `card${issue.number}`,
+    project: { id: "board", number: project, owner: { login: owner }, field: { id: "status", options: columns.map((name) => ({ id: `option:${name}`, name })) } },
+    fieldValueByName: issue.column ? { name: issue.column } : null,
+  });
+  const otherBoard = { id: "x", project: { id: "other", number: project, owner: { login: "someone" }, field: null }, fieldValueByName: { name: "Live" } };
+
+  function gh(args, input) {
+    calls.push(args);
+    const flag = (name) => args[args.indexOf(name) + 1];
+    const fields = Object.fromEntries(args.flatMap((arg, i) => (["-f", "-F"].includes(args[i - 1]) ? [[arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)]] : [])));
+    const command = args.slice(0, 2).join(" ");
+    if (command === "api user") return "ben";
+    if (command === "api graphql" && fields.query.startsWith("query")) {
+      const issue = find(fields.number);
+      return JSON.stringify({
+        data: { repository: { issue: { ...issue, assignees: { nodes: issue.assignees.map((login) => ({ login })) }, projectItems: { nodes: [otherBoard, ...(issue.onBoard ? [card(issue)] : [])] } } } },
+      });
+    }
+    if (command === "api graphql") {
+      find(fields.item.replace("card", "")).column = fields.option.replace("option:", "");
+      return "{}";
+    }
+    if (command === "project item-add") {
+      find(flag("--url").split("/").at(-1)).onBoard = true;
+      return "{}";
+    }
+    if (command === "project item-list") {
+      const cards = issues.filter((issue) => issue.onBoard).map((issue) => ({
+        content: { type: "Issue", number: issue.number, title: issue.title, repository: repo },
+        ...(issue.column && { status: issue.column }),
+        ...(issue.assignees.length > 0 && { assignees: issue.assignees }),
+      }));
+      return JSON.stringify({ items: [{ content: { type: "DraftIssue", title: "a note" } }, { content: { type: "Issue", number: 1, repository: "acme/other" } }, ...cards] });
+    }
+    if (command === "issue create") return `Creating issue in ${repo}\n${issues[add({ title: flag("--title"), body: input }) - 1].url}`.split("\n").at(-1);
+    if (command === "issue edit") {
+      const issue = find(args[2]);
+      if (args.includes("--add-assignee")) issue.assignees = [...new Set([...issue.assignees, "ben"])];
+      if (args.includes("--remove-assignee")) issue.assignees = issue.assignees.filter((login) => login !== "ben");
+      return "";
+    }
+    if (command === "issue close") {
+      find(args[2]).state = "CLOSED";
+      return "";
+    }
+    throw new Error(`Unexpected call: gh ${args.join(" ")}`);
+  }
+  return { gh, add, calls, issues };
+}
