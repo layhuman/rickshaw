@@ -28,7 +28,7 @@ The user decides for each item, and can switch at any time.
 1. Read the code the item touches. Ask the user about anything the scope leaves open.
 2. Fill in the item file: scope, acceptance checks, `touches`, `depends`, and whether the database schema changes. Every acceptance check must be something a test or a person can confirm.
 3. Decide whether to split. A small item is one part, or no part at all. Split only into parts that can be built at the same time without changing the same files. There can be at most three.
-4. Suggest who does each part, and wait for the user's approval:
+4. Show the user the plan and who you suggest for each part. Write no code before they approve it:
    - mechanical changes, simple tests and docs: a small, cheap model;
    - well-described work that follows an existing pattern: a mid-size model;
    - anything risky or unclear: you, or a worker of your own kind.
@@ -60,15 +60,13 @@ Then run `rickshaw wait <ID> --any` in the background and tell the user what you
 
 1. Read the whole diff: `git diff <item branch>...ready/<part>`. Judge the code, not the worker's report. Check it against the brief, the acceptance checks and the project's review rules. Look for missing tests, weakened checks and changes outside the brief.
 2. If something is wrong, write a numbered list to a file outside the repository, run `rickshaw return <part> <file>`, and pass on the prompt. Do not fix the worker's code yourself, because you would then be reviewing your own work.
-3. If a part fails review twice, take it over or give it to a stronger model. Tell the user.
+3. If a part fails review twice, tell the user, and give it to a stronger model or take it over. To take it over, merge it with step 4 and fix it on the item branch. To drop it instead, remove its worktree and delete `<part>`, `ready/<part>` and `blocked/<part>`; ask first if it has work that is nowhere else.
 4. If it is right, merge it: `git merge --no-ff ready/<part>`. Then wait for the next part.
-
-Code you wrote yourself, apart from the item file, needs a review by a fresh session or subagent that is given only the diff, the item and the review rules.
 
 ## 6. Test and hand over
 
 1. Run the project's checks on the item branch yourself. Run the application and go through every acceptance check. Say plainly which ones you could not confirm.
-2. For a risky change, get a review from a fresh session. A review by whoever wrote the code does not count.
+2. Get a review by a fresh session or subagent, given only the diff, the item and the review rules, for all code you wrote yourself (in live mode, that is everything) and for every risky change.
 3. Write the Outcome: what changed, which checks ran and their results, who reviewed it, and what is left. Commit it.
 4. Show the user the result, and ask for approval to push and open the pull request. Refer to the issue with `Refs`, never `Closes`: an issue is closed when its work is live.
 5. After opening it, run `rickshaw move <ID> In Review`. Fix what CI and reviewers find.

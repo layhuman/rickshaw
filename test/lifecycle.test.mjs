@@ -72,13 +72,21 @@ test("when two people claim at once, the later look gives way and cleans up", (t
   assert.equal(git(root, "branch", "--show-current"), "main");
 });
 
-test("start refuses to build on a main that is behind origin", (t) => {
-  const { root, context } = setUp(t);
+test("start warns when main is ahead of origin, and refuses when it is behind", (t) => {
+  const { root, tracker, context } = setUp(t);
   const origin = path.join(path.dirname(root), "origin.git");
   git(root, "clone", "-q", "--bare", root, origin);
   git(root, "remote", "add", "origin", origin);
   write(root, "new.txt", "new");
   commit(root, "newer");
+  const notes = t.mock.method(process.stderr, "write", () => true);
+  start(["1"], context());
+  assert.match(notes.mock.calls.map((call) => call.arguments[0]).join(""), /1 commit\(s\) that are not on origin/);
+  notes.mock.restore();
+  fs.rmSync(path.join(root, "docs"), { recursive: true });
+  git(root, "switch", "-q", "main");
+  git(root, "branch", "-D", "GH-1-fix-the-link");
+  tracker.setStatus("GH-1", "Todo");
   git(root, "push", "-q", "origin", "main");
   git(root, "reset", "-q", "--hard", "HEAD~1");
   assert.throws(() => start(["1"], context()), /behind origin/);
