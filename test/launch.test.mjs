@@ -246,7 +246,7 @@ fs.writeFileSync(${JSON.stringify(other)}, ${JSON.stringify(run)});`);
   git(root, "switch", "-q", "main");
   const refused = rickshaw(root, "part", "24", "1", "--worker", "glm");
   assert.equal(refused.code, 1);
-  assert.match(refused.err, /already working on GH-25-p1[\s\S]*GH-24-p1 was created in .*no worker was started/);
+  assert.match(refused.err, /already working on GH-25-p1[\s\S]*GH-24-p1 was created in .*no worker was started[\s\S]*rickshaw-worker/);
 
   // What the message says to do works.
   const tree = treeOf(root, "GH-24-p1");
