@@ -279,7 +279,7 @@ test("a project's hook that fails after a switch is reported, and does not stop 
     command();
     const said = mock.mock.calls.map((call) => call.arguments[0]).join("");
     mock.mock.restore();
-    assert.match(said, /switched to [\s\S]*hook broke/);
+    assert.match(said, /is on [\s\S]*hook broke/);
     assert.equal(git(root, "branch", "--show-current"), at);
   };
   reports(() => start(["1"], context()), branch);
