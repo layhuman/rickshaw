@@ -118,9 +118,9 @@ test("a request carries the token from the environment, and does not follow redi
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
-  const ask = (path, body) =>
+  const ask = (path, body, token = "s3cret") =>
     new Promise((resolve) => {
-      const child = spawn(process.execPath, [fileURLToPath(new URL("../lib/trackers/request.mjs", import.meta.url))], { env: { ...process.env, TEST_TOKEN: "s3cret" } });
+      const child = spawn(process.execPath, [fileURLToPath(new URL("../lib/trackers/request.mjs", import.meta.url))], { env: { ...process.env, TEST_TOKEN: token } });
       let out = "";
       child.stdout.on("data", (chunk) => (out += chunk));
       child.on("close", () => resolve(JSON.parse(out)));
@@ -130,6 +130,12 @@ test("a request carries the token from the environment, and does not follow redi
   assert.deepEqual(seen, [["POST", "/x", "Bearer s3cret", '{"a":"é"}']]);
   assert.equal((await ask("/moved")).status, 0);
   assert.equal(seen.length, 2);
+  // White space around the token is not sent. An invalid token is not sent either, and not shown.
+  for (const token of ["\ns3cret", "\r\ns3cret\r\n", " s3cret\t"]) assert.equal((await ask("/x", {}, token)).status, 201);
+  assert.ok(seen.every(([, , sent]) => sent === "Bearer s3cret"));
+  const invalid = await ask("/x", {}, "s3cret\nhalf");
+  assert.equal(invalid.status, 0);
+  assert.doesNotMatch(invalid.text, /s3cret|half/);
 });
 
 test("YouTrack: the check names what is missing, how to fix it, and only reads", () => {
