@@ -116,7 +116,18 @@ While one item is being built, you or an agent will notice other problems. They 
 
 There is one exception: if the current item cannot be finished without solving the problem, it belongs to that item. The lead then changes the plan, and you approve the change.
 
-Only something you are not sure is worth doing is an idea. See [below](#ideas-experiments-and-releases).
+### Does it need an idea stage first?
+
+Usually not. It depends on what is still unclear:
+
+| What is unclear | Where it is settled |
+| :--- | :--- |
+| Whether it is worth doing at all | An [idea](#ideas-experiments-and-releases), before there is an item |
+| Whether an approach can work | An [experiment](#ideas-experiments-and-releases) |
+| Which behaviour you want | An item in Decide, which cannot start until you choose |
+| How to build it | The plan, once the item has started. No code is written before you approve it |
+
+A bug or a clear gap goes straight to the tracker. You still think it through when you approve the plan. If you come to doubt that an item is worth building, say so: it can go back to Decide while you talk it through.
 
 ## Choosing how to work
 
