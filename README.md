@@ -53,7 +53,7 @@ This adds the skills and a settings file, `.rickshaw/project.json`. Fill in the 
 | `mainBranch` | `main` unless you say otherwise |
 | `itemsDir` | Where item files go: `docs/items` unless you say otherwise |
 | `worktreesDir` | Where worktrees go: a folder beside the project unless you say otherwise |
-| `maxParts` | How many parts can be under way at once: 3 unless you say otherwise |
+| `maxParts` | How many parts can be under way at once, in all items together: 3 unless you say otherwise |
 | `workers` | Workers the lead can start itself; see below. Optional |
 | `tracker.columns` | Your board's names for the statuses, where they differ. The statuses are Decide, Todo, Doing, In Review, Merged, Staged, Live and Dropped |
 
@@ -103,7 +103,9 @@ Workers in `.rickshaw/project.json` are for the whole team. Put your own in `.ri
 | `model` | A model name of that tool: see `kilo models` or `agy models`, or `sonnet` and the like for Claude |
 | `commands` | Commands the worker may run, besides reading, committing and signalling. A `*` can stand only at the end |
 | `timeout` | Minutes before it is stopped: 60 unless you say otherwise |
-| `atOnce` | How many of this worker may run at the same time: 1 unless you say otherwise |
+| `atOnce` | How many of this worker may run at the same time, whichever items they work on: 1 unless you say otherwise |
+
+`maxParts` and `atOnce` count the items in this folder of the project and its worktrees. A second clone counts for itself.
 
 To see what the workers of an item are doing, run `rickshaw watch GH-24` in a terminal. It shows each file they open or change, each command and what they say, until they have stopped. Stopping `watch` with Ctrl+C does not stop the workers. A Claude worker's log also names its session, which you can open with `claude --resume <session>` in the worktree once the worker has stopped.
 

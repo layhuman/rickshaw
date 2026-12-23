@@ -152,4 +152,13 @@ export function planned(t, settings) {
   return root;
 }
 
+/** Plans a second item, GH-25, on a branch of its own. The checkout stays on its branch. */
+export function planSecond(root) {
+  const text = fs.readFileSync(path.join(root, ITEM), "utf8").replaceAll("GH-24", "GH-25");
+  git(root, "switch", "-q", "-c", "GH-25-image");
+  write(root, "docs/items/GH-25.md", text);
+  commit(root, "plan the second item");
+  git(root, "switch", "-q", "GH-24-link");
+}
+
 export const treeOf = (root, part) => path.join(path.dirname(root), "shop-worktrees", part);

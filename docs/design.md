@@ -127,7 +127,7 @@ To continue an item someone else started, their branch must be pushed and the cl
 
 ### Workers
 
-A worker does one part, in its own worktree, on its own branch. A lead has **at most three**: `rickshaw part` refuses a fourth part under way, unless the project sets another `maxParts`. The limit is counted for each item. **Planned (GH-15):** it counts all the items of a lead together.
+A worker does one part, in its own worktree, on its own branch. A lead has **at most three**: `rickshaw part` refuses a fourth part under way, unless the project sets another `maxParts`. The limit counts all items in the project's folder and its worktrees together. A part counts until it has landed or its item is finished. A worker's `atOnce` also covers all items, but counts only workers that are running.
 
 A brief gives the goal, the files the worker may change, an existing example to follow, the acceptance checks, and decisions already made. The worker need not be told how to check its work: `rickshaw done` runs the project's verify command.
 
@@ -173,7 +173,7 @@ The prompt, for a worktree made by Rickshaw:
 > Follow .agents/skills/rickshaw-worker/SKILL.md. Your brief is "Part 2" under "Plan" in docs/items/SHOP-360.md. Do only that part.
 > When it is finished and committed, run `rickshaw done`. If anything is unclear, run `rickshaw blocked "<question>"` and stop. Never merge or push.
 
-**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so the settings here allow two GLM workers at once (`atOnce`), counted for each item until GH-15 is done. Two ran side by side without trouble in a test on 2026-12-22. The settings here use GLM-5.3-Flash; GLM-5.4 is meant for harder parts. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
+**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so the settings here allow two GLM workers at once (`atOnce`), in all items together. Two ran side by side without trouble in a test on 2026-12-22. The settings here use GLM-5.3-Flash; GLM-5.4 is meant for harder parts. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
 
 **Whose workers.** The project's settings list workers the whole team can use. Each person can add their own in a file git ignores, because people use different tools and plans.
 
@@ -228,7 +228,7 @@ This is the recommended starting point. Each project writes its own version in i
 - Start nothing new while three pull requests are waiting for review.
 - Pair one demanding item with one routine item, in different areas.
 
-The first is a setting, `maxParts`, counted for each item until GH-15 is done. The others are advice. Change them when there is evidence.
+The first is a setting, `maxParts`, counted over all items. The others are advice. Change them when there is evidence.
 
 ## Commands
 
