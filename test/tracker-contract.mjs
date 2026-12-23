@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STATUSES } from "../lib/config.mjs";
 
-export function trackerContract(name, make) {
+/** @param hasLoose whether an issue can exist without a place on the board */
+export function trackerContract(name, make, { hasLoose = true } = {}) {
   test(`${name}: reads an item`, () => {
     const { tracker, seed } = make();
     const id = seed({ title: "Link", body: "Broken.", status: "Todo", assignees: ["ana"] });
@@ -19,7 +20,7 @@ export function trackerContract(name, make) {
     assert.ok(item.url);
   });
 
-  test(`${name}: an item without a place on the board has no status, until it gets one`, () => {
+  test(`${name}: an item whose place has no meaning here has no status, until it gets one`, () => {
     const { tracker, seed } = make();
     const id = seed({ title: "Loose", status: null });
     assert.equal(tracker.get(id).status, null);
@@ -66,7 +67,7 @@ export function trackerContract(name, make) {
     }
   });
 
-  test(`${name}: lists open items that are not on the board`, () => {
+  if (hasLoose) test(`${name}: lists open items that are not on the board`, () => {
     const { tracker, seed } = make();
     seed({ title: "Placed", status: "Todo" });
     const loose = seed({ title: "Loose", status: null });

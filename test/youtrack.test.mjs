@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import http from "node:http";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { checkConfig } from "../lib/config.mjs";
+import { youtrack } from "../lib/trackers/youtrack.mjs";
+import { STATES, fakeYoutrack } from "./fake-youtrack.mjs";
+import { SETTINGS, project, rickshaw } from "./helpers.mjs";
+import { trackerContract } from "./tracker-contract.mjs";
+
+const COLUMNS = { Decide: "On hold", Todo: "Open", Doing: "In Progress", Live: "Done", Dropped: "Canceled" };
+const TRACKER = { type: "youtrack", url: "https://acme.youtrack.cloud", project: "DEE", columns: COLUMNS };
+
+function make(options) {
+  const fake = fakeYoutrack(options);
+  return {
+    fake,
+    tracker: youtrack(TRACKER, fake.send),
+    seed: ({ status = "Todo", assignees = [], open, ...issue }) => fake.add({ ...issue, state: status === null ? "Backlog" : (COLUMNS[status] ?? status), assignee: assignees[0] ?? null }),
+    rival: (id, login) => void (fake.issues.find((issue) => issue.id === id).assignee = login),
+  };
+}
+
+trackerContract("YouTrack", make, { hasLoose: false });
+
+test("YouTrack: the order is priority first, then age, over more than one page", () => {
+  const { tracker, fake } = make();
+  for (let i = 1; i <= 205; i += 1) fake.add({ title: `n${i}`, priority: i === 203 ? "Critical" : "Normal" });
+  const ids = tracker.list().map((item) => item.id);
+  assert.equal(ids.length, 205);
+  assert.deepEqual([...ids.slice(0, 3), ids.at(-1)], ["DEE-203", "DEE-1", "DEE-2", "DEE-205"]);
+});
+
+test("YouTrack: claiming never pushes out someone who was faster", () => {
+  const { tracker, seed } = make();
+  const id = seed({ title: "x", assignees: ["ana"] });
+  assert.throws(() => tracker.claim(id), /ana has just claimed DEE-1/);
+  assert.deepEqual(tracker.get(id).assignees, ["ana"]);
+});
+
+test("YouTrack: a state that is missing, archived, or resolved at the wrong time changes nothing", () => {
+  const without = make({ states: STATES.filter(([name]) => name !== "Staged") });
+  without.seed({ title: "x" });
+  assert.throws(() => without.tracker.setStatus("DEE-1", "Staged"), /no state "Staged" for Staged\. It has: Open.*Backlog\. Set/);
+  assert.throws(() => youtrack({ ...TRACKER, columns: { Todo: "Old" } }, without.fake.send).setStatus("DEE-1", "Todo"), /no state "Old"/);
+
+  const wrong = make({ states: [["Open"], ["Merged", true], ["Done", false]] });
+  wrong.seed({ title: "x" });
+  assert.throws(() => wrong.tracker.setStatus("DEE-1", "Merged"), /"Merged" counts as resolved/);
+  assert.throws(() => wrong.tracker.setStatus("DEE-1", "Live"), /"Done" does not count as resolved/);
+  assert.throws(() => make({ stateType: "StateMachineProjectCustomField" }).tracker.create({ title: "x", body: "y", status: "Todo" }), /run by a workflow/);
+  assert.equal(without.fake.issues[0].state, "Open");
+  for (const { fake } of [without, wrong]) assert.ok(fake.calls.every(([method]) => method === "GET"));
+});
+
+test("YouTrack: errors say what to do", () => {
+  const answering = (status, text = "") => youtrack(TRACKER, () => ({ status, text }));
+  assert.throws(() => make().tracker.get("GH-1"), /IDs here look like DEE-24/);
+  assert.throws(() => make().tracker.get("DEE-9"), /does not exist, or you may not see it/);
+  assert.throws(() => answering(401).me(), /does not accept the token in YOUTRACK_TOKEN/);
+  assert.throws(() => answering(0, "no route").me(), /could not be reached: no route/);
+  assert.throws(() => answering(403, '{"error":"Forbidden","error_description":"No permission"}').me(), /\(403\): No permission/);
+  assert.throws(() => answering(502, "<html>").me(), /\(502\): <html>/);
+});
+
+test("YouTrack: a token goes only to an address its owner can trust", (t) => {
+  const check = (url) => checkConfig({ ...SETTINGS, tracker: { ...TRACKER, url } });
+  assert.equal(check("https://acme.youtrack.cloud").tracker.project, "DEE");
+  for (const url of [undefined, "http://acme.youtrack.cloud", "https://youtrack.cloud.evil.com", "https://evil.com/.youtrack.cloud", "https://a@evil.com", "https://acme.youtrack.cloud/"]) {
+    assert.throws(() => check(url), /tracker\.url/, String(url));
+  }
+  process.env.YOUTRACK_URL = "https://tracker.acme.com/youtrack";
+  t.after(() => delete process.env.YOUTRACK_URL);
+  assert.ok(check("https://tracker.acme.com/youtrack"));
+  assert.throws(() => check("https://other.acme.com/youtrack"), /tracker\.url/);
+});
+
+test("YouTrack: commands use the project's key for short IDs, and say when the token is missing", (t) => {
+  const root = project(t, { tracker: TRACKER });
+  assert.match(rickshaw(root, "status", "24").err, /DEE-24 has no branch here/);
+  assert.match(rickshaw(root, "items").err, /YOUTRACK_TOKEN is not set/);
+});
+
+test("a request carries the token from the environment, and does not follow redirects", async (t) => {
+  const seen = [];
+  const server = http.createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      seen.push([request.method, request.url, request.headers.authorization, body]);
+      if (request.url === "/moved") response.writeHead(302, { Location: "/elsewhere" });
+      else response.writeHead(201);
+      response.end("done é");
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const ask = (path, body) =>
+    new Promise((resolve) => {
+      const child = spawn(process.execPath, [fileURLToPath(new URL("../lib/trackers/request.mjs", import.meta.url))], { env: { ...process.env, TEST_TOKEN: "s3cret" } });
+      let out = "";
+      child.stdout.on("data", (chunk) => (out += chunk));
+      child.on("close", () => resolve(JSON.parse(out)));
+      child.stdin.end(JSON.stringify({ url: `http://127.0.0.1:${server.address().port}${path}`, method: "POST", body, tokenVariable: "TEST_TOKEN" }));
+    });
+  assert.deepEqual(await ask("/x", { a: "é" }), { status: 201, text: "done é" });
+  assert.deepEqual(seen, [["POST", "/x", "Bearer s3cret", '{"a":"é"}']]);
+  assert.equal((await ask("/moved")).status, 0);
+  assert.equal(seen.length, 2);
+});

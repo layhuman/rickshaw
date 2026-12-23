@@ -4,13 +4,13 @@ A way of working for building software with LLM agents, alone or as a team.
 
 You talk to one **lead** session. It claims an item from your tracker, plans it with you, and hands parts to up to three **workers**, each in its own git worktree. Workers can run in other agent tools, because everything they exchange goes through git. The lead reviews and merges their work, tests it, and opens a pull request when you approve.
 
-> **Version 0.3.** Two real items have gone through it, with one worker each. It supports GitHub Projects. YouTrack comes next.
+> **Version 0.4.** Two real items have gone through it, with one worker each, using GitHub Projects. It also supports YouTrack, which no real item has used yet.
 
 The reasons behind it are in [docs/design.md](docs/design.md).
 
 ## Set up
 
-You need Node 22 or newer, git, and the [GitHub CLI](https://cli.github.com) signed in with access to Projects:
+You need Node 22 or newer, git, and the [GitHub CLI](https://cli.github.com) signed in. Leave out the first line if your tracker is not GitHub Projects:
 
 ```sh
 gh auth refresh -s project
@@ -59,7 +59,24 @@ This adds the skills and a settings file, `.rickshaw/project.json`. Fill in the 
 | `workers` | Workers the lead can start itself; see below. Optional |
 | `tracker.columns` | Your board's names for the statuses, where they differ. The statuses are Decide, Todo, Doing, In Review, Merged, Staged, Live and Dropped |
 
-The order of the cards on the board is their priority.
+On GitHub Projects, the order of the cards on the board is their priority.
+
+### YouTrack
+
+```json
+"tracker": {
+  "type": "youtrack",
+  "url": "https://acme.youtrack.cloud",
+  "project": "SHOP",
+  "columns": { "Decide": "On hold", "Todo": "Open", "Doing": "In Progress", "Live": "Done", "Dropped": "Canceled" }
+}
+```
+
+- **Token.** Each person makes a permanent token in their YouTrack profile, under Account Security, with the scope YouTrack. They put it in `YOUTRACK_TOKEN` in their shell's environment, never in the project. A YouTrack MCP server is separate: agents can use it, but the `rickshaw` command cannot.
+- **Your own server.** The token is sent to `url`, which is a shared setting. For an address outside `youtrack.cloud`, each person therefore also sets `YOUTRACK_URL` to the same address.
+- **States.** The names in `columns` are those of the State field. Only the states for Live and Dropped may count as resolved. Every agile board needs a column for each state, or it does not show those cards.
+- **Priority** is the Priority field, then the issue number. The order of cards on a board is not used.
+- **Assignee** must be a field for one person. State must be a plain list, not run by a workflow.
 
 ### Workers the lead can start
 

@@ -85,7 +85,9 @@ Two are built first:
 
 On GitHub, pull requests say `Refs #142`, not `Closes #142`. `Closes` would close the issue at merge, before it is live.
 
-Tokens are never stored in a repository or shared between people.
+Tokens are never stored in a repository or shared between people. The address of a YouTrack server is a shared setting, so a changed address could collect tokens. The command sends a token only to `youtrack.cloud` or to an address that the person has set as well.
+
+Priority is the order of the cards on a GitHub board. In YouTrack it is the Priority field, because a project there can have several boards, each with its own order.
 
 ## Sessions
 
@@ -305,7 +307,9 @@ People returning to a project also get a short account of what changed.
 
 DeepLegal's roadmap item `M2`, which would copy the current method into `nammadepos`, waits until Rickshaw is ready.
 
-**Progress on step 2** (2026-12-22): two items have been merged with version 0.2. Version 0.3 adds the skills for new work and releases, so new items no longer need the old roadmap there. Still to do: an item with several parts at once, and moving the old workflow out.
+**Progress on step 2** (2026-12-22): two items have been merged with version 0.2. Version 0.3 adds the skills for new work and releases, so new items no longer need the old roadmap there. The old workflow has been moved out. Still to do: an item with several parts at once.
+
+**YouTrack** (2026-12-23): version 0.4 adds the adapter. Reading was tried on DeepLegal's project; creating, claiming and changing status have only been tested against a stand-in.
 
 ### What already works
 

@@ -12,6 +12,9 @@ export const SETTINGS = {
   tracker: { type: "github-projects", owner: "acme", repo: "acme/shop", project: 1 },
 };
 
+// Tests must never use the developer's own access to a tracker, not even by mistake.
+for (const name of Object.keys(process.env)) if (/^YOUTRACK_/i.test(name)) delete process.env[name];
+
 // Keeps the developer's own git settings (signing, hooks, default branch) out of the tests.
 const ENV = {
   ...process.env,
