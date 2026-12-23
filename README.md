@@ -23,8 +23,6 @@ Get the `rickshaw` command. This repository is private, so you need access to it
 npm install -g git+https://github.com/layhuman/rickshaw.git
 ```
 
-To work on Rickshaw itself, clone it and run `npm link` in the clone instead.
-
 Then, in your project:
 
 ```sh
@@ -164,6 +162,4 @@ These are optional. Clear work goes straight to the tracker.
 npm test
 ```
 
-Give every change to a skill or a command a new version in `package.json`, or the check for old versions will not notice it.
-
-Plain Node, no dependencies. `git` and `gh` are run without a shell. A new tracker is one file in `lib/trackers/` that passes `test/tracker-contract.mjs`.
+Rickshaw is built with Rickshaw. The rules for changing it are in [AGENTS.md](AGENTS.md). In short: use the installed command for the work and `node bin/rickshaw.mjs` to try your changes, and give every change to a skill or a command a new version.
