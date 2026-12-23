@@ -4,7 +4,7 @@ A way of working for building software with LLM agents, alone or as a team.
 
 You talk to one **lead** session. It claims an item from your tracker, plans it with you, and hands parts to up to three **workers**, each in its own git worktree. Workers can run in other agent tools, because everything they exchange goes through git. The lead reviews and merges their work, tests it, and opens a pull request when you approve.
 
-> **Version 0.4.** Two real items have gone through it, with one worker each, using GitHub Projects. It also supports YouTrack, which no real item has used yet.
+> **Version 0.5.** Two real items have gone through it, with one worker each, using GitHub Projects. It also supports YouTrack, which no real item has used yet.
 
 The reasons behind it are in [docs/design.md](docs/design.md).
 
@@ -136,9 +136,21 @@ Open a session in your project and say what you want:
 
 > Version 1.4 is live. Update the tracker.
 
+> I have an idea: ... What do you think?
+
+> Let's try whether we can read scanned PDFs.
+
 The lead takes it from there, and asks when it needs a decision or your approval. For a worker in another tool, it gives you a prompt to paste.
 
 `rickshaw help` lists the commands. You rarely need them yourself.
+
+### Ideas and experiments
+
+These are optional. Clear work goes straight to the tracker.
+
+- **Ideas and proposals** live outside the list of work items: in `docs/ideas/` when you work alone, or for a team in YouTrack articles or GitHub Discussions. Say in your project's rules which one you use.
+- **Experiments** need no item. `rickshaw try pdf-reader` opens a branch `try/pdf-reader` in its own folder. Push it to share it. A teammate runs the same command to join, and `rickshaw try` lists them all.
+- **Real work:** at any time, finished or not, create an item and run `rickshaw start GH-24 --from pdf-reader`. The item continues from the experiment's commits, so nothing is built twice. It then gets the tests and the review that the experiment skipped. `rickshaw finish` removes the experiment too, unless it has gone on since.
 
 ## Limits of this version
 

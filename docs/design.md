@@ -71,6 +71,14 @@ Every project uses the same names. The project layer maps them to the tracker's 
 
 The Actions find an item from the key in its branch name.
 
+## Ideas and experiments
+
+An optional stage before there is an item. Clear work skips it, and so can any step in it.
+
+- **An idea or proposal** is not work yet, so it is not in the tracker's list of items. It lives in `docs/ideas/` for one person, and in YouTrack articles or GitHub Discussions for a team, where people can comment. Its first line says its status.
+- **An experiment** is a branch `try/<name>` with its own worktree. It needs no plan, full tests or review, because it is never merged itself.
+- **An experiment becomes real work** when an item is started from it, at any time. The item's branch continues from the experiment's commits. Building good code a second time would be waste; the checks it skipped are what is still missing, and the item adds them. The item file names the experiment, so that `finish` can clean it up.
+
 ## Tracker adapters
 
 The core never names a tracker. It uses five actions: create an item, claim it, set its status, read it, and list items. An adapter carries them out. New adapters can be added without changing the core, and must pass the shared adapter tests.
@@ -217,6 +225,8 @@ These are starting points. Change them when there is evidence.
 | `rickshaw add "<title>" <file>` | Creates an item in the tracker |
 | `rickshaw show <ID>` | Prints an item's text, status and assignees |
 | `rickshaw start <ID>` | Checks and claims the item, and creates its branch and item file |
+| `rickshaw start <ID> --from <name>` | Starts the item from an experiment |
+| `rickshaw try <name>` | Opens an experiment; without a name, lists them |
 | `rickshaw items` | Shows your items in progress, and what is ready to start; with `--all`, every item |
 | `rickshaw part <ID> <n>` | Gives a worker a branch and a worktree, and prints its prompt |
 | `rickshaw return <part> <file>` | Sends a part back with findings or an answer |
@@ -241,8 +251,8 @@ Compared with the skills DeepLegal has today:
 
 | Change | Skills |
 | :--- | :--- |
-| Rewrite | `roadmap-item`, `roadmap-intake`, `roadmap-tracker`, `roadmap-release`, `roadmap-setup` |
-| Adjust | `commit`, `edit`, `review`, `roadmap-plan`, `idea`, `schema-change`, `ui-check` |
+| Rewrite | `roadmap-item`, `roadmap-intake`, `roadmap-tracker`, `roadmap-release`, `roadmap-setup`, `idea` (now `rickshaw-idea`) |
+| Adjust | `commit`, `edit`, `review`, `roadmap-plan`, `schema-change`, `ui-check` |
 | Keep | `verify`, `add-microservice-endpoint`, `sync-agent-docs` |
 | Add | `pr`: opens the pull request, fixes CI failures and review comments, and keeps the branch up to date |
 
