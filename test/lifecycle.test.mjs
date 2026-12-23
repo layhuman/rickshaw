@@ -375,10 +375,43 @@ test("finish says what to do when the folder that has main is gone", (t) => {
   git(root, "worktree", "add", "-q", tree, "main");
   fs.rmSync(tree, { recursive: true, force: true });
   const message = finishIt();
-  assert.match(message, /which is not there/);
+  assert.match(message, /is not there/);
   assert.equal(main(), before);
   follow(root, message);
   assert.equal(main(), after);
+});
+
+test("what finish suggests from another branch never touches that branch or an ignored file", (t) => {
+  for (const [state, isGone] of [["behind", false], ["behind", true], ["diverged", false], ["diverged", true]]) {
+    const { root, origin, after, main, finishIt } = mergedOnOrigin(t, { "secret.env": "from origin" });
+    const isDiverged = state === "diverged";
+    if (isDiverged) {
+      git(root, "switch", "-q", "main");
+      write(root, "own.txt", "own");
+      commit(root, "not on origin");
+    }
+    const own = main();
+    git(root, "switch", "-q", "-c", "other", "main");
+    fs.appendFileSync(path.join(root, ".git/info/exclude"), "secret.env\n");
+    write(root, "secret.env", "mine");
+    const other = git(root, "rev-parse", "other");
+    if (isGone) {
+      const tree = path.join(path.dirname(root), "deleted");
+      git(root, "worktree", "add", "-q", tree, "main");
+      fs.rmSync(tree, { recursive: true, force: true });
+    }
+    git(root, "fetch", "-q", "origin");
+    fs.renameSync(origin, `${origin}.away`);
+    const message = finishIt();
+    fs.renameSync(`${origin}.away`, origin);
+
+    // What the message warns about: a real merge replaces ignored files.
+    if (isDiverged) fs.renameSync(path.join(root, "secret.env"), path.join(root, "..", "safe.env"));
+    follow(root, message);
+    for (const commit of [own, after]) git(root, "merge-base", "--is-ancestor", commit, "main");
+    assert.equal(git(root, "rev-parse", "other"), other);
+    if (!isDiverged) assert.equal(fs.readFileSync(path.join(root, "secret.env"), "utf8"), "mine");
+  }
 });
 
 test("finish leaves main alone while another worktree is in the middle of something with it", (t) => {
