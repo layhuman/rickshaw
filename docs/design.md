@@ -127,7 +127,7 @@ To continue an item someone else started, their branch must be pushed and the cl
 
 ### Workers
 
-A worker does one part, in its own worktree, on its own branch. A lead has **at most three**: `rickshaw part` refuses a fourth part under way, unless the project sets another `maxParts`. The limit counts all items in the project's folder and its worktrees together, A part counts until it has landed or its item is finished. A worker's `atOnce` also covers all items, but counts only workers that are running.
+A worker does one part, in its own worktree, on its own branch. A lead has **at most three**: `rickshaw part` refuses a fourth part under way, unless the project sets another `maxParts`. The limit counts all items in the project's folder and its worktrees together. A part counts until it has landed or its item is finished. A worker's `atOnce` also covers all items, but counts only workers that are running.
 
 A brief gives the goal, the files the worker may change, an existing example to follow, the acceptance checks, and decisions already made. The worker need not be told how to check its work: `rickshaw done` runs the project's verify command.
 

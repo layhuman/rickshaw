@@ -233,26 +233,46 @@ test("a worker's state that is being written at this moment is read again, and a
   assert.throws(() => readRun(project, "GH-24-p1"), /GH-24-p1\.json cannot be read[\s\S]*delete the file[\s\S]*rickshaw blocked/);
 });
 
-test("a worker that another session started during the install is noticed, and nothing is left behind", (t) => {
-  fakeTool(t, "kilo", "");
+test("a worker that another session started during the install is noticed, and the part can be started later", (t) => {
+  fakeTool(t, "kilo", 'rickshaw("blocked", "begun");');
   const root = planned(t, { ...settings(), install: "node ../install.mjs" });
   planSecond(root);
   rickshaw(root, "part", "25", "1", "--branch-only");
-  const run = { pid: process.pid, worker: "glm", started: "now" };
-  fs.mkdirSync(path.join(root, ".git/rickshaw"));
-  const install = (extra = "") => write(root, "../shop-worktrees/install.mjs", `import fs from "node:fs";
-fs.writeFileSync(${JSON.stringify(path.join(root, ".git/rickshaw/GH-25-p1.json"))}, ${JSON.stringify(JSON.stringify(run))});
-${extra}`);
-  install();
+  const other = path.join(root, ".git/rickshaw/GH-25-p1.json");
+  const run = JSON.stringify({ pid: process.pid, worker: "glm", started: "now" });
+  write(root, "../shop-worktrees/install.mjs", `import fs from "node:fs";
+fs.mkdirSync(${JSON.stringify(path.dirname(other))}, { recursive: true });
+fs.writeFileSync(${JSON.stringify(other)}, ${JSON.stringify(run)});`);
+  git(root, "switch", "-q", "main");
   const refused = rickshaw(root, "part", "24", "1", "--worker", "glm");
   assert.equal(refused.code, 1);
-  assert.match(refused.err, /already working on GH-25-p1[\s\S]*choose another worker[\s\S]*GH-24-p1 was not created/);
-  assert.equal(git(root, "branch", "--list", "GH-24-p1"), "");
-  assert.equal(fs.existsSync(treeOf(root, "GH-24-p1")), false);
+  assert.match(refused.err, /already working on GH-25-p1[\s\S]*GH-24-p1 was created in .*no worker was started/);
 
-  // Files that git does not know are not thrown away.
-  fs.rmSync(path.join(root, ".git/rickshaw/GH-25-p1.json"));
-  install('fs.writeFileSync("unknown.txt", "");');
-  assert.match(rickshaw(root, "part", "24", "1", "--worker", "glm").err, /no worker was started[\s\S]*git worktree remove/);
-  assert.ok(fs.existsSync(path.join(treeOf(root, "GH-24-p1"), "unknown.txt")));
+  // What the message says to do works.
+  const tree = treeOf(root, "GH-24-p1");
+  fs.rmSync(other);
+  assert.equal(rickshaw(tree, "blocked", "no worker yet").code, 0);
+  write(root, "../begin.md", "Begin.");
+  const started = rickshaw(root, "return", "GH-24-p1", "../begin.md", "--worker", "glm");
+  assert.equal(started.code, 0, started.err);
+  assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 2);
+  assert.match(rickshaw(root, "watch", "24").out, /begun/);
+});
+
+test("work on an item whose Outcome is on main already still counts", (t) => {
+  fakeTool(t, "kilo", 'for (let i = 0; i < 1200 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));');
+  const root = planned(t, { ...settings(), maxParts: 1 });
+  planSecond(root);
+  const file = path.join(root, "docs/items/GH-24.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  git(root, "commit", "-qam", "outcome");
+  git(root, "branch", "-f", "main", "GH-24-link");
+  assert.equal(rickshaw(root, "part", "24", "1", "--worker", "glm").code, 0);
+  for (const id of ["24", "25"]) {
+    assert.match(rickshaw(root, "part", id, "2", "--worker", "glm").err, /already working on GH-24-p1/);
+    assert.match(rickshaw(root, "part", id, "2").err, /limit[\s\S]*GH-24-p1/);
+  }
+  write(treeOf(root, "GH-24-p1"), "go", "");
+  assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 2);
+  assert.match(rickshaw(root, "part", "25", "2").err, /limit[\s\S]*GH-24-p1/);
 });
