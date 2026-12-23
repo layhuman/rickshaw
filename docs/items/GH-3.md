@@ -43,20 +43,20 @@ One part, written by the lead, with no workers: it is one document, and the work
 | :--- | :--- | :--- |
 | Status line | Points to version 0.1 | Says what the document covers, and what Planned means |
 | Principles, Where things live | Shared views and the roadmap are generated; one file per decision | Roadmap: planned (GH-7). Decisions: each project keeps them where its own rules say |
-| How an agent catches up | `rickshaw context` | Planned, no item yet. Today: the item file and `status` |
+| How an agent catches up | `rickshaw context` | The command is dropped. Planned instead (GH-18): the lead skill tells the lead to read earlier outcomes. Today: the item file and `status` |
 | Statuses | GitHub Actions and deploys set them | The command that sets each one today; Actions planned (GH-9). Staged is optional |
 | Tracker adapters | Five actions; access for Actions | What `lib/trackers/index.mjs` lists; the Actions row planned (GH-9) |
-| The lead | The current lead is recorded and checked | Planned, no item yet. Nothing checks it today |
+| The lead | The current lead is recorded and checked | Planned (GH-17). Nothing checks it today |
 | Workers | Three for each lead | Counted for each item today; for each lead planned (GH-15) |
 | Starting a worker | An old text of the pasted prompt | The present one, shortened |
-| Commands | `context`, `roadmap`, `doctor`; no `watch` | Mark the first three (GH-6 for `doctor`, GH-7 for `roadmap`); add `watch` |
-| Skills | A list of one project's old skills to rewrite | The five skills that exist; `pr` planned, no item yet; the rest belongs to projects |
+| Commands | `context`, `roadmap`, `doctor`; no `watch` | Remove `context` (GH-18); mark `doctor` (GH-6) and `roadmap` (GH-7) as planned; add `watch` |
+| Skills | A list of one project's old skills to rewrite | The five skills that exist; `pr` planned (GH-19); the rest belongs to projects |
 | Installing the core | `doctor` reports edited copies | `install` refuses to replace them |
 | Setting up, Joining, Documents to write | Guides as if they existed | Planned (GH-4), and which documents exist |
 | Rollout | Two items merged with 0.2 | See below |
 | Open questions | Three | Ownership of risky areas goes to that project; Antigravity's app is still untried; publishing is GH-10 |
 
-**Rollout, from the repositories on 2026-12-23:** the trial project has merged five items (GH-8, GH-24, GH-25, GH-34 and GH-39 there), and a sixth is finished on its branch. Two of them had two parts, built one after the other. Workers from Kilo and Claude Code wrote parts. Parts at the same time have not been tried. Rickshaw is also used on itself. The project on YouTrack has not moved over, and writing to YouTrack is untried (GH-8 here).
+**Rollout, from the repositories on 2026-12-23:** the trial project has merged five items (GH-8, GH-24, GH-25, GH-34 and GH-39 there), and a sixth is finished on its branch. Two of them had two parts, built one after the other. Workers from Kilo and Claude Code wrote parts. Parts at the same time have not been tried. Rickshaw is also used on itself. The project on YouTrack is being set up with Rickshaw on the owner's computer (the owner, 2026-12-23). Writing to YouTrack is untried as far as this repository records (GH-8 here).
 
 `README.md` says that two items have gone through, with one worker each. That is corrected too.
 
@@ -69,7 +69,7 @@ Decisions:
 
 ## Notes
 
-- Wanted by the design, but without an item: `rickshaw context`, recording the current lead, and the `pr` skill.
+- The design's three plans without an item got one on 2026-12-23, at the owner's request: GH-17 (recording the lead), GH-18 (instead of `rickshaw context`) and GH-19 (the `pr` skill).
 
 ## Outcome
 
