@@ -82,5 +82,6 @@ Where the design document is ahead of the code. The guide must follow the code:
 - **Review:** a fresh subagent checked every claim against `lib/`, the help text and the skills. It found 14 problems, mostly in the advice for stuck workers. All were corrected. The corrected text was not reviewed a second time.
 - **Not tried:** the guide's descriptions of a real tracker, worker or release come from reading the code and the skills.
 - **Added after the review, at the owner's questions:** "Problems found along the way" and "Does it need an idea stage first?". A fresh reviewer has not seen them.
-- **Left:** the owner has to read it and confirm that it answers their questions.
+- **Owner:** asked to read the guide first, and then approved the push.
+- **Left:** nothing in this item.
 - **Found on the way, now items of their own:** `finish` leaves the local main branch behind origin, so the next `start` refuses until it is updated (GH-11); no command stops a started worker (GH-12); a worker started by hand or by the lead's own tool that stops without a signal shows as running (GH-13).
