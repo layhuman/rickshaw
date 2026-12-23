@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { fakeTool, git, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
+import { Git } from "../lib/git.mjs";
+import { readRun } from "../lib/launch.mjs";
+import { fakeTool, git, planSecond, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
 
 const GLM = { tool: "kilo", model: "zai/glm-flash", commands: ["pnpm *"] };
 const settings = (worker = {}) => ({ workers: { glm: { ...GLM, ...worker } } });
@@ -171,4 +173,60 @@ test("only as many workers run at once as the settings allow, and mistakes creat
   assert.match(rickshaw(root, "part", "24", "2", "--worker", "glm").err, /already working on GH-24-p1/);
   assert.equal(git(root, "branch", "--list", "GH-24-p2"), "");
   assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 2);
+});
+
+test("a worker's limit counts the parts of all items, for part and for return", (t) => {
+  // The worker of GH-24 stops with a question. The one of GH-25 works until the test lets it go.
+  fakeTool(t, "kilo", `if (prompt.includes("GH-24")) rickshaw("blocked", "Which colour?");
+else for (let i = 0; i < 400 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));`);
+  const root = planned(t, settings());
+  planSecond(root);
+  assert.equal(rickshaw(root, "part", "24", "1", "--worker", "glm").code, 0);
+  assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 2);
+  // The worker may still be saying its last words. watch ends when it has stopped.
+  rickshaw(root, "watch", "24");
+  const before = rickshaw(root, "status", "24").out;
+  assert.match(before, /Which colour/);
+  write(root, "../answer.md", "Blue.");
+  const started = rickshaw(root, "part", "25", "1", "--worker", "glm");
+  assert.equal(started.code, 0, started.err);
+
+  const part = rickshaw(root, "part", "24", "2", "--worker", "glm");
+  assert.match(part.err, /already working on GH-25-p1/);
+  assert.equal(git(root, "branch", "--list", "GH-24-p2"), "");
+  assert.match(rickshaw(root, "return", "GH-24-p1", "../answer.md", "--worker", "glm").err, /already working on GH-25-p1/);
+  assert.equal(rickshaw(root, "status", "24").out, before);
+
+  // Without its branch, a part is over, whatever its files say.
+  git(root, "worktree", "remove", "--force", treeOf(root, "GH-24-p1"));
+  write(treeOf(root, "GH-25-p1"), "go", "");
+  assert.equal(rickshaw(root, "wait", "25", "--timeout", "0.5").code, 2);
+  const file = path.join(root, ".git/rickshaw/GH-25-p1.json");
+  const { ended, reason, ...run } = JSON.parse(fs.readFileSync(file, "utf8"));
+  fs.writeFileSync(file, JSON.stringify({ ...run, pid: process.pid }));
+  assert.match(rickshaw(root, "part", "24", "2", "--worker", "glm").err, /already working on GH-25-p1/);
+  git(root, "worktree", "remove", "--force", treeOf(root, "GH-25-p1"));
+  git(root, "branch", "-D", "GH-25-p1");
+  assert.equal(rickshaw(root, "part", "24", "2", "--worker", "glm").code, 0);
+  // Its folder can be removed only when it has stopped.
+  assert.match(rickshaw(root, "watch", "24").out, /GH-24-p2 {2}blocked/);
+});
+
+test("a worker's state that is being written at this moment is read again, and a damaged one is explained", (t) => {
+  const root = planned(t);
+  const file = path.join(root, ".git/rickshaw/GH-24-p1.json");
+  write(root, ".git/rickshaw/GH-24-p1.json", JSON.stringify({ pid: 1, worker: "glm", started: "now", ended: "now" }));
+  const project = Git.open(root);
+  const read = fs.readFileSync;
+  let looks = 0;
+  const mock = t.mock.method(fs, "readFileSync", (name, ...rest) => {
+    if (name !== file) return read(name, ...rest);
+    looks += 1;
+    return ["", '{"pid":'][looks - 1] ?? read(name, ...rest);
+  });
+  assert.equal(readRun(project, "GH-24-p1").worker, "glm");
+  assert.equal(looks, 3);
+  mock.mock.restore();
+  fs.writeFileSync(file, "{");
+  assert.throws(() => readRun(project, "GH-24-p1"), /GH-24-p1\.json is damaged[\s\S]*delete the file/);
 });
