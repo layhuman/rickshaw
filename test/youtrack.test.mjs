@@ -54,6 +54,18 @@ test("YouTrack: a state that is missing, archived, or resolved at the wrong time
   for (const { fake } of [without, wrong]) assert.ok(fake.calls.every(([method]) => method === "GET"));
 });
 
+test("YouTrack: a project without Staged is told that it may not need it, and other states are not", () => {
+  const { tracker, seed, fake } = make({ states: [["Open"], ["Merged"]] });
+  seed({ title: "x" });
+  assert.throws(() => tracker.setStatus("DEE-1", "Staged"), {
+    message: 'DEE has no state "Staged" for Staged. It has: Open, Merged. Set "tracker.columns" in .rickshaw/project.json. A project without a test environment does not need Staged: its items go from Merged straight to Live, with `rickshaw release Live <commit>`.',
+  });
+  for (const status of ["Decide", "Doing", "In Review", "Live", "Dropped"]) {
+    assert.throws(() => tracker.setStatus("DEE-1", status), { message: `DEE has no state "${COLUMNS[status] ?? status}" for ${status}. It has: Open, Merged. Set "tracker.columns" in .rickshaw/project.json.` });
+  }
+  assert.equal(fake.issues[0].state, "Open");
+});
+
 test("YouTrack: errors say what to do", () => {
   const answering = (status, text = "") => youtrack(TRACKER, () => ({ status, text }));
   assert.throws(() => make().tracker.get("GH-1"), /IDs here look like DEE-24/);
