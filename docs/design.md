@@ -140,6 +140,8 @@ A worker:
 
 **A worker started with `--worker` that stops without a signal** counts as blocked, and the lead is told where its log is. This covers a used-up quota, a crash and a time limit. Rickshaw cannot notice this for other workers: their part stays "running". GH-13 is to decide what to show then.
 
+**A started worker can be stopped** with `rickshaw stop <part>`. The lead may do this without asking, because no work is lost, and says so afterwards. The command never ends a process by its recorded number, because that number may belong to another program by now. It leaves a request in the `.git` folder that all worktrees share. The supervisor, which started the tool, sees it and ends the tool with all its descendants, in the same way as at the time limit. If no supervisor answers, nothing is stopped, and the command says what to do. A process that detached itself, and whose parent has ended, cannot be traced back to the worker.
+
 **The developer can follow the workers** with `rickshaw watch <ID>`. Started workers have no window, so their steps go to a log as they happen, as plain lines with the time.
 
 **Signals are branches,** so they work in every tool:
@@ -241,6 +243,7 @@ The first is a setting, `maxParts`, counted over all items. The others are advic
 | `rickshaw try <name>` | Opens an experiment; without a name, lists them |
 | `rickshaw items` | Shows your items in progress, and what is ready to start; with `--all`, every item |
 | `rickshaw part <ID> <n>` | Gives a worker a branch and a worktree, and prints its prompt; with `--worker <name>`, starts that worker |
+| `rickshaw stop <part>` | Ends a worker that was started with `--worker`, and what it started. Its work stays, and the part shows as blocked |
 | `rickshaw return <part> <file>` | Sends a part back with findings or an answer; also takes `--worker` |
 | `rickshaw move <ID> <status>` | Changes a status in the tracker |
 | `rickshaw status <ID>` | Shows which parts are ready, blocked or still running |
