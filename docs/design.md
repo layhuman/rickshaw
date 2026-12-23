@@ -85,7 +85,7 @@ An optional stage before there is an item. Clear work skips it, and so can any s
 
 ## Tracker adapters
 
-The commands reach the tracker only through an adapter. They ask it to create an item, claim it or give it back, set its status, read it, list the items, list the issues that are not on the board, and say who is signed in, and check the access for `rickshaw doctor`. `lib/trackers/index.mjs` describes this. A new adapter needs its own settings there and in `lib/config.mjs`, and must pass the shared adapter tests.
+The commands reach the tracker only through an adapter. They ask it to create an item, claim it or give it back, set its status, read it, list the items, list the issues that are not on the board, say who is signed in, and check the access for `rickshaw doctor`. `lib/trackers/index.mjs` describes this. A new adapter needs its own settings there and in `lib/config.mjs`, and must pass the shared adapter tests.
 
 There are two:
 

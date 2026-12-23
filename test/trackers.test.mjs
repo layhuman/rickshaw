@@ -92,10 +92,18 @@ test("GitHub's check names what is missing, how to fix it, and only reads", (t) 
     assert.equal(found.length, 1, found.join("\n"));
     assert.match(found[0], pattern);
   };
-  only(check({ failure: "To get started with GitHub CLI, please run:  gh auth login" }), /^problem: .*sign-in.*\| gh auth login$/);
-  only(check({ failure: "error connecting to api.github.com" }), /^problem: GitHub could not be reached.*connection/);
-  only(check({ scopes: "gist, read:project, repo" }), /^problem: .*`project` permission.*\| gh auth refresh -s project$/);
-  only(check({ scopes: "" }), /^problem: .*`project` permission/);
+  only(check({ failure: "To get started with GitHub CLI, please run:  gh auth login" }), /^problem: .*sign-in.*\| gh auth login -s project$/);
+  // Only a refused sign-in is called one.
+  for (const failure of ["error connecting to api.github.com", "HTTP 403: API rate limit exceeded", "x509: certificate signed by unknown authority"]) {
+    const found = check({ failure });
+    only(found, /^problem: GitHub could not be asked.*\| Solve what this message says/);
+    assert.ok(found[0].includes(failure));
+  }
+  only(check({ scopes: "gist, read:project, repo" }), /^problem: .*permission `project`.*\| gh auth refresh -s project$/);
+  only(check({ scopes: "project" }), /^problem: .*permission `repo`.*\| gh auth refresh -s repo$/);
+  only(check({ scopes: "gist" }), /^problem: .*\| gh auth refresh -s project,repo$/);
+  assert.deepEqual(check({ scopes: "project, public_repo" }), []);
+  only(check({ scopes: "" }), /^warning: .*does not say/);
   only(check({ scopes: null }), /^warning: .*does not say/);
   only(check({}, { repo: "acme/typo" }), /^problem: The repository acme\/typo.*tracker\.repo/);
   only(check({}, { project: 9 }), /^problem: Board 9 of acme.*tracker\.project/);
@@ -111,6 +119,6 @@ test("GitHub's check names what is missing, how to fix it, and only reads", (t) 
   assert.deepEqual(check({ columns: ["Decide", "Todo", "Doing", "In Review", "Merged", "Live", "Dropped"] }), []);
 
   process.env.GH_TOKEN = "s3cret";
-  only(check({ scopes: "repo" }), /\| Give the token in GH_TOKEN the scope "project"/);
+  only(check({ scopes: "repo" }), /\| Give the token in GH_TOKEN the scope project/);
   only(check({ failure: "HTTP 401: Bad credentials" }), /\| Replace the token in GH_TOKEN/);
 });

@@ -10,7 +10,7 @@ What working this way is like, and what to look at when you approve something, i
 
 ## Set up
 
-You need Node 22 or newer, git, and the [GitHub CLI](https://cli.github.com) signed in. Leave out the first line if your tracker is not GitHub Projects:
+You need Node 22 or newer, git 2.27 or newer, and the [GitHub CLI](https://cli.github.com) 2.31 or newer, signed in. Leave out the first line if your tracker is not GitHub Projects:
 
 ```sh
 gh auth refresh -s project
@@ -122,10 +122,9 @@ Everything about your project goes in your own files, which Rickshaw never touch
 ### Upgrade
 
 1. Everyone updates the command, with the `npm install` line above.
-2. If something does not work afterwards, `rickshaw doctor` says what is missing.
-3. One person runs `rickshaw install` in the project and commits the result. The others get the skills when they pull.
+2. One person runs `rickshaw install` in the project and commits the result. The others get the skills when they pull.
 
-Someone who has the new skills but an old command gets a warning that says how to update.
+Someone who has the new skills but an old command gets a warning that says how to update. If something does not work after an upgrade, `rickshaw doctor` says what is missing.
 
 ## Use
 

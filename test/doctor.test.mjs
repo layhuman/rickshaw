@@ -33,7 +33,8 @@ function setUp(t, { settings, versions = {}, gh = fakeGh(), signedIn = true, ...
       calls.push([name, ...args]);
       if (answers[name] === null) throw new CliError(`\`${name}\` was not found. Is it installed?`);
       if (args[0] === "--version") return { ok: true, out: answers[name], err: "" };
-      if (name === "gh") return { ok: signedIn, out: "Token: gho_s3cret", err: "" };
+      if (name === "gh" && !signedIn) throw new CliError("`gh api -i user` failed:\ngh: Bad credentials (HTTP 401)");
+      if (name === "gh") return { ok: true, out: "HTTP/2.0 200 OK\r\nX-Oauth-Scopes: repo\r\n\r\n{}", err: "" };
       return run(name, args, options);
     },
     ...given,
@@ -60,7 +61,7 @@ test("doctor finds nothing wrong where everything is in place, and changes nothi
   assert.match(out, /Everything is in place/);
   assert.deepEqual([...having(out, "problem"), ...having(out, "warning")], []);
   assert.deepEqual(state(), before);
-  for (const call of calls) assert.match(call.join(" "), /^(git|gh) --version$|^git config --get user\.(name|email)$/);
+  for (const call of calls) assert.match(call.join(" "), /^(git|gh) --version$|^git config --get (user|author|committer)\.(name|email)$/);
 });
 
 for (const [name, options, pattern] of [
@@ -94,6 +95,12 @@ test("doctor reports a missing name and email, wherever git would look for them"
   assert.match(having(out, "problem").join("\n"), /your name.*git config --global user\.name[\s\S]*your email.*git config --global user\.email/);
   const env = { GIT_AUTHOR_NAME: "a", GIT_AUTHOR_EMAIL: "b", GIT_COMMITTER_NAME: "c", GIT_COMMITTER_EMAIL: "d" };
   assert.equal(check({ env }).code, 0);
+  git(root, "config", "user.name", "Ben");
+  assert.equal(check({ env: { EMAIL: "ben@example.com" } }).code, 0);
+  git(root, "config", "author.email", "ben@example.com");
+  assert.equal(check().code, 1);
+  git(root, "config", "committer.email", "ben@example.com");
+  assert.equal(check().code, 0);
 });
 
 test("doctor reports what is wrong with the project, and still checks the computer", (t) => {
@@ -112,7 +119,7 @@ test("doctor reports what is wrong with the project, and still checks the comput
   write(root, LEAD, lead);
 
   write(root, ".rickshaw/project.json", JSON.stringify({ ...SETTINGS, typo: 1 }));
-  assert.match(problems(), /"typo" is not a known setting.*To fix: Correct that file/);
+  assert.match(problems(), /"typo" is not a known setting.*To fix: Correct the file/);
   fs.rmSync(path.join(root, ".rickshaw/project.json"));
   assert.match(problems(), /has no \.rickshaw\/project\.json\. Run `rickshaw install`/);
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), "rickshaw-outside-"));
@@ -132,9 +139,9 @@ test("with YouTrack, gh is optional, and a missing token is a problem", (t) => {
   const { check, calls } = setUp(t, { settings: { tracker: YOUTRACK }, signedIn: false, tracker: () => ({ check: () => [] }) });
   const { code, out } = check();
   assert.equal(code, 0, out);
-  assert.match(having(out, "warning").join(), /not signed in.*only `rickshaw finish`.*To fix: gh auth login/);
+  assert.match(having(out, "warning").join(), /does not accept your sign-in.*only `rickshaw finish`.*To fix: gh auth login(?! -s)/);
   assert.doesNotMatch(out, /s3cret/);
-  assert.ok(calls.some((call) => call.join(" ") === "gh auth status"));
+  assert.ok(calls.some((call) => call.join(" ") === "gh api -i user"));
   const missing = check({ tracker: openTracker });
   assert.equal(missing.code, 1);
   assert.match(having(missing.out, "problem").join(), /YOUTRACK_TOKEN is not set\. Make a permanent token/);
@@ -183,10 +190,57 @@ test("a worker without its tool or its sign-in is a warning, also for the person
   assert.deepEqual(having(check({ env: { ANTHROPIC_API_KEY: "s3cret" } }).out, "warning"), []);
 });
 
+test("without usable settings, the sign-in to GitHub is still checked", (t) => {
+  const { root, check } = setUp(t, { signedIn: false });
+  write(root, ".rickshaw/project.json", "{");
+  assert.match(having(check().out, "problem").join("\n"), /does not accept your sign-in[\s\S]*not valid JSON/);
+});
+
+test("a repository that git does not trust is not called a missing one", (t) => {
+  const { check } = setUp(t);
+  process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER = "1";
+  t.after(() => delete process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER);
+  const { code, out } = check();
+  assert.equal(code, 1);
+  assert.match(out, /safe\.directory/);
+  assert.doesNotMatch(out, /not inside a git repository/);
+});
+
+test("an unexpected error in one check does not stop the others", (t) => {
+  const workers = { glm: { tool: "kilo", model: "zai/glm" } };
+  const { check } = setUp(t, { settings: { workers } });
+  const broken = () => {
+    throw new TypeError("boom");
+  };
+  const { code, out } = check({ tracker: () => ({ check: broken }) });
+  assert.equal(code, 1);
+  assert.match(having(out, "problem").join(), /could not be checked: boom.*To fix: Solve/);
+  assert.match(out, /glm: `kilo` is installed/);
+  assert.match(having(check({ find: broken }).out, "problem").join(), /boom/);
+  const denied = check({ run: (name, args, options) => (name === "gh" ? broken() : run(name, args, options)) });
+  assert.match(having(denied.out, "problem").join("\n"), /`gh` cannot be started: boom.*To fix: Install[\s\S]*tracker was not checked, because it needs the GitHub CLI/);
+});
+
+test("the person's own workers are found from a worktree", (t) => {
+  const { root, check } = setUp(t);
+  git(root, "add", "-A");
+  git(root, "commit", "-qm", "skills");
+  const tree = path.join(root, "../tree");
+  git(root, "worktree", "add", "-q", "--detach", tree);
+  write(root, ".rickshaw/local.json", JSON.stringify({ workers: { mine: { tool: "kilo", model: "zai/other" } } }));
+  assert.match(check({ cwd: tree }).out, /mine: `kilo` is installed/);
+});
+
 test("the command itself runs, and its result is the exit code", (t) => {
   const root = project(t, { tracker: YOUTRACK });
   const result = rickshaw(root, "doctor");
   assert.equal(result.code, 1);
   assert.match(result.out, /skills are not installed[\s\S]*YOUTRACK_TOKEN is not set/);
   assert.equal(rickshaw(root, "doctor", "--fix").code, 1);
+  // Said once, in its place, and not by the general warning as well.
+  rickshaw(root, "install");
+  write(root, LEAD, fs.readFileSync(path.join(root, LEAD), "utf8").replace(/Installed by rickshaw \S+\. Do/, "Installed by rickshaw 99.0.0. Do"));
+  const old = rickshaw(root, "doctor");
+  assert.match(old.out, /uses Rickshaw 99\.0\.0/);
+  assert.equal(old.err, "");
 });

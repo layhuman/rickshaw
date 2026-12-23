@@ -2,7 +2,7 @@
 export const STATES = [["Open"], ["In Progress"], ["In Review"], ["On hold"], ["Done", true], ["Canceled", true], ["Merged"], ["Staged"], ["Backlog"], ["Old", false, true]];
 const PRIORITIES = ["Critical", "Normal"];
 
-export function fakeYoutrack({ project = "DEE", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]" } = {}) {
+export function fakeYoutrack({ project = "DEE", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]", hasBundle = true } = {}) {
   const issues = [];
   const calls = [];
   const resolves = (name) => states.some(([state, isResolved]) => state === name && isResolved);
@@ -30,7 +30,7 @@ export function fakeYoutrack({ project = "DEE", states = STATES, login = "ben", 
     if (pathname === "/users/me") return { login };
     if (pathname === `/admin/projects/${project}`) return { id: "0-1" };
     if (pathname === `/admin/projects/${project}/customFields`) {
-      return [{ $type: stateType, field: { name: "State" }, bundle: { values: states.map(([name, isResolved = false, archived = false]) => ({ name, isResolved, archived })) } }, ...(assigneeType ? [{ $type: "UserProjectCustomField", field: { name: "Assignee", fieldType: { id: assigneeType } } }] : [])];
+      return [{ $type: stateType, field: { name: "State" }, bundle: hasBundle ? { values: states.map(([name, isResolved = false, archived = false]) => ({ name, isResolved, archived })) } : null }, ...(assigneeType ? [{ $type: "UserProjectCustomField", field: { name: "Assignee", fieldType: { id: assigneeType } } }] : [])];
     }
     if (pathname === "/issues" && method === "POST") {
       if (body.project.id !== "0-1") return null;

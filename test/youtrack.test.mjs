@@ -136,6 +136,8 @@ test("YouTrack: the check names what is missing, how to fix it, and only reads",
   };
   only(wrong(youtrack(TRACKER, () => ({ status: 401, text: "" }))), /^problem: .*does not accept the token.*Make a new one/);
   only(wrong(youtrack(TRACKER, () => ({ status: 0, text: "no route" }))), /^problem: .*could not be reached: no route.*connection/);
+  only(wrong(youtrack(TRACKER, () => ({ status: 200, text: "<html>" }))), /^problem: .*not as YouTrack does.*connection/);
+  only(check({ hasBundle: false }), /^problem: The states of DEE cannot be read.*access/);
   only(check({}, { project: "SHOP" }), /^problem: The project SHOP does not exist.*tracker\.project/);
   only(check({ stateType: "StateMachineProjectCustomField" }), /^problem: .*run by a workflow.*plain list/);
   only(check({ assigneeType: null }), /^problem: .*no "Assignee" field.*Add a field/);
@@ -144,4 +146,6 @@ test("YouTrack: the check names what is missing, how to fix it, and only reads",
   only(check({ states: without("In Review") }), /^problem: DEE has no state "In Review" for In Review.*tracker\.columns/);
   assert.deepEqual(check({ states: without("Staged") }), []);
   only(check({ states: [...without("Merged"), ["Merged", true]] }), /^problem: .*"Merged" counts as resolved.*Change that/);
+  const { fake } = make({ states: [...without("Merged"), ["Merged", true]] });
+  assert.ok(!youtrack(TRACKER, fake.send).check().some(({ text }) => text.includes("has its place")));
 });
