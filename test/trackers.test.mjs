@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { run } from "../lib/run.mjs";
 import { githubProjects } from "../lib/trackers/github-projects.mjs";
 import { fakeGh } from "./fake-gh.mjs";
 import { fakeTracker } from "./fake-tracker.mjs";
@@ -45,4 +46,16 @@ test("an issue that could not be put on the board is named, so that nobody creat
 
 test("IDs of another tracker are refused", () => {
   assert.throws(() => github().tracker.get("DEE-360"), /not a GitHub issue/);
+});
+
+test("the number of a pull request is explained, and so is one that does not exist", () => {
+  const { tracker, fake } = github();
+  const number = fake.addPullRequest("GH-34-fix-the-link");
+  assert.throws(() => tracker.get(`GH-${number}`), /not an item: number 1 is the pull request for the branch GH-34-fix-the-link/);
+  assert.throws(() => tracker.setStatus(`GH-${number}`, "Doing"), /is the pull request/);
+  assert.throws(() => tracker.get("GH-99"), /GH-99 does not exist in acme\/shop/);
+});
+
+test("a failed command is shown without the rest of a long argument", () => {
+  assert.throws(() => run(process.execPath, ["-e", "process.exit(1)\n// secondLine"]), (error) => /process\.exit\(1\) \.\.\./.test(error.message) && !error.message.split("failed:")[0].includes("secondLine"));
 });

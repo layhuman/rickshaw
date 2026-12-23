@@ -12,6 +12,12 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     return number;
   }
 
+  /** Pull requests take numbers from the same series. */
+  function addPullRequest(headRefName) {
+    issues.push({ number: issues.length + 1, headRefName });
+    return issues.length;
+  }
+
   const card = (issue) => ({
     id: `card${issue.number}`,
     project: { id: "board", number: project, owner: { login: owner }, field: { id: "status", options: columns.map((name) => ({ id: `option:${name}`, name })) } },
@@ -27,8 +33,10 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     if (command === "api user") return "ben";
     if (command === "api graphql" && fields.query.startsWith("query")) {
       const issue = find(fields.number);
+      if (!issue) throw new Error(`gh: Could not resolve to an issue or pull request with the number of ${fields.number}.`);
+      if (issue.headRefName) return JSON.stringify({ data: { repository: { issueOrPullRequest: { headRefName: issue.headRefName } } } });
       return JSON.stringify({
-        data: { repository: { issue: { ...issue, assignees: { nodes: issue.assignees.map((login) => ({ login })) }, projectItems: { nodes: [otherBoard, ...(issue.onBoard ? [card(issue)] : [])] } } } },
+        data: { repository: { issueOrPullRequest: { ...issue, assignees: { nodes: issue.assignees.map((login) => ({ login })) }, projectItems: { nodes: [otherBoard, ...(issue.onBoard ? [card(issue)] : [])] } } } },
       });
     }
     if (command === "api graphql") {
@@ -61,5 +69,5 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     }
     throw new Error(`Unexpected call: gh ${args.join(" ")}`);
   }
-  return { gh, add, calls, issues };
+  return { gh, add, addPullRequest, calls, issues };
 }
