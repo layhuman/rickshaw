@@ -127,7 +127,7 @@ To continue an item someone else started, their branch must be pushed and the cl
 
 ### Workers
 
-A worker does one part, in its own worktree, on its own branch. A lead has **at most three**: `rickshaw part` refuses a fourth part under way, unless the project sets another `maxParts`. The limit is counted for each item. **Planned (GH-15):** it counts all the items of a lead together.
+A worker does one part, in its own worktree, on its own branch. A lead has **at most three**: `rickshaw part` refuses a fourth part under way, unless the project sets another `maxParts`. The limit counts all items in the project's folder and its worktrees together. A part counts until it has landed or its item is finished. A worker's `atOnce` also covers all items, but counts only workers that are running.
 
 A brief gives the goal, the files the worker may change, an existing example to follow, the acceptance checks, and decisions already made. The worker need not be told how to check its work: `rickshaw done` runs the project's verify command.
 
@@ -173,7 +173,7 @@ The prompt, for a worktree made by Rickshaw:
 > Follow .agents/skills/rickshaw-worker/SKILL.md. Your brief is "Part 2" under "Plan" in docs/items/SHOP-360.md. Do only that part.
 > When it is finished and committed, run `rickshaw done`. If anything is unclear, run `rickshaw blocked "<question>"` and stop. Never merge or push.
 
-**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so the settings here allow two GLM workers at once (`atOnce`), counted for each item until GH-15 is done. Two ran side by side without trouble in a test on 2026-12-22. The settings here use GLM-5.3-Flash; GLM-5.4 is meant for harder parts. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
+**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so the settings here allow two GLM workers at once (`atOnce`), in all items together. Two ran side by side without trouble in a test on 2026-12-22. The settings here use GLM-5.3-Flash; GLM-5.4 is meant for harder parts. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
 
 **Whose workers.** The project's settings list workers the whole team can use. Each person can add their own in a file git ignores, because people use different tools and plans.
 
@@ -188,7 +188,7 @@ The developer chooses for each item, and can switch part-way.
 | Item file | Filled in at the start | Completed at the end, from the diff |
 | Before merging | Verify, and review by risk | The same |
 
-- **Small fixes** need no item. They use a small branch and a pull request, for routine changes only. There is no command for this. **Planned (GH-19):** a skill that takes such a branch through its pull request.
+- **Small fixes** need no item. They use a small branch and a pull request, for routine changes only. There is no command for this. The `rickshaw-pr` skill takes such a branch through its pull request.
 - **Risky areas** can be changed in live mode. The required review still happens before the merge.
 - **A hotfix** is about urgency, not style. It branches from the deployed version, gets the fastest available reviewer, and is then merged back to `main`. It can be planned or live. There is no command for it: `rickshaw start` begins at `main` or at an experiment, so the branch is made with git.
 
@@ -197,8 +197,10 @@ The developer chooses for each item, and can switch part-way.
 - Parts of one feature merge into its feature branch, which becomes one pull request.
 - Unrelated items each branch from `main` and get their own pull request, so one problem does not hold up the rest. The lead can test them together on a temporary branch.
 - An item that depends on another waits until that one has merged.
-- A branch is updated from `main` when it needs it, and before its pull request opens. **Planned (GH-19):** a skill says how.
-- Agents push only when the user approves. In a solo project the pull request is optional.
+- A branch is updated from `main` when it needs it, and before its pull request opens. The `rickshaw-pr` skill says how: by merging, never by rewriting commits that were pushed.
+- Agents push only when the user approves. The approval to open a pull request covers later pushes to it that fix CI, deal with review comments within the scope, or bring in `main`. A change of scope or in a risky area needs a new one, and so do answering comments in the user's name and the merge. A project or a user can ask to approve every push.
+- While CI runs, the lead does only work that changes no code. It reports the result without being asked.
+- In a solo project the pull request is optional.
 - Only one item at a time may change a given service's database schema.
 
 No command checks the last rule, or whether an item that another one depends on has merged. The item file names both, and the lead and the developer look.
@@ -226,7 +228,7 @@ This is the recommended starting point. Each project writes its own version in i
 - Start nothing new while three pull requests are waiting for review.
 - Pair one demanding item with one routine item, in different areas.
 
-The first is a setting, `maxParts`, counted for each item until GH-15 is done. The others are advice. Change them when there is evidence.
+The first is a setting, `maxParts`, counted over all items. The others are advice. Change them when there is evidence.
 
 ## Commands
 
@@ -261,10 +263,10 @@ On Windows, projects also need fixed line endings in `.gitattributes`, short wor
 | :--- | :--- |
 | `rickshaw-idea` | Exploring an idea, and experiments |
 | `rickshaw-intake` | Turning new work into items |
-| `rickshaw-lead` | Leading items to a merged pull request |
+| `rickshaw-lead` | Leading items to a merged pull request; it hands over to `rickshaw-pr` for the pull request itself |
 | `rickshaw-worker` | Building one part |
 | `rickshaw-release` | Updating the tracker after a deployment |
-| `rickshaw-pr` | **Planned (GH-19).** Taking a branch through its pull request: CI failures, review comments, changes from `main` |
+| `rickshaw-pr` | Taking a branch through its pull request, with or without an item: approval, CI failures, review comments, changes from `main` |
 
 Skills about one project's code, such as how to commit, review, change its schema or check its screens, belong to the project layer.
 

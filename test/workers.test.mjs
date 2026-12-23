@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { ITEM, commit, git, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
+import { ITEM, commit, git, planSecond, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
 
 function work(root, part, file = `${part}.txt`) {
   const tree = treeOf(root, part);
@@ -65,6 +65,59 @@ test("only three parts can be under way at once", (t) => {
   for (const n of ["1", "2", "3"]) assert.equal(rickshaw(root, "part", "24", n, "--branch-only").code, 0);
   assert.match(rickshaw(root, "part", "24", "4").err, /limit/);
   assert.match(rickshaw(root, "part", "24", "1").err, /already exists/);
+});
+
+test("the limit counts the parts of all items, from any checkout, but not what is finished or left over", (t) => {
+  const root = planned(t, { maxParts: 2 });
+  planSecond(root);
+  const start = (id, n, cwd = root) => rickshaw(cwd, "part", id, n);
+  assert.equal(start("24", "1").code, 0);
+  assert.equal(start("25", "1").code, 0);
+  for (const cwd of [root, treeOf(root, "GH-24-p1")]) {
+    const refused = start("25", "2", cwd);
+    assert.equal(refused.code, 1);
+    assert.match(refused.err, /limit[\s\S]*GH-24-p1, GH-25-p1/);
+  }
+  assert.equal(git(root, "branch", "--list", "GH-25-p2"), "");
+  assert.equal(fs.existsSync(treeOf(root, "GH-25-p2")), false);
+
+  // Landed in its item, so it no longer counts.
+  assert.equal(rickshaw(work(root, "GH-24-p1"), "done").code, 0);
+  assert.match(start("25", "2").err, /limit/);
+  git(root, "merge", "-q", "--no-ff", "-m", "land", "ready/GH-24-p1");
+  assert.equal(start("25", "2").code, 0);
+  assert.match(start("24", "2").err, /GH-25-p1, GH-25-p2/);
+
+  // The item is gone, but a tool still has its parts checked out.
+  git(root, "branch", "-D", "GH-25-image");
+  assert.equal(start("24", "2").code, 0);
+});
+
+test("a finished item does not count, even if a tool still has its branches checked out", (t) => {
+  const root = planned(t, { maxParts: 1 });
+  planSecond(root);
+  assert.equal(rickshaw(root, "part", "25", "1", "--branch-only").code, 0);
+  assert.match(rickshaw(root, "part", "24", "1").err, /limit/);
+  git(root, "switch", "-q", "GH-25-image");
+  const file = path.join(root, "docs/items/GH-25.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  commit(root, "outcome");
+  git(root, "switch", "-q", "GH-24-link");
+  assert.match(rickshaw(root, "part", "24", "1").err, /limit/);
+  git(root, "branch", "-f", "main", "GH-25-image");
+  assert.equal(rickshaw(root, "part", "24", "1").code, 0);
+});
+
+test("an item with two branches does not stop the parts of another item", (t) => {
+  const root = planned(t, { maxParts: 2 });
+  planSecond(root);
+  rickshaw(root, "part", "25", "1");
+  rickshaw(work(root, "GH-25-p1"), "done");
+  git(root, "branch", "GH-25-copy", "GH-25-image");
+  assert.equal(rickshaw(root, "part", "24", "1").code, 0);
+  assert.match(rickshaw(root, "part", "24", "2").err, /GH-24-p1, GH-25-p1/);
+  git(root, "branch", "-f", "GH-25-copy", "ready/GH-25-p1");
+  assert.equal(rickshaw(root, "part", "24", "2").code, 0);
 });
 
 test("done refuses unfinished work and failing checks, then signals", (t) => {

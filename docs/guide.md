@@ -48,9 +48,9 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 **Test.** The lead puts the parts together, runs the checks and goes through the acceptance checks. It tells you what it could not confirm. Try the result yourself now.
 
-**Push.** The lead asks whether it may push and open the pull request. **You approve, or say what is wrong.** The item is then In Review.
+**Push.** The lead asks whether it may push and open the pull request. **You approve, or say what is wrong.** Your approval also covers later pushes to the same pull request that fix the automatic checks, deal with review comments within the scope, or bring in changes from the main branch. The lead reports each one. It asks again if the scope or something risky changes, and before it first answers a comment in your name. If you want to approve every push, say so. The item is then In Review.
 
-**Merge.** The lead fixes what the automatic checks and the reviewers find. **You merge the pull request, or tell the lead to.** Then say "GH-24 is merged". The lead asks whether to delete the branch on the server too, cleans up, and sets the item to Merged.
+**Merge.** The lead follows the automatic checks in the background and tells you how they ended. It fixes what they and the reviewers find. **You merge the pull request, or tell the lead to.** Then say "GH-24 is merged". The lead asks whether to delete the branch on the server too, cleans up, and sets the item to Merged.
 
 **Next.** Start the next item in a new session. A fresh session works better than a long one. The main branch on your computer is brought up to date when an item is finished. If that was not possible, the lead tells you why and what to do.
 
@@ -144,7 +144,7 @@ You choose for each item, and you can switch at any time.
 
 The lead may not be the only one to review code it wrote itself, in live or in planned work. A fresh session, or a helper that the lead starts for this, reviews it before the push. The same goes for every risky change. Do not skip it.
 
-For a change of a few lines you may need no item at all. Your project's rules say how such changes are made.
+For a change of a few lines you may need no item at all. Your project's rules say how such changes are made. When it is finished, say "Open a pull request for this branch": the same questions and approvals follow as for an item.
 
 ### Which worker
 
@@ -156,11 +156,11 @@ The lead suggests who builds each part.
 | Well described, and similar code exists already | A mid-size model |
 | Risky, or still unclear | The lead, or a worker of the same kind as the lead |
 
-More workers are not always faster. Splitting helps only if the parts can be built at the same time without changing the same files. One item can have at most three parts under way, unless your settings say otherwise.
+More workers are not always faster. Splitting helps only if the parts can be built at the same time without changing the same files. At most three parts can be under way, in all your items together, unless your settings say otherwise.
 
 A worker is started in one of three ways. It matters later, because Rickshaw can follow only the first kind:
 
-- **From the settings.** The lead starts a worker that is named in your project's [settings](../README.md#workers-the-lead-can-start). Each of these does one part at a time, unless the settings say otherwise.
+- **From the settings.** The lead starts a worker that is named in your project's [settings](../README.md#workers-the-lead-can-start). Each of these does one part at a time, whichever item it belongs to, unless the settings say otherwise.
 - **By the lead's own tool.** Some agent tools can start helpers of their own. Ask the lead how they are doing.
 - **By you.** The lead gives you a prompt to paste into another tool, and tells you which folder to open. You get a new prompt to paste each time the lead answers a question or sends the part back.
 

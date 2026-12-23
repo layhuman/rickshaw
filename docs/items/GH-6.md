@@ -65,7 +65,6 @@ Decisions:
 ## Notes
 
 - The user approved the plan on 2026-12-23.
-- Version 0.8.0, on the assumption that GH-15 (0.6.2) and GH-19 (0.7.0) merge first.
 - The oldest versions were confirmed in the sources: git 2.27.0 has `merge --autostash`, 2.26.0 does not; `gh project` is in 2.31.0 and not in 2.30.0.
 - The type of the Assignee field in YouTrack (`user[1]`, `user[*]`) is from its documentation. No real project was tried.
 - GH-15, GH-19 and GH-6 are led together from the worktree `../rickshaw-worktrees/lead`, because another session uses the main folder. Each has its own branch and pull request.
@@ -74,4 +73,9 @@ Decisions:
 
 ## Outcome
 
-<!-- Written when the work is finished: what changed, which checks ran, who reviewed it, what is left. -->
+- **Changed:** `rickshaw doctor` checks the computer, the project's settings, the access to the tracker and the workers' tools. Each problem comes with what fixes it, and one failed check does not stop the others. It changes nothing, and exits with 0 if there are only warnings. Each tracker adapter has a new function `check()`. Version 0.8.0.
+- **Also changed, for every command:** a YouTrack token with a line break before or inside it was printed in an error. White space around a token is now removed, and a token with some inside is refused without being shown. A mistake in a person's own `local.json` is no longer blamed on `project.json`. A repository that git does not trust, an answer that is not YouTrack's, and `"columns": null` get a plain message.
+- **Checks:** `npm test`: 163 of 163 pass on Linux, with GH-15 and GH-19 merged in; 26 tests are new. The command was run on this repository, and by the reviewer against real wrong boards, tokens and connections on GitHub. The result on Windows is in the pull request.
+- **Review:** a fresh subagent, four rounds. It found 10 points, then 3, then 1, then none. All are dealt with.
+- **Not confirmed:** a real YouTrack server, a real fine-grained GitHub token, macOS, and where Kilo and Claude Code keep their sign-in on native Windows.
+- **Left:** the sign-in of Antigravity cannot be seen from outside, and doctor says so.
