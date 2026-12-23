@@ -6,7 +6,7 @@ You talk to one **lead** session. It claims an item from your tracker, plans it 
 
 > **Version 0.5.** Two real items have gone through it, with one worker each, using GitHub Projects. It also supports YouTrack, which no real item has used yet.
 
-The reasons behind it are in [docs/design.md](docs/design.md).
+What working this way is like, and what to look at when you approve something, is in the [guide for the person who steers](docs/guide.md). The reasons behind it are in [docs/design.md](docs/design.md).
 
 ## Set up
 
@@ -140,7 +140,7 @@ Open a session in your project and say what you want:
 
 The lead takes it from there, and asks when it needs a decision or your approval. For a worker in another tool, it gives you a prompt to paste.
 
-`rickshaw help` lists the commands. You rarely need them yourself.
+`rickshaw help` lists the commands. You rarely need them yourself. The [guide](docs/guide.md) goes through a whole day, and says what to do when a worker is stuck.
 
 ### Ideas and experiments
 
