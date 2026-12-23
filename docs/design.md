@@ -198,7 +198,7 @@ The developer chooses for each item, and can switch part-way.
 - Unrelated items each branch from `main` and get their own pull request, so one problem does not hold up the rest. The lead can test them together on a temporary branch.
 - An item that depends on another waits until that one has merged.
 - A branch is updated from `main` when it needs it, and before its pull request opens. The `rickshaw-pr` skill says how: by merging, never by rewriting commits that were pushed.
-- Agents push only when the user approves. The approval to open a pull request covers later pushes to it that fix CI, deal with review comments within the scope, or bring in `main`. A change of scope or in a risky area needs a new one, and so does the merge. A project or a user can ask to approve every push.
+- Agents push only when the user approves. The approval to open a pull request covers later pushes to it that fix CI, deal with review comments within the scope, or bring in `main`. A change of scope or in a risky area needs a new one, and so do answering comments in the user's name and the merge. A project or a user can ask to approve every push.
 - While CI runs, the lead does only work that changes no code. It reports the result without being asked.
 - In a solo project the pull request is optional.
 - Only one item at a time may change a given service's database schema.

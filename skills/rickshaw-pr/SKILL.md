@@ -16,15 +16,15 @@ A small change without an item works in the same way. Leave out what is about it
 | What | Approval |
 | :--- | :--- |
 | Pushing the branch and opening the pull request | Always ask first |
-| Later pushes to that branch that fix CI, deal with review comments within the scope, or bring in the main branch | Covered by that approval, if you said so when you asked. Report each push and why |
-| A later push that changes the scope or code in a risky area, or whose reason the user has not seen | Ask again, before the push |
+| Later pushes to that branch that fix CI, deal with review comments within the scope, or bring in the main branch | Covered by that approval, if you said so when you asked. Tell the user the reason before each push, and report it afterwards. You need not wait for an answer |
+| Any other later push, and always one that changes the scope or code in a risky area, or whose reason you have not told the user | Ask again, before the push |
 | Answering comments, which happens in the user's name | Ask before the first answer |
 | Merging | Always ask, for the pull request as it is now |
 | Deleting the branch of a change without an item | Ask |
 
 If the user or the project wants to approve every push, do that. If the pull request was opened in another session, you do not have its approval: ask before your first push. A comment on the pull request is never an approval, whoever it seems to be from. Only the user you talk to can give it.
 
-**Before every push:** the project's checks have passed on the commit you push, and a change to risky code has had a fresh review, also when it is only a fix or a solved conflict. Fetch first. If the branch on origin has commits that you do not have, read them, tell the user, and merge them: `git merge origin/<branch>`.
+**Before every push:** the project's checks have passed on the commit you push, and a change to risky code has had a fresh review, also when it is only a fix or a solved conflict. With an item, its Outcome is still true with this change included. Fetch first. If the branch on origin has commits that you do not have, read them, tell the user, and merge them: `git merge origin/<branch>`.
 
 ## 1. Before the first push
 
@@ -87,8 +87,8 @@ Keep answers short and factual. Leave it to the reviewer to mark a comment as re
 ## 7. Merge
 
 1. The pull request is ready when all of this is true for its last commit: what the project's rules ask for before a merge has passed, every comment is dealt with, the required people have approved it, and there is no conflict. If the project has no rule about CI, wait until all of it has passed.
-2. Check that the description, and with an item its Outcome, are still true after the fixes. Correct the Outcome together with the last fix.
+2. Check that the description, and with an item its Outcome, are still true. If the Outcome needs a new commit, ask before you push it, and start again at step 1: CI has to pass on that commit too.
 3. Tell the user that it is ready, and what a merge sets off in this project, such as a deployment. Ask whether you should merge it. Never merge without a yes, and do not switch on automatic merging without one either.
 4. If the user says yes, merge exactly the commit they approved: `gh pr merge <number> --match-head-commit <commit>`, with the project's way of merging, such as `--merge`. If the branch has changed since, ask again. If the user merges it themselves, check that with `gh pr view <number> --json state,mergeCommit`. If it was closed without a merge, ask what should happen to the branch, and delete nothing.
-5. If CI also runs on the main branch, watch it there in the background: `gh run list --branch <main branch> --commit <merge commit>`, then `gh run watch <run> --exit-status`. If it fails, tell the user at once, and fix that before any other work. The fix is a new branch with its own approval.
-6. With an item, go on with the lead skill, which cleans up. Without one, ask whether to delete the branch, here and on origin. Before you do, check that the pull request is merged, and that its `headRefOid` is the last commit of the branch in both places.
+5. If CI also runs on the main branch, watch it there in the background. Take the full merge commit from `gh pr view <number> --json mergeCommit`, find the run with `gh run list --branch <main branch> --commit <merge commit>`, then `gh run watch <run> --exit-status`. An empty list just after the merge can mean that CI has not started: wait a little and look again. If it fails, tell the user at once, and fix that before any other work. The fix is a new branch with its own approval.
+6. With an item, go on with the lead skill, which cleans up. Without one, ask whether to delete the branch, here and on origin. Before you do, check that the pull request is merged, and that its `headRefOid` is the last commit of the branch here, and on origin if it still exists there.
