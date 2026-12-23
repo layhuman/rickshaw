@@ -4,7 +4,7 @@ A way of working for building software with LLM agents, alone or as a team.
 
 You talk to one **lead** session. It claims an item from your tracker, plans it with you, and hands parts to up to three **workers**, each in its own git worktree. Workers can run in other agent tools, because everything they exchange goes through git. The lead reviews and merges their work, tests it, and opens a pull request when you approve.
 
-> **Version 0.5.** Two real items have gone through it, with one worker each, using GitHub Projects. It also supports YouTrack, which no real item has used yet.
+> **Version 0.5.** It is used on this repository and on one other project, where several items have been merged, using GitHub Projects. Parts built at the same time have not been tried on real work. It also supports YouTrack, which no real item has used yet.
 
 What working this way is like, and what to look at when you approve something, is in the [guide for the person who steers](docs/guide.md). The reasons behind it are in [docs/design.md](docs/design.md).
 

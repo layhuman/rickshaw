@@ -1,23 +1,23 @@
 # Rickshaw: design
 
 Created: 2026-12-22 11:50 UTC (17:20 IST)
-Status: approved by the owner on 2026-12-22. Version 0.1 builds the first part of it; see [plans/v0.1.md](plans/v0.1.md) for what is in and what is left.
+Status: approved by the owner on 2026-12-22. Checked against version 0.5.1 on 2026-12-23.
+
+What is marked **Planned** does not exist yet. The number after it is its item in this repository's tracker. Everything else exists: as a command, as a rule in the skills, or as advice to the people who use Rickshaw. Commands enforce only what this document says they refuse.
 
 Rickshaw is a method for building software with LLM agents. People decide what to build, steer, and approve. Agents plan, write, check and merge the code. The same method works for one person or a team, and for any agent tool.
 
 It has two layers:
 
-- **The core** (this repository): the item format, the statuses, the review rules, the skills and the scripts. It is the same in every project.
+- **The core** (this repository): the item format, the statuses, the review rules, the skills and the commands. It is the same in every project.
 - **The project layer** (in each project): the verify command, the risky areas and who owns them, the tracker, and how the project is deployed.
-
-Everything below was agreed with the owner, except the list in [Open questions](#open-questions).
 
 ## Principles
 
 1. **Human attention is the scarce resource.** Agents make code cheap, so people spend their time defining work clearly and judging the result.
-2. **Nobody hand-edits a shared file.** Each item and each decision has its own file. Shared views are generated.
+2. **Nobody hand-edits a shared file.** Each item has its own file, so two people rarely change the same one. Shared views come from the tracker.
 3. **Each fact has one home.** Status and priority live only in the tracker. Once work starts, scope and history live only in the repository.
-4. **Scripts and CI enforce the rules where they can.** Teams use different agent tools, and an agent can miss a written rule.
+4. **Commands and CI enforce the rules where they can.** Teams use different agent tools, and an agent can miss a written rule.
 5. **Git is the common language.** Sessions in different tools coordinate through files and branches, not through features of one tool.
 
 ## Where things live
@@ -27,20 +27,20 @@ Everything below was agreed with the owner, except the list in [Open questions](
 | Priority, status, who has claimed an item | The tracker |
 | Scope and acceptance checks, before work starts | The tracker issue |
 | Scope, acceptance checks, plan, notes, outcome, once work starts | One file per item, tracked in git |
-| Product, UX and workflow decisions | One file per decision, named by date and title |
-| The roadmap | Generated on request from the tracker and the item files; never committed |
+| Product, UX and workflow decisions | Where the project's own rules say |
+| The roadmap | The tracker's board, and `rickshaw items --all`. **Planned (GH-7):** `rickshaw roadmap` prints it from the item files, for solo projects without a tracker |
 | How the system works now | The project's architecture docs and specs |
 
 ### Item files
 
-A file is named after its tracker ID: `DEE-360.md` for YouTrack, `GH-142.md` for GitHub issue 142. IDs always come from the tracker, so two people can never create the same one.
+A file is named after its tracker ID: `SHOP-360.md` for YouTrack, `GH-142.md` for GitHub issue 142. IDs always come from the tracker, so two people can never create the same one.
 
-`rickshaw start` creates the file on the item's branch, from the tracker issue. From then on the file is the record, and the issue links to it. New items therefore need no pull request of their own. In live mode the agent writes the file at the end, from the diff.
+`rickshaw start` creates the file on the item's branch, from the tracker issue. From then on the file is the record. It links to the issue. New items therefore need no pull request of their own. In live mode the file stays short, and the agent completes it at the end, from the diff.
 
 An item file holds:
 
 - **Scope:** what changes and why.
-- **Acceptance checks:** how anyone can tell it is finished. Planned work does not start without them.
+- **Acceptance checks:** how anyone can tell it is finished. `rickshaw part` refuses to start a part without them.
 - **Depends on** and **Touches:** the items it needs first, the areas it changes, and whether it changes a database schema.
 - **Plan and briefs:** the parts, and what each worker needs to know.
 - **Notes:** progress, and anything the next session must know.
@@ -50,26 +50,30 @@ The Outcome is written on the item's branch. It reaches `main` only when the wor
 
 ### How an agent catches up
 
-`rickshaw context <ID>` prints the item, the outcomes of the items it depends on, and recent merges in the same areas. This replaces reading one long work log.
+The item file holds the plan, the notes and the outcome, and `rickshaw status <ID>` shows the state of the parts. This replaces reading one long work log.
+
+**Planned (GH-18):** the lead skill also tells the lead to read the outcomes of the items this one depends on, and recent merges in the same areas.
 
 ## Statuses
 
 Every project uses the same names. The project layer maps them to the tracker's own names.
 
-| Status | Meaning | Set by | YouTrack state (DeepLegal) |
+| Status | Meaning | Set by | Example of a YouTrack state |
 | :--- | :--- | :--- | :--- |
-| Decide | Waiting for an answer | Intake | On hold |
-| Todo | Ready to start | Intake | Open |
+| Decide | Waiting for an answer | `rickshaw add --status Decide` | On hold |
+| Todo | Ready to start | `rickshaw add` | Open |
 | Doing | Claimed, work under way | `rickshaw start` | In Progress |
-| In Review | Pull request open | GitHub Action | In Review |
-| Merged | On `main`, not deployed | GitHub Action | Merged (new) |
-| Staged | On staging | Staging deploy | Staged (new) |
-| Live | In production | Production deploy | Done |
-| Dropped | Will not be built | Intake | Canceled |
+| In Review | Pull request open | `rickshaw move`, run by the lead | In Review |
+| Merged | On `main`, not deployed | `rickshaw finish` | Merged |
+| Staged | On staging | `rickshaw release Staged --yes` | Staged |
+| Live | In production | `rickshaw release Live --yes` | Done |
+| Dropped | Will not be built | `rickshaw move` | Canceled |
 
-`Merged` and `Staged` must not count as resolved in the tracker. A project with no staging or production environment says in its project layer what those statuses mean, or leaves them out.
+Rickshaw changes a status only when one of these commands runs. `rickshaw move` can set any of them.
 
-The Actions find an item from the key in its branch name.
+**Planned (GH-9):** GitHub Actions set In Review when an item's pull request is opened, and Merged when it is merged. They find the item from the ID at the start of the branch name.
+
+`Merged` and `Staged` must not count as resolved in the tracker. A project without a staging environment leaves `Staged` out, and its items go from Merged to Live. A project without a production environment says in its project layer what Live means.
 
 ## Ideas and experiments
 
@@ -81,15 +85,15 @@ An optional stage before there is an item. Clear work skips it, and so can any s
 
 ## Tracker adapters
 
-The core never names a tracker. It uses five actions: create an item, claim it, set its status, read it, and list items. An adapter carries them out. New adapters can be added without changing the core, and must pass the shared adapter tests.
+The commands reach the tracker only through an adapter. They ask it to create an item, claim it or give it back, set its status, read it, list the items, list the issues that are not on the board, and say who is signed in. `lib/trackers/index.mjs` describes this. A new adapter needs its own settings there and in `lib/config.mjs`, and must pass the shared adapter tests.
 
-Two are built first:
+There are two:
 
 | | YouTrack | GitHub Projects |
 | :--- | :--- | :--- |
 | Claim | Assignee and state | Issue assignee and board status |
-| Access for scripts | Each person's own token | GitHub CLI with the `project` permission |
-| Access for Actions | A token stored as a GitHub secret, ideally from a bot account | A GitHub App or a personal token; the default Actions token cannot edit a Projects board |
+| Access for commands | Each person's own token | GitHub CLI with the `project` permission |
+| Access for Actions, **planned (GH-9)** | A token stored as a GitHub secret, ideally from a bot account | A GitHub App or a personal token; the default Actions token cannot edit a Projects board |
 
 On GitHub, pull requests say `Refs #142`, not `Closes #142`. `Closes` would close the issue at merge, before it is live.
 
@@ -101,18 +105,18 @@ Priority is the order of the cards on a GitHub board. In YouTrack it is the Prio
 
 ### The lead
 
-Each developer has **one lead session** at a time, in Claude Code or Antigravity. It takes an item, or a set of items, through to the pull request. The developer talks only to the lead.
+Each developer has **one lead session** at a time, in an agent tool that reads the installed skills. Claude Code has been used; Antigravity is meant to work too, but its app is untried. The lead takes an item, or a set of items, through to the pull request. The developer talks only to the lead.
 
-- If another session becomes the lead, the old one is no longer the lead. The current lead is recorded in the `.git` folder that all worktrees share. A lead checks that record before it merges or pushes, and stops if it has been replaced.
+- If another session becomes the lead, the old one is no longer the lead. Nothing checks this, so it is up to the developer. **Planned (GH-17):** the current lead is recorded in the `.git` folder that all worktrees share, and a session that was replaced is told so.
 - Other sessions are for reading, exploring and discussion. They do not change the repository.
 
 ### From start to finish
 
 1. **Choose.** The lead offers the developer's in-progress items first, then the next items by priority. It skips this if the developer already named an item.
-2. **Check the state.** It checks the claim, branches, worktrees, uncommitted work and the item's notes. The tracker is always checked before an item is picked, because a branch can be out of date.
+2. **Check the state.** It checks the claim, branches, parts, uncommitted work and the item's notes. The tracker is always checked before an item is picked, because a branch can be out of date.
 3. **Decide whether to split.** Small and live items need no workers. For a larger item, the lead suggests the parts and who does each one, and the developer approves.
 4. **Prepare.** It does the shared pieces first, such as migrations and API contracts, and commits them with the plan and the briefs to the feature branch. This comes before the worktrees are created, or they would not contain the briefs.
-5. **Set up.** It asks once, then creates the worktrees.
+5. **Set up.** Once the plan is approved, it creates the worktrees.
 6. **Start the workers** and wait.
 7. **Review and merge** each finished part into the feature branch.
 8. **Test.** It runs the application on the feature branch and shows the developer.
@@ -123,9 +127,9 @@ To continue an item someone else started, their branch must be pushed and the cl
 
 ### Workers
 
-A worker does one part, in its own worktree, on its own branch. A lead has **at most three**.
+A worker does one part, in its own worktree, on its own branch. A lead has **at most three**: `rickshaw part` refuses a fourth part under way, unless the project sets another `maxParts`. The limit is counted for each item. **Planned (GH-15):** it counts all the items of a lead together.
 
-A brief gives the goal, the files the worker may change, an existing example to follow, the acceptance checks and the verify command.
+A brief gives the goal, the files the worker may change, an existing example to follow, the acceptance checks, and decisions already made. The worker need not be told how to check its work: `rickshaw done` runs the project's verify command.
 
 A worker:
 
@@ -134,9 +138,9 @@ A worker:
 - runs the verify command and commits, but never merges or pushes;
 - signals that it is finished or blocked, then stops.
 
-**A worker that stops without a signal** counts as blocked, and the lead is told where its log is. This covers a used-up quota, a crash and a time limit.
+**A worker started with `--worker` that stops without a signal** counts as blocked, and the lead is told where its log is. This covers a used-up quota, a crash and a time limit. Rickshaw cannot notice this for other workers: their part stays "running". GH-13 is to decide what to show then.
 
-**The developer can follow the workers** with `rickshaw watch <ID>`. Started workers have no window, so their steps go to a log as they happen, in the same form for every tool.
+**The developer can follow the workers** with `rickshaw watch <ID>`. Started workers have no window, so their steps go to a log as they happen, as plain lines with the time.
 
 **Signals are branches,** so they work in every tool:
 
@@ -147,27 +151,29 @@ A worker:
 
 `rickshaw done` and `rickshaw blocked "<question>"` create them. `rickshaw wait` returns when every part is ready, as soon as a worker is blocked, or when the time runs out. With `--any` it also returns at the first part that is ready. If the lead session closes, a new one runs `rickshaw status` and carries on.
 
-**Review.** The lead reruns the checks itself and does not rely on the worker's report. Findings go back to the worker as a numbered list. If a part fails review twice, the lead takes it over or gives it to a stronger model.
+**Review.** The lead reruns the checks itself and does not rely on the worker's report. Findings go back to the worker as a numbered list. If a part fails review twice, the lead tells the developer, and takes it over or gives it to a stronger model.
 
 **Who writes the code.** When work is delegated, the lead writes no code apart from the shared pieces in step 4 and any part it takes over. Otherwise it would be reviewing its own work. Code the lead does write is reviewed by a fresh session. In live mode, the lead writes the code.
 
 ### Starting a worker
 
-The core only knows "start a worker with this brief". A small launcher does it for each tool, and a pasted prompt always works.
+`rickshaw part` prints a prompt that can be pasted into any tool. With `--worker` it starts the worker itself, through a small launcher for each tool: Kilo, Claude Code and Antigravity.
 
 | Lead | Worker | How it starts |
 | :--- | :--- | :--- |
-| Claude Code | Claude Code | The lead starts it |
+| Claude Code | Claude Code | The lead starts it with its own tool, or runs `rickshaw part --worker` |
 | Antigravity | Antigravity | The lead starts it with Swarm (untested) |
 | Antigravity | Claude Code | The lead runs `rickshaw part --worker`; tested from the command line, not in the Antigravity app |
 | Claude Code | Antigravity | The lead runs `rickshaw part --worker` (tested), or a pasted prompt |
 | Either | Kilo with GLM | The lead runs `rickshaw part --worker`, or a pasted prompt |
 
-The pasted prompt:
+The prompt, for a worktree made by Rickshaw:
 
-> You are the worker for part 2 of DEE-360. Read its brief in `DEE-360.md` and do only that part, on branch `DEE-360-p2`. Commit, don't push, then run `rickshaw done`. If anything is unclear, run `rickshaw blocked "<question>"`.
+> You are the worker for part 2 of SHOP-360. Work in `<worktree>`, which is already on branch SHOP-360-p2.
+> Follow .agents/skills/rickshaw-worker/SKILL.md. Your brief is "Part 2" under "Plan" in docs/items/SHOP-360.md. Do only that part.
+> When it is finished and committed, run `rickshaw done`. If anything is unclear, run `rickshaw blocked "<question>"` and stop. Never merge or push.
 
-**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so a lead runs at most two GLM workers at once. Two ran side by side without trouble on 2026-12-22. GLM-5.3-Flash is the default model and GLM-5.4 takes the harder parts. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
+**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so the settings here allow two GLM workers at once (`atOnce`), counted for each item until GH-15 is done. Two ran side by side without trouble in a test on 2026-12-22. The settings here use GLM-5.3-Flash; GLM-5.4 is meant for harder parts. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
 
 **Whose workers.** The project's settings list workers the whole team can use. Each person can add their own in a file git ignores, because people use different tools and plans.
 
@@ -179,25 +185,29 @@ The developer chooses for each item, and can switch part-way.
 | :--- | :--- | :--- |
 | Start | Scope and plan, then build | Tell the agent what to change |
 | During | The agents work alone | The developer watches the running application and steers |
-| Item file | Created at the start | Written at the end, from the diff |
+| Item file | Filled in at the start | Completed at the end, from the diff |
 | Before merging | Verify, and review by risk | The same |
 
-- **Small fixes** need no item. They use an `edit/` branch and a pull request, for routine changes only.
+- **Small fixes** need no item. They use a small branch and a pull request, for routine changes only. There is no command for this. **Planned (GH-19):** a skill that takes such a branch through its pull request.
 - **Risky areas** can be changed in live mode. The required review still happens before the merge.
-- **A hotfix** is about urgency, not style. It branches from the deployed version, gets the fastest available reviewer, and is then merged back to `main`. It can be planned or live.
+- **A hotfix** is about urgency, not style. It branches from the deployed version, gets the fastest available reviewer, and is then merged back to `main`. It can be planned or live. There is no command for it: `rickshaw start` begins at `main` or at an experiment, so the branch is made with git.
 
 ## Branches and pull requests
 
 - Parts of one feature merge into its feature branch, which becomes one pull request.
 - Unrelated items each branch from `main` and get their own pull request, so one problem does not hold up the rest. The lead can test them together on a temporary branch.
 - An item that depends on another waits until that one has merged.
-- Each branch is updated from `main` daily and before its pull request opens.
+- A branch is updated from `main` when it needs it, and before its pull request opens. **Planned (GH-19):** a skill says how.
 - Agents push only when the user approves. In a solo project the pull request is optional.
 - Only one item at a time may change a given service's database schema.
+
+No command checks the last rule, or whether an item that another one depends on has merged. The item file names both, and the lead and the developer look.
 
 **One running application.** Worktrees are for writing code and running checks. The application runs only in the lead's checkout. The database is reset when a branch with a migration is abandoned.
 
 ## Approval by risk
+
+This is the recommended starting point. Each project writes its own version in its project layer. Agents follow it, and branch protection can enforce it; no command does.
 
 | Change | What it needs |
 | :--- | :--- |
@@ -216,49 +226,49 @@ The developer chooses for each item, and can switch part-way.
 - Start nothing new while three pull requests are waiting for review.
 - Pair one demanding item with one routine item, in different areas.
 
-These are starting points. Change them when there is evidence.
+The first is a setting, `maxParts`, counted for each item until GH-15 is done. The others are advice. Change them when there is evidence.
 
 ## Commands
 
 | Command | What it does |
 | :--- | :--- |
-| `rickshaw add "<title>" <file>` | Creates an item in the tracker |
+| `rickshaw add "<title>" <file>` | Creates an item in the tracker, as Todo or with `--status Decide` |
 | `rickshaw show <ID>` | Prints an item's text, status and assignees |
-| `rickshaw start <ID>` | Checks and claims the item, and creates its branch and item file |
+| `rickshaw start <ID>` | Checks and claims the item, and creates its branch and item file; with `--resume`, continues it |
 | `rickshaw start <ID> --from <name>` | Starts the item from an experiment |
 | `rickshaw try <name>` | Opens an experiment; without a name, lists them |
 | `rickshaw items` | Shows your items in progress, and what is ready to start; with `--all`, every item |
-| `rickshaw part <ID> <n>` | Gives a worker a branch and a worktree, and prints its prompt |
-| `rickshaw return <part> <file>` | Sends a part back with findings or an answer |
+| `rickshaw part <ID> <n>` | Gives a worker a branch and a worktree, and prints its prompt; with `--worker <name>`, starts that worker |
+| `rickshaw return <part> <file>` | Sends a part back with findings or an answer; also takes `--worker` |
 | `rickshaw move <ID> <status>` | Changes a status in the tracker |
-| `rickshaw context <ID>` | Prints what an agent needs to know |
 | `rickshaw status <ID>` | Shows which parts are ready, blocked or still running |
 | `rickshaw wait <ID>` | Waits for the workers |
+| `rickshaw watch <ID>` | Shows what the started workers are doing, as it happens |
 | `rickshaw done`, `rickshaw blocked` | A worker's signals |
 | `rickshaw finish <ID>` | After the merge: marks the item Merged, removes its branches and worktrees, and updates the local main branch; refuses if work is uncommitted or not merged |
 | `rickshaw release <Staged or Live> <commit>` | Shows which items a deployment contains; changes their status with `--yes` |
 | `rickshaw install` | Puts the skills and a settings file into a project |
-| `rickshaw roadmap` | Prints the generated roadmap |
-| `rickshaw doctor` | Checks a person's machine and says how to fix what is missing |
+| `rickshaw roadmap` | **Planned (GH-7).** Prints the roadmap from the item files |
+| `rickshaw doctor` | **Planned (GH-6).** Checks a person's machine and says how to fix what is missing |
 
-The scripts are plain Node with no dependencies and no Bash, so they run on native Windows, WSL and macOS. A project in another language needs Node installed, but not `pnpm`. The core's CI runs on Windows and Linux.
+`rickshaw help` lists them with all their options. They are plain Node with no dependencies and no Bash, meant for Linux, WSL, native Windows and macOS. CI runs the tests on Linux and Windows; macOS is untested, and no real worker has been tried on native Windows. A project in another language needs Node installed.
 
 On Windows, projects also need fixed line endings in `.gitattributes`, short worktree paths and no symlinks.
 
 ## Skills
 
-Compared with the skills DeepLegal has today:
-
-| Change | Skills |
+| Skill | For |
 | :--- | :--- |
-| Rewrite | `roadmap-item`, `roadmap-intake`, `roadmap-tracker`, `roadmap-release`, `roadmap-setup`, `idea` (now `rickshaw-idea`) |
-| Adjust | `commit`, `edit`, `review`, `roadmap-plan`, `schema-change`, `ui-check` |
-| Keep | `verify`, `add-microservice-endpoint`, `sync-agent-docs` |
-| Add | `pr`: opens the pull request, fixes CI failures and review comments, and keeps the branch up to date |
+| `rickshaw-idea` | Exploring an idea, and experiments |
+| `rickshaw-intake` | Turning new work into items |
+| `rickshaw-lead` | Leading items to a merged pull request |
+| `rickshaw-worker` | Building one part |
+| `rickshaw-release` | Updating the tracker after a deployment |
+| `rickshaw-pr` | **Planned (GH-19).** Taking a branch through its pull request: CI failures, review comments, changes from `main` |
 
-`schema-change`, `add-microservice-endpoint` and the commands inside `verify` belong to the project layer. The rest belong to the core.
+Skills about one project's code, such as how to commit, review, change its schema or check its screens, belong to the project layer.
 
-**Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. `rickshaw doctor` reports copies that were edited by hand, and upgrades replace them.
+**Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`.
 
 **Three layers.** An upgrade replaces only the first one:
 
@@ -268,13 +278,13 @@ Compared with the skills DeepLegal has today:
 | Project | Checks, risky areas, approval rules, commit style, what the statuses mean, its own skills | `AGENTS.md` and what it links, and `.rickshaw/project.json` |
 | Person | Their own workers | `.rickshaw/local.json`, which git ignores |
 
-The core skills tell agents to follow the project's rules as well, so a project adds to them without editing them. `rickshaw install` refuses to replace a skill that was edited by hand.
+The core skills tell agents to follow the project's rules as well, so a project adds to them without editing them.
 
-**Versions.** Skills reach the team when they pull; the command is installed on each machine. Every installed skill names its version, so the command warns when it is older than the project's skills, and refuses to replace them with older ones. A change to a skill or a command therefore needs a new version number.
+**Versions.** Skills reach the team when they pull; the command is installed on each machine. Every installed skill names its version, so the command warns when it is older than the project's skills, and refuses to replace them with older ones unless `--force` is given. A change to a skill or a command therefore needs a new version number.
 
 ## Setting up a project
 
-An agent does this, following the setup guide:
+**Planned (GH-4):** a guide that an agent follows to do this. Until then, the README explains the settings. The steps:
 
 1. **Inspect** the languages, test and lint commands, CI, services, migrations and existing agent rules.
 2. **Ask** what the code cannot show: solo or team, who owns the risky areas, which tracker, how deploys work, and what must never happen without approval.
@@ -288,47 +298,50 @@ When moving from an older setup, open items become tracker issues with their sco
 
 ## Joining a project
 
-**The project owner** gives access to the repository, the tracker and staging, but no production secrets. They also set up branch protection, area owners and the bot account.
+**Planned (GH-4):** a guide for this. Until then, the README explains how to install the command and set up a token.
 
-**Each person, once:** install the tools, sign in to GitHub, set their git identity, create their own tracker token, clone the project, start it, and run `rickshaw doctor` until it passes. Connecting the tracker's MCP server is optional.
+**The project owner** gives access to the repository, the tracker and staging, but no production secrets. They also set up branch protection and area owners.
 
-**Each person, on the first day:** read the overseer guide, take one small item from claim to merge, and review one teammate's pull request.
+**Each person, once:** install the tools, sign in to GitHub, set their git identity, create their own tracker token, clone the project and start it. **Planned (GH-6):** `rickshaw doctor` checks the tools, the sign-ins and the settings. Connecting the tracker's MCP server is optional.
 
-People returning to a project also get a short account of what changed.
+**Each person, on the first day:** read the [guide for the person who steers](guide.md), take one small item from claim to merge, and review one teammate's pull request.
 
-## Documents to write
+## Documents
 
-| Document | For |
-| :--- | :--- |
-| `README.md`: what Rickshaw is, solo and team use, a day in the flow | People |
-| Overseer guide ([guide.md](guide.md)): writing good items, steering, reviewing, approving | People |
-| Join guide | People and agents |
-| Setup guide | Agents |
-| Project layer template, with a solo and a team example | Agents |
-| Upgrade and migration guide | Agents |
-| Adapter and launcher guide | Contributors |
+| Document | For | State |
+| :--- | :--- | :--- |
+| [README.md](../README.md): what Rickshaw is, settings, workers, upgrading | People | Exists |
+| [guide.md](guide.md): a day in the flow, writing good items, steering, approving | People | Exists |
+| Joining a project | People and agents | **Planned (GH-4)** |
+| Setting up a project, with an example project layer, moving from an older setup, and upgrading | Agents | **Planned (GH-4)** |
+| Adding a tracker adapter or a worker's launcher | Contributors | Not written, no item yet. The comments in `lib/trackers/index.mjs` and `lib/launch.mjs` are the start |
+| A documentation standard that `rickshaw install` puts into projects | Agents and people | **Planned (GH-5)** |
 
 ## Rollout
 
-1. **Build the core** here, while DeepLegal continues towards its first staging deployment under its current workflow.
-2. **Try it on `online-doc-editor`.** Its uncommitted changes, `R6` and `R5` need to land first. This tests the GitHub Projects adapter, item files, the lead and workers, and moving from an older setup.
-3. **Move DeepLegal over** once staging works. This is the first test of YouTrack, `Staged` and `Live`.
-4. **Bring the team in.** WSL is the standard environment for DeepLegal.
+As of 2026-12-23:
 
-DeepLegal's roadmap item `M2`, which would copy the current method into `nammadepos`, waits until Rickshaw is ready.
+| Step | State |
+| :--- | :--- |
+| 1. Build the core | Done, up to version 0.5.1. The rest is marked Planned above |
+| 2. Try it on a first project, with GitHub Projects | Under way. Six items are merged. The old workflow has been moved out |
+| 3. Use it on this repository | Since version 0.5.1. The first item was GH-2 |
+| 4. Move a second project over, with YouTrack | Being set up on the owner's computer. It is the first test of YouTrack in real work |
+| 5. Use it in a team | Not started |
 
-**Progress on step 2** (2026-12-22): two items have been merged with version 0.2. Version 0.3 adds the skills for new work and releases, so new items no longer need the old roadmap there. The old workflow has been moved out. Still to do: an item with several parts at once.
+**What the first project has shown.** Kilo with GLM and Claude Code have both written parts that were merged. Two items had two parts, but the second was added after the review of the first. Not tried yet: an item that is split in the plan, and parts built at the same time.
 
-**YouTrack** (2026-12-23): version 0.4 adds the adapter. Reading was tried on DeepLegal's project; creating, claiming and changing status have only been tested against a stand-in.
+**YouTrack.** Reading a real project works. Creating, claiming and changing status have only been tested against a stand-in; GH-8 tries them on a real one.
 
-### What already works
+### Where it came from
 
-`online-doc-editor` has run an earlier form of this since 2026-12-19. Claude Code coordinates, Kilo sessions with GLM-5.4 write the code in their own worktrees, and `ready/<ID>` branches signal that work is finished. Its work log shows reviews by the coordinator finding real bugs that were fixed in a second round. Rickshaw takes the signal and the separation of roles from there.
+The first project ran an earlier form of this from 2026-12-19. Claude Code coordinated, Kilo sessions with GLM-5.4 wrote the code in their own worktrees, and `ready/<ID>` branches signalled that work was finished. Its work log shows reviews by the coordinator finding real bugs that were fixed in a second round. Rickshaw takes the signal and the separation of roles from there.
 
 ## Open questions
 
-| # | Question | Recommendation |
-| :--- | :--- | :--- |
-| 1 | Who owns schema, auth, billing and infrastructure in DeepLegal? | Not one person for all four. Decide before the team joins. |
-| 2 | Can Antigravity wait in the background and be started by command? | Yes, both, from its command line (tested 2026-12-22). The app is still to be tried. |
-| 3 | Is Rickshaw public, and how is it installed? An unrelated charting library is already called `rickshaw` on npm. | Keep it private during the trial and install it from GitHub. |
+| Question | State |
+| :--- | :--- |
+| Is Rickshaw published, and how? | Open (GH-10). It stays private for now and is installed from GitHub. An unrelated charting library is already called `rickshaw` on npm |
+| Does Antigravity's app work as a lead? | Open, no item yet. From its command line, waiting in the background and being started both work (tested 2026-12-22) |
+
+Who owns the risky areas of a project is for that project to decide, before its team joins.
