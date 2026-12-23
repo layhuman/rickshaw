@@ -22,3 +22,7 @@ jobs:
         with:
           node-version: "22"
       - run: npm test
+        env:
+          # On Windows, this is a faster drive than the usual temporary folder.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}

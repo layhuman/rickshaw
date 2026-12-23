@@ -24,11 +24,18 @@ process.stdin.on("error", () => {}).on("close", () => {
   stopped = true;
   spawnSync("taskkill", ["/pid", String(tests.pid), "/t", "/f"], { windowsHide: true });
 }).resume();
-tests.on("exit", (code) => {
-  try {
-    fs.rmSync(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
-  } catch (error) {
-    console.error(error.message);
+tests.on("exit", async (code) => {
+  // A pretend worker of the launch tests runs on its own, and holds its folder until it ends by itself.
+  for (const end = Date.now() + 90_000; fs.existsSync(base); ) {
+    try {
+      fs.rmSync(base, { recursive: true, force: true });
+    } catch (error) {
+      if (Date.now() > end) {
+        console.error(error.message);
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
   }
   process.exit(stopped ? 130 : (code ?? 1));
 });
