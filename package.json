@@ -1,6 +1,6 @@
 {
   "name": "rickshaw",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "description": "A way of working for building software with LLM agents, for one person or a team.",
   "type": "module",
