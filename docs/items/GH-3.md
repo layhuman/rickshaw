@@ -69,8 +69,15 @@ Decisions:
 
 ## Notes
 
+- The trial project merged its sixth item (GH-35 there) while this was written, so the design says six.
 - The design's three plans without an item got one on 2026-12-23, at the owner's request: GH-17 (recording the lead), GH-18 (instead of `rickshaw context`) and GH-19 (the `pr` skill).
 
 ## Outcome
 
-<!-- Written when the work is finished: what changed, which checks ran, who reviewed it, what is left. -->
+- **Changed:** `docs/design.md` marks what is not built as Planned, with its item, and its statuses, commands, skills, rollout and open questions match version 0.5.1. It no longer names a private project. `docs/plans/v0.1.md` says that it was carried out, and what became of trial 2. `README.md` has a current version note. No command or skill changed, so there is no new version.
+- **Checks:** `npm test`: 102 of 102 pass. A script compared the table of commands with `rickshaw help` in both directions, and checked the relative links in the changed files and the guide.
+- **Review:** a fresh subagent read the whole document against `lib/`, the skills, the issues and the trial project. No blocker, 5 should-fix and 10 nits, all corrected or answered here. The corrections were not reviewed again.
+- **From the owner:** the project on YouTrack is being set up locally. The repositories do not show this.
+- **Changed policy, for the owner to know:** branches are updated from `main` when needed, no longer "daily".
+- **Left:** the private project is still named in one line of `docs/plans/v0.1.md`, and its ID prefix is used in `lib/config.mjs` and several tests. The git history has both. The owner has the list; GH-10 decides.
+- **Found on the way:** no command or guide exists for adding a tracker adapter or launcher, and no item covers it.

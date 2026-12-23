@@ -69,7 +69,7 @@ Every project uses the same names. The project layer maps them to the tracker's 
 | Live | In production | `rickshaw release Live --yes` | Done |
 | Dropped | Will not be built | `rickshaw move` | Canceled |
 
-A status changes only when one of these commands runs. `rickshaw move` can set any of them.
+Rickshaw changes a status only when one of these commands runs. `rickshaw move` can set any of them.
 
 **Planned (GH-9):** GitHub Actions set In Review when an item's pull request is opened, and Merged when it is merged. They find the item from the ID at the start of the branch name.
 
@@ -85,7 +85,7 @@ An optional stage before there is an item. Clear work skips it, and so can any s
 
 ## Tracker adapters
 
-The core never names a tracker. It asks an adapter to create an item, claim it or give it back, set its status, read it, list the items, list the issues that are not on the board, and say who is signed in. `lib/trackers/index.mjs` describes this. A new adapter needs its own settings there and in `lib/config.mjs`, and must pass the shared adapter tests.
+The commands reach the tracker only through an adapter. They ask it to create an item, claim it or give it back, set its status, read it, list the items, list the issues that are not on the board, and say who is signed in. `lib/trackers/index.mjs` describes this. A new adapter needs its own settings there and in `lib/config.mjs`, and must pass the shared adapter tests.
 
 There are two:
 
@@ -113,7 +113,7 @@ Each developer has **one lead session** at a time, in an agent tool that reads t
 ### From start to finish
 
 1. **Choose.** The lead offers the developer's in-progress items first, then the next items by priority. It skips this if the developer already named an item.
-2. **Check the state.** It checks the claim, branches, worktrees, uncommitted work and the item's notes. The tracker is always checked before an item is picked, because a branch can be out of date.
+2. **Check the state.** It checks the claim, branches, parts, uncommitted work and the item's notes. The tracker is always checked before an item is picked, because a branch can be out of date.
 3. **Decide whether to split.** Small and live items need no workers. For a larger item, the lead suggests the parts and who does each one, and the developer approves.
 4. **Prepare.** It does the shared pieces first, such as migrations and API contracts, and commits them with the plan and the briefs to the feature branch. This comes before the worktrees are created, or they would not contain the briefs.
 5. **Set up.** Once the plan is approved, it creates the worktrees.
@@ -129,7 +129,7 @@ To continue an item someone else started, their branch must be pushed and the cl
 
 A worker does one part, in its own worktree, on its own branch. A lead has **at most three**: `rickshaw part` refuses a fourth part under way, unless the project sets another `maxParts`. The limit is counted for each item. **Planned (GH-15):** it counts all the items of a lead together.
 
-A brief gives the goal, the files the worker may change, an existing example to follow, the acceptance checks and the verify command.
+A brief gives the goal, the files the worker may change, an existing example to follow, the acceptance checks, and decisions already made. The worker need not be told how to check its work: `rickshaw done` runs the project's verify command.
 
 A worker:
 
@@ -138,9 +138,9 @@ A worker:
 - runs the verify command and commits, but never merges or pushes;
 - signals that it is finished or blocked, then stops.
 
-**A worker that stops without a signal** counts as blocked, and the lead is told where its log is. This covers a used-up quota, a crash and a time limit.
+**A worker started with `--worker` that stops without a signal** counts as blocked, and the lead is told where its log is. This covers a used-up quota, a crash and a time limit. Rickshaw cannot notice this for other workers: their part stays "running". GH-13 is to decide what to show then.
 
-**The developer can follow the workers** with `rickshaw watch <ID>`. Started workers have no window, so their steps go to a log as they happen, in the same form for every tool.
+**The developer can follow the workers** with `rickshaw watch <ID>`. Started workers have no window, so their steps go to a log as they happen, as plain lines with the time.
 
 **Signals are branches,** so they work in every tool:
 
@@ -173,7 +173,7 @@ The prompt, for a worktree made by Rickshaw:
 > Follow .agents/skills/rickshaw-worker/SKILL.md. Your brief is "Part 2" under "Plan" in docs/items/SHOP-360.md. Do only that part.
 > When it is finished and committed, run `rickshaw done`. If anything is unclear, run `rickshaw blocked "<question>"` and stop. Never merge or push.
 
-**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so the settings here allow two GLM workers at once (`atOnce`), counted for each item until GH-15 is done. Two ran side by side without trouble in a test on 2026-12-22. The settings here use GLM-5.3-Flash. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
+**Kilo and GLM.** GLM runs through Kilo. Claude Code can be pointed at GLM, but Anthropic does not support non-Claude models there, so Rickshaw does not rely on it. The owner's Z.ai plan is Lite, which Z.ai recommends for one project at a time, so the settings here allow two GLM workers at once (`atOnce`), counted for each item until GH-15 is done. Two ran side by side without trouble in a test on 2026-12-22. The settings here use GLM-5.3-Flash; GLM-5.4 is meant for harder parts. Z.ai's list of supported tools names only Kilo's VS Code extension; the owner accepted the risk of using its command line.
 
 **Whose workers.** The project's settings list workers the whole team can use. Each person can add their own in a file git ignores, because people use different tools and plans.
 
@@ -190,7 +190,7 @@ The developer chooses for each item, and can switch part-way.
 
 - **Small fixes** need no item. They use a small branch and a pull request, for routine changes only. There is no command for this. **Planned (GH-19):** a skill that takes such a branch through its pull request.
 - **Risky areas** can be changed in live mode. The required review still happens before the merge.
-- **A hotfix** is about urgency, not style. It branches from the deployed version, gets the fastest available reviewer, and is then merged back to `main`. It can be planned or live. There is no command for it: `rickshaw start` always begins at `main`, so the branch is made with git.
+- **A hotfix** is about urgency, not style. It branches from the deployed version, gets the fastest available reviewer, and is then merged back to `main`. It can be planned or live. There is no command for it: `rickshaw start` begins at `main` or at an experiment, so the branch is made with git.
 
 ## Branches and pull requests
 
@@ -200,6 +200,8 @@ The developer chooses for each item, and can switch part-way.
 - A branch is updated from `main` when it needs it, and before its pull request opens. **Planned (GH-19):** a skill says how.
 - Agents push only when the user approves. In a solo project the pull request is optional.
 - Only one item at a time may change a given service's database schema.
+
+No command checks the last rule, or whether an item that another one depends on has merged. The item file names both, and the lead and the developer look.
 
 **One running application.** Worktrees are for writing code and running checks. The application runs only in the lead's checkout. The database is reset when a branch with a migration is abandoned.
 
@@ -224,7 +226,7 @@ This is the recommended starting point. Each project writes its own version in i
 - Start nothing new while three pull requests are waiting for review.
 - Pair one demanding item with one routine item, in different areas.
 
-The first is a setting, `maxParts`. The others are advice. Change them when there is evidence.
+The first is a setting, `maxParts`, counted for each item until GH-15 is done. The others are advice. Change them when there is evidence.
 
 ## Commands
 
@@ -278,7 +280,7 @@ Skills about one project's code, such as how to commit, review, change its schem
 
 The core skills tell agents to follow the project's rules as well, so a project adds to them without editing them.
 
-**Versions.** Skills reach the team when they pull; the command is installed on each machine. Every installed skill names its version, so the command warns when it is older than the project's skills, and refuses to replace them with older ones. A change to a skill or a command therefore needs a new version number.
+**Versions.** Skills reach the team when they pull; the command is installed on each machine. Every installed skill names its version, so the command warns when it is older than the project's skills, and refuses to replace them with older ones unless `--force` is given. A change to a skill or a command therefore needs a new version number.
 
 ## Setting up a project
 
@@ -300,11 +302,9 @@ When moving from an older setup, open items become tracker issues with their sco
 
 **The project owner** gives access to the repository, the tracker and staging, but no production secrets. They also set up branch protection and area owners.
 
-**Each person, once:** install the tools, sign in to GitHub, set their git identity, create their own tracker token, clone the project and start it. **Planned (GH-6):** `rickshaw doctor` checks all of this. Connecting the tracker's MCP server is optional.
+**Each person, once:** install the tools, sign in to GitHub, set their git identity, create their own tracker token, clone the project and start it. **Planned (GH-6):** `rickshaw doctor` checks the tools, the sign-ins and the settings. Connecting the tracker's MCP server is optional.
 
 **Each person, on the first day:** read the [guide for the person who steers](guide.md), take one small item from claim to merge, and review one teammate's pull request.
-
-People returning to a project also get a short account of what changed.
 
 ## Documents
 
@@ -314,6 +314,7 @@ People returning to a project also get a short account of what changed.
 | [guide.md](guide.md): a day in the flow, writing good items, steering, approving | People | Exists |
 | Joining a project | People and agents | **Planned (GH-4)** |
 | Setting up a project, with an example project layer, moving from an older setup, and upgrading | Agents | **Planned (GH-4)** |
+| Adding a tracker adapter or a worker's launcher | Contributors | Not written, no item yet. The comments in `lib/trackers/index.mjs` and `lib/launch.mjs` are the start |
 | A documentation standard that `rickshaw install` puts into projects | Agents and people | **Planned (GH-5)** |
 
 ## Rollout
@@ -323,10 +324,10 @@ As of 2026-12-23:
 | Step | State |
 | :--- | :--- |
 | 1. Build the core | Done, up to version 0.5.1. The rest is marked Planned above |
-| 2. Try it on a first project, with GitHub Projects | Under way. Five items are merged and a sixth is finished on its branch. The old workflow has been moved out |
+| 2. Try it on a first project, with GitHub Projects | Under way. Six items are merged. The old workflow has been moved out |
 | 3. Use it on this repository | Since version 0.5.1. The first item was GH-2 |
-| 4. Move a second project over, with YouTrack | Being set up on the owner's computer. It is the first test of YouTrack in real work, and of `Staged` and `Live` with a staging environment |
-| 5. Bring that project's team in | Not started. WSL is its standard environment |
+| 4. Move a second project over, with YouTrack | Being set up on the owner's computer. It is the first test of YouTrack in real work |
+| 5. Use it in a team | Not started |
 
 **What the first project has shown.** Kilo with GLM and Claude Code have both written parts that were merged. Two items had two parts, but the second was added after the review of the first. Not tried yet: an item that is split in the plan, and parts built at the same time.
 
