@@ -184,6 +184,22 @@ test("what start suggests leaves the current branch alone when an empty folder i
   assert.equal(main(), after);
 });
 
+test("what start suggests works in a submodule", (t) => {
+  const { root, after, context } = behindOrigin(t, "here");
+  const base = path.dirname(root);
+  const outer = path.join(base, "outer");
+  git(base, "init", "-q", "-b", "main", outer);
+  git(outer, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", path.join(base, "origin.git"), "sub");
+  const sub = path.join(outer, "sub");
+  git(sub, "reset", "-q", "--hard", "HEAD~1");
+  let message;
+  assert.throws(() => start(["1"], { ...context(), git: Git.open(sub) }), (error) => ((message = error.message), true));
+  assert.doesNotMatch(message, /is not there/);
+  follow(sub, message);
+  assert.equal(git(sub, "rev-parse", "main"), after);
+  assert.equal(git(sub, "status", "--porcelain"), "");
+});
+
 test("start says what to do when another worktree is in the middle of something with main", (t) => {
   const { root, tree, after, main, refused } = behindOrigin(t, "elsewhere");
   git(tree, "bisect", "start");
