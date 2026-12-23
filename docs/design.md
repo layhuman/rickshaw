@@ -52,7 +52,7 @@ The Outcome is written on the item's branch. It reaches `main` only when the wor
 
 The item file holds the plan, the notes and the outcome, and `rickshaw status <ID>` shows the state of the parts. This replaces reading one long work log.
 
-**Planned (GH-18):** the lead skill also tells the lead to read the outcomes of the items this one depends on, and recent merges in the same areas.
+Before planning, and when continuing an item, the lead also reads the outcomes of the items this one depends on, and looks at recent merges that changed the same files. The lead skill says how. This is an instruction and not a command, because git and the item files already hold all of it.
 
 ## Statuses
 
