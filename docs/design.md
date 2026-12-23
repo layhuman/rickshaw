@@ -301,7 +301,7 @@ People returning to a project also get a short account of what changed.
 | Document | For |
 | :--- | :--- |
 | `README.md`: what Rickshaw is, solo and team use, a day in the flow | People |
-| Overseer guide: writing good items, steering, reviewing, approving | People |
+| Overseer guide ([guide.md](guide.md)): writing good items, steering, reviewing, approving | People |
 | Join guide | People and agents |
 | Setup guide | Agents |
 | Project layer template, with a solo and a team example | Agents |
