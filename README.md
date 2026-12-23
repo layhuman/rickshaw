@@ -136,6 +136,8 @@ Open a session in your project and say what you want:
 
 > Version 1.4 is live. Update the tracker.
 
+> Open a pull request for this branch.
+
 > I have an idea: ... What do you think?
 
 > Let's try whether we can read scanned PDFs.

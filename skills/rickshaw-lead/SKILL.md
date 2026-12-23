@@ -74,8 +74,8 @@ Then run `rickshaw wait <ID> --any` in the background and tell the user what you
 1. Run the project's checks on the item branch yourself. Run the application and go through every acceptance check. Say plainly which ones you could not confirm.
 2. Get a review by a fresh session or subagent, given only the diff, the item and the review rules, for all code you wrote yourself (in live mode, that is everything) and for every risky change.
 3. Write the Outcome: what changed, which checks ran and their results, who reviewed it, and what is left. Commit it.
-4. Show the user the result, and ask for approval to push and open the pull request. Refer to the issue with `Refs`, never `Closes`: an issue is closed when its work is live.
-5. After opening it, run `rickshaw move <ID> In Review`. Fix what CI and reviewers find.
+4. Follow the `rickshaw-pr` skill (`.agents/skills/rickshaw-pr/SKILL.md`) from here to the merge.
+5. As soon as the pull request is open, run `rickshaw move <ID> In Review`.
 6. Once it is merged, ask whether to delete its branch on origin too, then run `rickshaw finish <ID>`, with `--delete-remote` if the user said yes.
 
 Unrelated items each get their own branch and pull request. To test them together, merge them into a temporary branch and delete it afterwards.

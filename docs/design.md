@@ -188,7 +188,7 @@ The developer chooses for each item, and can switch part-way.
 | Item file | Filled in at the start | Completed at the end, from the diff |
 | Before merging | Verify, and review by risk | The same |
 
-- **Small fixes** need no item. They use a small branch and a pull request, for routine changes only. There is no command for this. **Planned (GH-19):** a skill that takes such a branch through its pull request.
+- **Small fixes** need no item. They use a small branch and a pull request, for routine changes only. There is no command for this. The `rickshaw-pr` skill takes such a branch through its pull request.
 - **Risky areas** can be changed in live mode. The required review still happens before the merge.
 - **A hotfix** is about urgency, not style. It branches from the deployed version, gets the fastest available reviewer, and is then merged back to `main`. It can be planned or live. There is no command for it: `rickshaw start` begins at `main` or at an experiment, so the branch is made with git.
 
@@ -197,8 +197,10 @@ The developer chooses for each item, and can switch part-way.
 - Parts of one feature merge into its feature branch, which becomes one pull request.
 - Unrelated items each branch from `main` and get their own pull request, so one problem does not hold up the rest. The lead can test them together on a temporary branch.
 - An item that depends on another waits until that one has merged.
-- A branch is updated from `main` when it needs it, and before its pull request opens. **Planned (GH-19):** a skill says how.
-- Agents push only when the user approves. In a solo project the pull request is optional.
+- A branch is updated from `main` when it needs it, and before its pull request opens. The `rickshaw-pr` skill says how: by merging, never by rewriting commits that were pushed.
+- Agents push only when the user approves. The approval to open a pull request covers later pushes to it that fix CI, deal with review comments within the scope, or bring in `main`. A change of scope or in a risky area needs a new one, and so does the merge. A project or a user can ask to approve every push.
+- While CI runs, the lead does only work that changes no code. It reports the result without being asked.
+- In a solo project the pull request is optional.
 - Only one item at a time may change a given service's database schema.
 
 No command checks the last rule, or whether an item that another one depends on has merged. The item file names both, and the lead and the developer look.
@@ -261,10 +263,10 @@ On Windows, projects also need fixed line endings in `.gitattributes`, short wor
 | :--- | :--- |
 | `rickshaw-idea` | Exploring an idea, and experiments |
 | `rickshaw-intake` | Turning new work into items |
-| `rickshaw-lead` | Leading items to a merged pull request |
+| `rickshaw-lead` | Leading items to a merged pull request; it hands over to `rickshaw-pr` for the pull request itself |
 | `rickshaw-worker` | Building one part |
 | `rickshaw-release` | Updating the tracker after a deployment |
-| `rickshaw-pr` | **Planned (GH-19).** Taking a branch through its pull request: CI failures, review comments, changes from `main` |
+| `rickshaw-pr` | Taking a branch through its pull request, with or without an item: approval, CI failures, review comments, changes from `main` |
 
 Skills about one project's code, such as how to commit, review, change its schema or check its screens, belong to the project layer.
 
