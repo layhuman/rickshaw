@@ -57,7 +57,7 @@ This adds the skills and a settings file, `.rickshaw/project.json`. Fill in the 
 | `workers` | Workers the lead can start itself; see below. Optional |
 | `tracker.columns` | Your board's names for the statuses, where they differ. The statuses are Decide, Todo, Doing, In Review, Merged, Staged, Live and Dropped |
 
-**Staged is optional.** It is for projects with a test environment. Without one, leave the column or state out: nothing else needs to be set, and items go from Merged straight to Live, with `rickshaw release Live <commit>`.
+**Staged is optional.** It is for projects with a test environment. Without one, leave the column or state out: nothing else needs to be set, and items go from Merged straight to Live. `rickshaw release Live <commit>` shows which ones, and changes them with `--yes`.
 
 On GitHub Projects, the order of the cards on the board is their priority.
 
