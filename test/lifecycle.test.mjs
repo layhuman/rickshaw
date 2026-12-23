@@ -248,6 +248,149 @@ test("finish leaves the branch on origin alone by default and says so", (t) => {
   assert.ok(branches(origin).includes(branch));
 });
 
+/** GH-1, merged on origin by a pull request that also brought `files`. The local main branch does not know yet. */
+function mergedOnOrigin(t, files = { "new.txt": "new" }) {
+  const setup = finished(t);
+  const { root } = setup;
+  const branch = git(root, "branch", "--show-current");
+  const base = path.dirname(root);
+  const origin = path.join(base, "origin.git");
+  git(root, "clone", "-q", "--bare", root, origin);
+  git(root, "remote", "add", "origin", origin);
+  git(origin, "symbolic-ref", "HEAD", "refs/heads/main");
+  const colleague = path.join(base, "colleague");
+  git(base, "clone", "-q", "-b", "main", origin, colleague);
+  git(colleague, "merge", "-q", "--no-ff", "-m", "merge", `origin/${branch}`);
+  for (const [file, text] of Object.entries(files)) write(colleague, file, text);
+  git(colleague, "add", "-A", "-f");
+  git(colleague, "commit", "-q", "--allow-empty", "-m", "someone else's work");
+  git(colleague, "push", "-q", "origin", "main", `:${branch}`);
+  const before = git(root, "rev-parse", "main");
+  const after = git(origin, "rev-parse", "main");
+  const main = () => git(root, "rev-parse", "main");
+  /** Runs finish, checks that everything but main was dealt with, and returns its messages. */
+  const finishIt = () => {
+    git(root, "fetch", "-q", "--prune", "origin");
+    const mock = t.mock.method(process.stderr, "write", () => true);
+    try {
+      finish(["1"], setup.context());
+      return mock.mock.calls.map((call) => call.arguments[0]).join("");
+    } finally {
+      mock.mock.restore();
+      assert.equal(setup.tracker.get("GH-1").status, "Merged");
+      assert.ok(!branches(root).includes(branch));
+    }
+  };
+  return { ...setup, branch, origin, before, after, main, finishIt };
+}
+
+test("finish brings main up to origin, so that the next item can start", (t) => {
+  const { root, context, seed, after, main, finishIt } = mergedOnOrigin(t);
+  assert.equal(finishIt(), "");
+  assert.equal(main(), after);
+  assert.equal(git(root, "status", "--porcelain"), "");
+  assert.equal(fs.readFileSync(path.join(root, "new.txt"), "utf8"), "new");
+  seed({ title: "Next" });
+  start(["2"], context());
+  assert.equal(git(root, "branch", "--show-current"), "GH-2-next");
+});
+
+test("finish updates main from a checkout that is on another branch", (t) => {
+  const { root, before, after, main, finishIt } = mergedOnOrigin(t);
+  git(root, "switch", "-q", "-c", "other", "main");
+  assert.equal(finishIt(), "");
+  assert.equal(main(), after);
+  assert.equal(git(root, "branch", "--show-current"), "other");
+  assert.equal(git(root, "rev-parse", "HEAD"), before);
+  assert.equal(git(root, "status", "--porcelain"), "");
+});
+
+test("finish leaves a main branch with commits of its own alone", (t) => {
+  const { root, branch, main, finishIt } = mergedOnOrigin(t);
+  git(root, "switch", "-q", "main");
+  write(root, "own.txt", "own");
+  commit(root, "not on origin");
+  git(root, "switch", "-q", branch);
+  const own = main();
+  assert.match(finishIt(), /1 commit\(s\) that are not on origin[\s\S]*git switch main && git merge origin\/main/);
+  assert.equal(main(), own);
+});
+
+test("finish says nothing when main is only ahead of origin", (t) => {
+  const { root, branch, main, finishIt } = mergedOnOrigin(t);
+  git(root, "fetch", "-q", "origin");
+  git(root, "switch", "-q", "main");
+  git(root, "merge", "-q", "--ff-only", "origin/main");
+  write(root, "own.txt", "own");
+  commit(root, "not on origin");
+  git(root, "switch", "-q", branch);
+  const own = main();
+  assert.equal(finishIt(), "");
+  assert.equal(main(), own);
+});
+
+test("finish does not touch a main branch that is checked out in another worktree", (t) => {
+  const { root, before, main, finishIt } = mergedOnOrigin(t);
+  git(root, "switch", "-q", "-c", "other", "main");
+  const tree = path.join(path.dirname(root), "main tree");
+  git(root, "worktree", "add", "-q", tree, "main");
+  const message = finishIt();
+  assert.ok(message.includes(`git -C "${tree}" merge --ff-only --no-overwrite-ignore origin/main`), message);
+  assert.equal(main(), before);
+  assert.equal(git(tree, "status", "--porcelain"), "");
+  assert.equal(fs.existsSync(path.join(tree, "new.txt")), false);
+});
+
+test("finish keeps files that are in the way of updating main", (t) => {
+  for (const [name, prepare] of [
+    ["check.mjs", () => {}],
+    ["new.txt", () => {}],
+    ["secret.env", (root) => fs.appendFileSync(path.join(root, ".git/info/exclude"), "secret.env\n")],
+  ]) {
+    const { root, before, main, finishIt } = mergedOnOrigin(t, { [name]: "from origin" });
+    prepare(root);
+    write(root, name, "mine");
+    // Someone's own setting must not turn this into a stash.
+    git(root, "config", "merge.autoStash", "true");
+    const message = finishIt();
+    assert.ok(message.includes(name) && message.includes("git merge --ff-only --no-overwrite-ignore origin/main"), message);
+    assert.equal(main(), before);
+    assert.equal(fs.readFileSync(path.join(root, name), "utf8"), "mine");
+    assert.equal(git(root, "stash", "list"), "");
+  }
+});
+
+test("finish updates main and keeps changes that are not in the way", (t) => {
+  const { root, after, main, finishIt } = mergedOnOrigin(t);
+  write(root, "check.mjs", "mine");
+  write(root, "note.txt", "mine");
+  assert.equal(finishIt(), "");
+  assert.equal(main(), after);
+  for (const name of ["check.mjs", "note.txt"]) assert.equal(fs.readFileSync(path.join(root, name), "utf8"), "mine");
+});
+
+test("finish says that main may be behind when origin cannot be reached", (t) => {
+  const { root, origin, after, main, context, tracker } = mergedOnOrigin(t);
+  git(root, "fetch", "-q", "origin");
+  fs.renameSync(origin, `${origin}.away`);
+  const notes = t.mock.method(process.stderr, "write", () => true);
+  finish(["1"], context());
+  assert.match(notes.mock.calls.map((call) => call.arguments[0]).join(""), /may still be behind origin[\s\S]*git switch main && git pull --ff-only/);
+  assert.equal(main(), after);
+  assert.equal(tracker.get("GH-1").status, "Merged");
+});
+
+test("finish prints nothing about main in a project without a remote", (t) => {
+  const { root, context } = finished(t);
+  const branch = git(root, "branch", "--show-current");
+  git(root, "switch", "-q", "main");
+  git(root, "merge", "-q", "--ff-only", branch);
+  const notes = t.mock.method(process.stderr, "write", () => true);
+  finish(["1"], context());
+  assert.equal(notes.mock.callCount(), 0);
+  assert.equal(git(root, "rev-parse", "main"), git(root, "rev-parse", "HEAD"));
+});
+
 /** What a command prints. */
 function printed(t, action) {
   const mock = t.mock.method(process.stdout, "write", () => true);

@@ -52,7 +52,7 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 **Merge.** The lead fixes what the automatic checks and the reviewers find. **You merge the pull request, or tell the lead to.** Then say "GH-24 is merged". The lead asks whether to delete the branch on the server too, cleans up, and sets the item to Merged.
 
-**Next.** Start the next item in a new session. A fresh session works better than a long one. If the lead says that the main branch is behind, tell it to update it: that is normal after a merge.
+**Next.** Start the next item in a new session. A fresh session works better than a long one. The main branch on your computer is brought up to date when an item is finished. If that was not possible, the lead tells you why and what to do.
 
 **If you stop half-way,** first ask the lead to commit its work and write down anything the next session must know. A new session cannot continue while there are uncommitted changes. Tomorrow, say "Continue GH-24". The new lead reads the item file and the state of the parts.
 

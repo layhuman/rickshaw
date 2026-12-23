@@ -235,7 +235,7 @@ These are starting points. Change them when there is evidence.
 | `rickshaw status <ID>` | Shows which parts are ready, blocked or still running |
 | `rickshaw wait <ID>` | Waits for the workers |
 | `rickshaw done`, `rickshaw blocked` | A worker's signals |
-| `rickshaw finish <ID>` | Removes the worktrees after the merge; refuses if work is uncommitted or unpushed |
+| `rickshaw finish <ID>` | After the merge: marks the item Merged, removes its branches and worktrees, and updates the local main branch; refuses if work is uncommitted or not merged |
 | `rickshaw release <Staged or Live> <commit>` | Shows which items a deployment contains; changes their status with `--yes` |
 | `rickshaw install` | Puts the skills and a settings file into a project |
 | `rickshaw roadmap` | Prints the generated roadmap |
