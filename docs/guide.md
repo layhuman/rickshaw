@@ -106,6 +106,18 @@ You need not say how to build it. If you do not know the answer to an important 
 
 The order of work is yours too. On GitHub Projects it is the order of the cards on the board. New items may land at the end, so move them where they belong. In YouTrack it is the Priority field.
 
+### Problems found along the way
+
+While one item is being built, you or an agent will notice other problems. They do not go into the item you are working on, because it would grow and never finish.
+
+1. **First, note it** in the item file, so that it is not forgotten when the session ends.
+2. **Then add it to the tracker,** as Todo if it is clear, or as Decide if something has to be answered first. Say "Add these to the tracker". You approve the list before anything is created.
+3. **Then decide its place** in the order of work. Something urgent can come next, but it is still an item of its own.
+
+There is one exception: if the current item cannot be finished without solving the problem, it belongs to that item. The lead then changes the plan, and you approve the change.
+
+Only something you are not sure is worth doing is an idea. See [below](#ideas-experiments-and-releases).
+
 ## Choosing how to work
 
 ### Live or planned
