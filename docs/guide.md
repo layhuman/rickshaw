@@ -156,11 +156,11 @@ The lead suggests who builds each part.
 | Well described, and similar code exists already | A mid-size model |
 | Risky, or still unclear | The lead, or a worker of the same kind as the lead |
 
-More workers are not always faster. Splitting helps only if the parts can be built at the same time without changing the same files. One item can have at most three parts under way, unless your settings say otherwise.
+More workers are not always faster. Splitting helps only if the parts can be built at the same time without changing the same files. At most three parts can be under way, in all your items together, unless your settings say otherwise.
 
 A worker is started in one of three ways. It matters later, because Rickshaw can follow only the first kind:
 
-- **From the settings.** The lead starts a worker that is named in your project's [settings](../README.md#workers-the-lead-can-start). Each of these does one part at a time, unless the settings say otherwise.
+- **From the settings.** The lead starts a worker that is named in your project's [settings](../README.md#workers-the-lead-can-start). Each of these does one part at a time, whichever item it belongs to, unless the settings say otherwise.
 - **By the lead's own tool.** Some agent tools can start helpers of their own. Ask the lead how they are doing.
 - **By you.** The lead gives you a prompt to paste into another tool, and tells you which folder to open. You get a new prompt to paste each time the lead answers a question or sends the part back.
 
