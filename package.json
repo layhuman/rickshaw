@@ -6,5 +6,8 @@
   "type": "module",
   "bin": { "rickshaw": "bin/rickshaw.mjs" },
   "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test test/*.test.mjs" }
+  "scripts": {
+    "test": "node --test --test-concurrency=4 test/*.test.mjs",
+    "test:windows": "node test/on-windows.mjs"
+  }
 }
