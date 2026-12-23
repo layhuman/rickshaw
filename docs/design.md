@@ -1,7 +1,7 @@
 # Rickshaw: design
 
 Created: 2026-12-22 11:50 UTC (17:20 IST)
-Status: approved by the owner on 2026-12-22. Checked against version 0.5.1 on 2026-12-23.
+Status: approved by the owner on 2026-12-22. Checked against version 0.8.0 on 2026-12-23.
 
 What is marked **Planned** does not exist yet. The number after it is its item in this repository's tracker. Everything else exists: as a command, as a rule in the skills, or as advice to the people who use Rickshaw. Commands enforce only what this document says they refuse.
 
@@ -71,7 +71,7 @@ Every project uses the same names. The project layer maps them to the tracker's 
 
 Rickshaw changes a status only when one of these commands runs. `rickshaw move` can set any of them.
 
-**Planned (GH-9):** GitHub Actions set In Review when an item's pull request is opened, and Merged when it is merged. They find the item from the ID at the start of the branch name.
+Opening or merging a pull request does not change a status by itself. GitHub Actions could do that, but they would need a shared token that belongs to no team member. Agents act on behalf of the person they work for, so that this person is responsible for what is done.
 
 `Merged` and `Staged` must not count as resolved in the tracker. A project without a staging environment leaves `Staged` out, and its items go from Merged to Live. A project without a production environment says in its project layer what Live means.
 
@@ -93,7 +93,6 @@ There are two:
 | :--- | :--- | :--- |
 | Claim | Assignee and state | Issue assignee and board status |
 | Access for commands | Each person's own token | GitHub CLI with the `project` permission |
-| Access for Actions, **planned (GH-9)** | A token stored as a GitHub secret, ideally from a bot account | A GitHub App or a personal token; the default Actions token cannot edit a Projects board |
 
 On GitHub, pull requests say `Refs #142`, not `Closes #142`. `Closes` would close the issue at merge, before it is live.
 
@@ -272,6 +271,8 @@ Skills about one project's code, such as how to commit, review, change its schem
 
 **Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`.
 
+**Not published.** Rickshaw stays private for now, and the command is installed from its GitHub repository. GH-10 holds what to settle before that changes.
+
 **Three layers.** An upgrade replaces only the first one:
 
 | Layer | Holds | Where |
@@ -325,7 +326,7 @@ As of 2026-12-23:
 
 | Step | State |
 | :--- | :--- |
-| 1. Build the core | Done, up to version 0.5.1. The rest is marked Planned above |
+| 1. Build the core | Done, up to version 0.8.0. The rest is marked Planned above |
 | 2. Try it on a first project, with GitHub Projects | Under way. Six items are merged. The old workflow has been moved out |
 | 3. Use it on this repository | Since version 0.5.1. The first item was GH-2 |
 | 4. Move a second project over, with YouTrack | Being set up on the owner's computer. It is the first test of YouTrack in real work |
@@ -343,7 +344,6 @@ The first project ran an earlier form of this from 2026-12-19. Claude Code coord
 
 | Question | State |
 | :--- | :--- |
-| Is Rickshaw published, and how? | Open (GH-10). It stays private for now and is installed from GitHub. An unrelated charting library is already called `rickshaw` on npm |
 | Does Antigravity's app work as a lead? | Open, no item yet. From its command line, waiting in the background and being started both work (tested 2026-12-22) |
 
 Who owns the risky areas of a project is for that project to decide, before its team joins.
