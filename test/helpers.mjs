@@ -23,6 +23,10 @@ const ENV = {
   // A file that does not exist. Git for Windows cannot read the null device.
   GIT_CONFIG_GLOBAL: path.join(os.tmpdir(), "rickshaw-no-git-config"),
   GIT_CONFIG_NOSYSTEM: "1",
+  // Housekeeping that git starts after a commit or a fetch: one more process each time, and slow on Windows.
+  GIT_CONFIG_COUNT: "1",
+  GIT_CONFIG_KEY_0: "maintenance.auto",
+  GIT_CONFIG_VALUE_0: "false",
   GIT_AUTHOR_NAME: "Test",
   GIT_AUTHOR_EMAIL: "test@example.com",
   GIT_COMMITTER_NAME: "Test",
@@ -30,17 +34,32 @@ const ENV = {
 };
 Object.assign(process.env, ENV);
 
+// One prepared repository for each settings a test file uses. A copy is much cheaper than git init, add and commit, above all on Windows.
+const prepared = new Map();
+process.on("exit", () => {
+  for (const dir of prepared.values()) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+});
+
+function prepare(settings) {
+  const key = JSON.stringify({ ...SETTINGS, ...settings }, null, 2);
+  if (!prepared.has(key)) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "rickshaw-prepared-"));
+    prepared.set(key, root);
+    git(root, "init", "-q", "-b", "main");
+    write(root, ".rickshaw/project.json", key);
+    write(root, "check.mjs", 'import fs from "node:fs";\nprocess.exit(fs.existsSync("broken") ? 1 : 0);\n');
+    commit(root, "start");
+  }
+  return prepared.get(key);
+}
+
 /** A temporary project: a git repository with settings and a check that fails when `broken` exists. */
 export function project(t, settings = {}) {
   // "native" also expands short Windows names such as RUNNER~1, as git does.
   const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "rickshaw-")));
   t.after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
   const root = path.join(base, "shop");
-  fs.mkdirSync(root);
-  git(root, "init", "-q", "-b", "main");
-  write(root, ".rickshaw/project.json", JSON.stringify({ ...SETTINGS, ...settings }, null, 2));
-  write(root, "check.mjs", 'import fs from "node:fs";\nprocess.exit(fs.existsSync("broken") ? 1 : 0);\n');
-  commit(root, "start");
+  fs.cpSync(prepare(settings), root, { recursive: true });
   return root;
 }
 

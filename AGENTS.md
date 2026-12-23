@@ -45,7 +45,7 @@ Changes here need a plan that the user approved, and a review by a fresh session
 
 `npm test` runs everything, in about half a minute. CI also runs it on Windows. If you change how paths, processes or files are handled, say that Windows is unconfirmed until the tests have passed there, in CI or on a Windows system.
 
-A merge the user approved need not wait for CI if all tests passed on both Linux and Windows, for the exact commit being merged, and the branch contains the latest `main`. Run them on Windows from a clean copy of the commit. Otherwise, wait until CI has passed.
+A merge the user approved need not wait for CI if all tests passed on both Linux and Windows, for the exact commit being merged, and the branch contains the latest `main`. From WSL, `npm run test:windows` runs them on Windows, on a clean copy of the last commit; it takes a few minutes, so start it in the background while the review runs. Otherwise, wait until CI has passed.
 
 If CI fails after a merge, fix that before any other work. A release always waits for CI on `main`.
 
