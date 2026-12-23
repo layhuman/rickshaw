@@ -69,7 +69,7 @@ Decisions:
 - The oldest versions were confirmed in the sources: git 2.27.0 has `merge --autostash`, 2.26.0 does not; `gh project` is in 2.31.0 and not in 2.30.0.
 - The type of the Assignee field in YouTrack (`user[1]`, `user[*]`) is from its documentation. No real project was tried.
 - GH-15, GH-19 and GH-6 are led together from the worktree `../rickshaw-worktrees/lead`, because another session uses the main folder. Each has its own branch and pull request.
-- The review found 10 points, all dealt with. The main ones: a refused GitHub token could count as signed in with YouTrack, one unexpected error ended everything, and other failures were called a bad sign-in.
+- The review found 10 points, all dealt with. The main ones: a refused GitHub token could count as signed in with YouTrack, one unexpected error ended everything, and other failures were called a bad sign-in. A second round found that a token with a line break was printed, by the older commands too. It is now refused without being shown.
 - `finish` switches its checkout to main if the item's branch is checked out there, which fails while the main folder has main. So detach this worktree first: `git switch --detach`.
 
 ## Outcome

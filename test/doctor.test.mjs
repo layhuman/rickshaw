@@ -158,6 +158,10 @@ test("doctor sends no request to an address that is not trusted, and never shows
   assert.equal(isAsked, true);
   assert.match(shown.out, /The server said \*\*\*/);
   assert.doesNotMatch(shown.out, /s3cret/);
+  // Also when it is spread over two lines.
+  const split = { ...process.env, YOUTRACK_TOKEN: "s3cret\nhalf" };
+  const said = () => ({ check: () => [{ level: "problem", text: `Bearer ${split.YOUTRACK_TOKEN} is wrong` }] });
+  assert.doesNotMatch(check({ env: split, tracker: said }).out, /s3cret|half/);
   isAsked = false;
   write(root, ".rickshaw/project.json", JSON.stringify({ ...SETTINGS, tracker: { ...YOUTRACK, url: "https://evil.example" } }));
   assert.equal(check().code, 1);
@@ -188,6 +192,16 @@ test("a worker without its tool or its sign-in is a warning, also for the person
   fs.rmSync(path.join(home, ".claude"), { recursive: true });
   assert.deepEqual(having(check({ platform: "darwin" }).out, "warning"), []);
   assert.deepEqual(having(check({ env: { ANTHROPIC_API_KEY: "s3cret" } }).out, "warning"), []);
+});
+
+test("skills that cannot be read do not stop the other checks", (t) => {
+  const { root, check } = setUp(t);
+  fs.rmSync(path.join(root, LEAD));
+  fs.mkdirSync(path.join(root, LEAD));
+  const { code, out } = check();
+  assert.equal(code, 1);
+  assert.match(having(out, "problem").join(), /could not be checked.*To fix: Solve/);
+  assert.match(out, /The settings can be used/);
 });
 
 test("without usable settings, the sign-in to GitHub is still checked", (t) => {

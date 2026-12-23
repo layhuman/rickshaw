@@ -94,6 +94,16 @@ test("YouTrack: commands use the project's key for short IDs, and say when the t
   assert.match(rickshaw(root, "items").err, /YOUTRACK_TOKEN is not set/);
 });
 
+test("YouTrack: a token with a line break or a space is refused, and never shown", (t) => {
+  t.after(() => delete process.env.YOUTRACK_TOKEN);
+  for (const token of ["perm-s3cret\nhalf", "perm-s3cret half", "perm-s3crét"]) {
+    process.env.YOUTRACK_TOKEN = token;
+    assert.throws(() => youtrack(TRACKER), (error) => /YOUTRACK_TOKEN has a space, a line break/.test(error.message) && !/perm-|half/.test(error.message));
+  }
+  process.env.YOUTRACK_TOKEN = "perm-abc.def=\r\n";
+  assert.ok(youtrack(TRACKER));
+});
+
 test("a request carries the token from the environment, and does not follow redirects", async (t) => {
   const seen = [];
   const server = http.createServer((request, response) => {
