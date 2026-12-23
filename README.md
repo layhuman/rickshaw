@@ -59,6 +59,8 @@ This adds the skills and a settings file, `.rickshaw/project.json`. Fill in the 
 
 **Staged is optional.** It is for projects with a test environment. Without one, leave the column or state out: nothing else needs to be set, and items go from Merged straight to Live. `rickshaw release Live <commit>` shows which ones, and changes them with `--yes`.
 
+To check a computer and the settings, run `rickshaw doctor` in the project. It looks at the tools and their versions, your git name and email, the settings, your access to the tracker and the workers' tools, and says how to fix what is missing. It changes nothing.
+
 On GitHub Projects, the order of the cards on the board is their priority.
 
 ### YouTrack
@@ -120,7 +122,8 @@ Everything about your project goes in your own files, which Rickshaw never touch
 ### Upgrade
 
 1. Everyone updates the command, with the `npm install` line above.
-2. One person runs `rickshaw install` in the project and commits the result. The others get the skills when they pull.
+2. If something does not work afterwards, `rickshaw doctor` says what is missing.
+3. One person runs `rickshaw install` in the project and commits the result. The others get the skills when they pull.
 
 Someone who has the new skills but an old command gets a warning that says how to update.
 

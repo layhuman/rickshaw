@@ -121,3 +121,27 @@ test("a request carries the token from the environment, and does not follow redi
   assert.equal((await ask("/moved")).status, 0);
   assert.equal(seen.length, 2);
 });
+
+test("YouTrack: the check names what is missing, how to fix it, and only reads", () => {
+  const wrong = (tracker) => tracker.check().filter(({ level }) => level !== "ok").map(({ level, text, fix }) => `${level}: ${text} | ${fix ?? ""}`);
+  const check = (options, settings = {}) => {
+    const { fake } = make(options);
+    const found = wrong(youtrack({ ...TRACKER, ...settings }, fake.send));
+    assert.ok(fake.calls.every(([method]) => method === "GET"));
+    return found;
+  };
+  const only = (found, pattern) => {
+    assert.equal(found.length, 1, found.join("\n"));
+    assert.match(found[0], pattern);
+  };
+  only(wrong(youtrack(TRACKER, () => ({ status: 401, text: "" }))), /^problem: .*does not accept the token.*Make a new one/);
+  only(wrong(youtrack(TRACKER, () => ({ status: 0, text: "no route" }))), /^problem: .*could not be reached: no route.*connection/);
+  only(check({}, { project: "SHOP" }), /^problem: The project SHOP does not exist.*tracker\.project/);
+  only(check({ stateType: "StateMachineProjectCustomField" }), /^problem: .*run by a workflow.*plain list/);
+  only(check({ assigneeType: null }), /^problem: .*no "Assignee" field.*Add a field/);
+  only(check({ assigneeType: "user[*]" }), /^problem: .*more than one person.*for one person/);
+  const without = (...names) => STATES.filter(([name]) => !names.includes(name));
+  only(check({ states: without("In Review") }), /^problem: DEE has no state "In Review" for In Review.*tracker\.columns/);
+  assert.deepEqual(check({ states: without("Staged") }), []);
+  only(check({ states: [...without("Merged"), ["Merged", true]] }), /^problem: .*"Merged" counts as resolved.*Change that/);
+});

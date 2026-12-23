@@ -67,6 +67,16 @@ export function trackerContract(name, make, { hasLoose = true } = {}) {
     }
   });
 
+  test(`${name}: a check of a good tracker finds nothing wrong, and changes nothing`, () => {
+    const { tracker, seed } = make();
+    seed({ title: "One", status: "Todo", assignees: ["ana"] });
+    const before = tracker.list();
+    const found = tracker.check();
+    assert.ok(found.length > 0);
+    for (const { level, text } of found) assert.equal(level, "ok", text);
+    assert.deepEqual(tracker.list(), before);
+  });
+
   if (hasLoose) test(`${name}: lists open items that are not on the board`, () => {
     const { tracker, seed } = make();
     seed({ title: "Placed", status: "Todo" });

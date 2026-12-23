@@ -7,6 +7,7 @@ export function fakeTracker(me = "ben") {
     return id;
   };
   const tracker = {
+    check: () => [{ level: "ok", text: "in memory" }],
     me: () => me,
     get: (id) => structuredClone(items.get(id)),
     list: () => [...items.values()].filter((item) => item.status !== null).map(({ id, title, status, assignees }) => ({ id, title, status, assignees: [...assignees] })),

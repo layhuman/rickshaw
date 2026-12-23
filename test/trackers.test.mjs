@@ -72,3 +72,45 @@ test("the number of a pull request is explained, and so is one that does not exi
 test("a failed command is shown without the rest of a long argument", () => {
   assert.throws(() => run(process.execPath, ["-e", "process.exit(1)\n// secondLine"]), (error) => /process\.exit\(1\) \.\.\./.test(error.message) && !error.message.split("failed:")[0].includes("secondLine"));
 });
+
+/** The problems and warnings of a check, as one text each. */
+const wrong = (tracker) => tracker.check().filter(({ level }) => level !== "ok").map(({ level, text, fix }) => `${level}: ${text} | ${fix}`);
+
+test("GitHub's check names what is missing, how to fix it, and only reads", (t) => {
+  for (const name of ["GH_TOKEN", "GITHUB_TOKEN"]) {
+    const before = process.env[name];
+    delete process.env[name];
+    t.after(() => (before === undefined ? delete process.env[name] : (process.env[name] = before)));
+  }
+  const check = (options, settings = {}) => {
+    const fake = fakeGh(options);
+    const found = wrong(githubProjects({ ...SETTINGS, ...settings }, fake.gh));
+    for (const call of fake.calls) assert.match(call.join(" "), /^api (-i user$|graphql -f query=query\()/);
+    return found;
+  };
+  const only = (found, pattern) => {
+    assert.equal(found.length, 1, found.join("\n"));
+    assert.match(found[0], pattern);
+  };
+  only(check({ failure: "To get started with GitHub CLI, please run:  gh auth login" }), /^problem: .*sign-in.*\| gh auth login$/);
+  only(check({ failure: "error connecting to api.github.com" }), /^problem: GitHub could not be reached.*connection/);
+  only(check({ scopes: "gist, read:project, repo" }), /^problem: .*`project` permission.*\| gh auth refresh -s project$/);
+  only(check({ scopes: "" }), /^problem: .*`project` permission/);
+  only(check({ scopes: null }), /^warning: .*does not say/);
+  only(check({}, { repo: "acme/typo" }), /^problem: The repository acme\/typo.*tracker\.repo/);
+  only(check({}, { project: 9 }), /^problem: Board 9 of acme.*tracker\.project/);
+  only(check({}, { owner: "nobody" }), /^problem: Board 1 of nobody.*tracker\.owner/);
+  only(check({ permission: "READ" }), /^problem: You may read the issues.*Ask its owner/);
+  only(check({ canUpdate: false }), /^problem: You may read board 1.*Ask its owner/);
+  only(check({ columns: null }), /^problem: .*no "Status" field.*Add one/);
+  const missing = check({ columns: ["Decide", "Todo", "Doing", "Merged", "Dropped"] });
+  assert.equal(missing.length, 2);
+  assert.match(missing[0], /^problem: .*no column "In Review" for In Review\. It has: Decide.*tracker\.columns/);
+  assert.match(missing[1], /no column "Live"/);
+  only(check({ columns: ["Decide", "Todo", "Doing", "In Review", "Merged", "Live", "Dropped"] }, { columns: { Staged: "Test" } }), /no column "Test" for Staged/);
+  assert.deepEqual(check({ columns: ["Decide", "Todo", "Doing", "In Review", "Merged", "Live", "Dropped"] }), []);
+
+  process.env.GH_TOKEN = "s3cret";
+  only(check({ scopes: "repo" }), /\| Give the token in GH_TOKEN the scope "project"/);
+  only(check({ failure: "HTTP 401: Bad credentials" }), /\| Replace the token in GH_TOKEN/);
+});
