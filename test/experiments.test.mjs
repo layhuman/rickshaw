@@ -6,7 +6,7 @@ import { loadConfig } from "../lib/config.mjs";
 import { Git } from "../lib/git.mjs";
 import { finish, start } from "../lib/lifecycle.mjs";
 import { fakeTracker } from "./fake-tracker.mjs";
-import { commit, git, project, rickshaw, write } from "./helpers.mjs";
+import { commit, git, keepsIgnoredFile, project, rickshaw, write } from "./helpers.mjs";
 
 const FILE = "docs/items/GH-1.md";
 const has = (root, ref) => git(root, "for-each-ref", "--format=x", ref) !== "";
@@ -73,6 +73,14 @@ test("an item started from an experiment has its work, and finish removes both",
   finish(["1"], context());
   assert.equal(git(root, "for-each-ref", "--format=%(refname:short)", "refs/heads"), "main");
   assert.ok(!fs.existsSync(tree));
+});
+
+test("start --from never replaces an ignored file", (t) => {
+  const { root, tree, tracker, context } = setUp(t);
+  write(tree, "secret.env", "theirs");
+  commit(tree, "a file that others ignore");
+  keepsIgnoredFile(root, tracker, () => start(["1", "--from", "pdf-reader"], context()));
+  assert.ok(fs.existsSync(path.join(root, "reader.txt")));
 });
 
 test("finish keeps an experiment that went on, committed or not", (t) => {

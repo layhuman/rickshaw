@@ -6,7 +6,7 @@ import { loadConfig } from "../lib/config.mjs";
 import { Git } from "../lib/git.mjs";
 import { add, finish, items, move, release, show, start } from "../lib/lifecycle.mjs";
 import { fakeTracker } from "./fake-tracker.mjs";
-import { commit, git, project, rickshaw, write } from "./helpers.mjs";
+import { commit, git, keepsIgnoredFile, project, rickshaw, write } from "./helpers.mjs";
 
 const FILE = "docs/items/GH-1.md";
 
@@ -226,6 +226,46 @@ test("start says how to combine a main branch that has commits of its own with o
     follow(root, message);
     for (const commit of [other, after]) git(root, "merge-base", "--is-ancestor", commit, "main");
   }
+});
+
+test("start never replaces an ignored file", (t) => {
+  const { root, tracker, context } = setUp(t);
+  git(root, "branch", "other");
+  write(root, "secret.env", "theirs");
+  commit(root, "a file that others ignore");
+  git(root, "switch", "-q", "other");
+  keepsIgnoredFile(root, tracker, () => start(["1"], context()));
+  assert.equal(git(root, "branch", "--show-current"), "GH-1-fix-the-link");
+  assert.equal(tracker.get("GH-1").status, "Doing");
+});
+
+test("start --resume never replaces an ignored file, whether the branch is here or on origin", (t) => {
+  for (const isHere of [true, false]) {
+    const { root, tracker, context } = finished(t);
+    write(root, "secret.env", "theirs");
+    commit(root, "a file that others ignore");
+    const origin = path.join(path.dirname(root), "origin.git");
+    git(root, "clone", "-q", "--bare", root, origin);
+    git(root, "remote", "add", "origin", origin);
+    git(root, "fetch", "-q", "origin");
+    git(root, "switch", "-q", "main");
+    if (!isHere) git(root, "branch", "-q", "-D", "GH-1-fix-the-link");
+    keepsIgnoredFile(root, tracker, () => start(["1", "--resume"], context()));
+    assert.equal(git(root, "branch", "--show-current"), "GH-1-fix-the-link");
+  }
+});
+
+test("finish never replaces an ignored file", (t) => {
+  const { root, tracker, context } = finished(t);
+  const branch = git(root, "branch", "--show-current");
+  git(root, "switch", "-q", "main");
+  git(root, "merge", "-q", "--no-ff", "-m", "merge", branch);
+  write(root, "secret.env", "theirs");
+  commit(root, "a file that others ignore");
+  git(root, "switch", "-q", branch);
+  keepsIgnoredFile(root, tracker, () => finish(["1"], context()));
+  assert.deepEqual(branches(root), ["main"]);
+  assert.equal(tracker.get("GH-1").status, "Merged");
 });
 
 test("an item in progress continues from origin on another machine", (t) => {

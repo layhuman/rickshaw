@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -63,6 +64,21 @@ export function commit(cwd, message) {
 export function rickshaw(cwd, ...args) {
   const result = spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: "utf8", env: ENV });
   return { code: result.status, out: result.stdout, err: result.stderr };
+}
+
+/** Puts an ignored file in the way of a command that switches branches, and checks that the command refuses, changes nothing, and works once the file is moved. */
+export function keepsIgnoredFile(root, tracker, command) {
+  const file = path.join(root, "secret.env");
+  fs.appendFileSync(path.join(root, ".git/info/exclude"), "secret.env\nkept.env\n");
+  for (const name of ["secret.env", "kept.env"]) write(root, name, "mine");
+  const state = () => [git(root, "for-each-ref", "refs/heads"), git(root, "branch", "--show-current"), git(root, "status", "--porcelain", "--ignored"), git(root, "worktree", "list"), tracker.list()];
+  const before = state();
+  assert.throws(command, /secret\.env[\s\S]*move them to a safe place/);
+  assert.deepEqual(state(), before);
+  assert.equal(fs.readFileSync(file, "utf8"), "mine");
+  fs.renameSync(file, path.join(root, "..", "safe.env"));
+  command();
+  assert.equal(fs.readFileSync(path.join(root, "kept.env"), "utf8"), "mine");
 }
 
 /** A pretend agent tool on the PATH: `source` is the body of a script that gets its prompt in `prompt`. */
