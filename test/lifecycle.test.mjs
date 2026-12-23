@@ -161,11 +161,41 @@ test("what start suggests never replaces untracked or changed files in the workt
   for (const name of ["new.txt", "check.mjs"]) {
     const { root, tree, main, refused } = behindOrigin(t, "elsewhere", { "check.mjs": "from origin" });
     write(tree, name, "mine");
+    // Someone's own setting must not turn this into a stash.
+    git(root, "config", "merge.autoStash", "true");
     const before = main();
     assert.throws(() => follow(root, refused()), new RegExp(name.replace(".", "\\.")));
     assert.equal(main(), before);
     assert.equal(fs.readFileSync(path.join(tree, name), "utf8"), "mine");
+    assert.equal(git(root, "stash", "list"), "");
   }
+});
+
+test("what start suggests leaves the current branch alone when an empty folder is left of main's worktree", (t) => {
+  const { root, after, main, refused } = behindOrigin(t, "nowhere");
+  const other = git(root, "rev-parse", "other");
+  // Inside this checkout, so that git run in the empty folder would find this checkout instead.
+  const tree = path.join(root, "trees", "main");
+  git(root, "worktree", "add", "-q", tree, "main");
+  fs.rmSync(tree, { recursive: true, force: true });
+  fs.mkdirSync(tree, { recursive: true });
+  follow(root, refused());
+  assert.equal(git(root, "rev-parse", "other"), other);
+  assert.equal(main(), after);
+});
+
+test("start says what to do when another worktree is in the middle of something with main", (t) => {
+  const { root, tree, after, main, refused } = behindOrigin(t, "elsewhere");
+  git(tree, "bisect", "start");
+  git(tree, "switch", "-q", "--detach");
+  const message = refused();
+  assert.match(message, /in use[\s\S]*finish/);
+  const before = main();
+  assert.throws(() => follow(root, message), /refusing to fetch/);
+  assert.equal(main(), before);
+  git(tree, "bisect", "reset");
+  follow(root, refused());
+  assert.equal(main(), after);
 });
 
 test("start says how to combine a main branch that has commits of its own with origin's", (t) => {
