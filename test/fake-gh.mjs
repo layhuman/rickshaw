@@ -1,7 +1,9 @@
 // Stands in for the GitHub CLI: answers the calls the adapter makes, from memory.
+import { CliError } from "../lib/run.mjs";
+
 export const COLUMNS = ["Decide", "Todo", "Doing", "Done (not deployed)", "Staged", "Live", "Dropped", "In Review", "Merged"];
 
-export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, columns = COLUMNS } = {}) {
+export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, columns = COLUMNS, scopes = "gist, project, repo", permission = "WRITE", canUpdate = true, failure = null } = {}) {
   const issues = [];
   const calls = [];
   const find = (number) => issues.find((issue) => issue.number === Number(number));
@@ -30,7 +32,15 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     const flag = (name) => args[args.indexOf(name) + 1];
     const fields = Object.fromEntries(args.flatMap((arg, i) => (["-f", "-F"].includes(args[i - 1]) ? [[arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)]] : [])));
     const command = args.slice(0, 2).join(" ");
+    if (failure) throw new CliError(failure);
     if (command === "api user") return "ben";
+    if (command === "api -i") return `HTTP/2.0 200 OK\r\nContent-Type: application/json\r\n${scopes === null ? "" : `X-Oauth-Scopes: ${scopes}\r\n`}\r\n{"login":"ben"}`;
+    if (command === "api graphql" && fields.query.includes("viewerPermission")) {
+      if (`${fields.repoOwner}/${fields.repo}` !== repo) throw new CliError("gh: Could not resolve to a Repository with the name 'x'.");
+      if (fields.owner === owner && Number(fields.project) !== project) throw new CliError("gh: Could not resolve to a ProjectV2 with the number 9.");
+      const board = { viewerCanUpdate: canUpdate, field: columns && { options: columns.map((name) => ({ name })) } };
+      return JSON.stringify({ data: { repository: { viewerPermission: permission }, repositoryOwner: fields.owner === owner ? { projectV2: board } : null } });
+    }
     if (command === "api graphql" && fields.query.startsWith("query")) {
       const issue = find(fields.number);
       if (!issue) throw new Error(`gh: Could not resolve to an issue or pull request with the number of ${fields.number}.`);

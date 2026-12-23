@@ -10,7 +10,7 @@ What working this way is like, and what to look at when you approve something, i
 
 ## Set up
 
-You need Node 22 or newer, git, and the [GitHub CLI](https://cli.github.com) signed in. Leave out the first line if your tracker is not GitHub Projects:
+You need Node 22 or newer, git 2.27 or newer, and the [GitHub CLI](https://cli.github.com) 2.31 or newer, signed in. Leave out the first line if your tracker is not GitHub Projects:
 
 ```sh
 gh auth refresh -s project
@@ -58,6 +58,8 @@ This adds the skills and a settings file, `.rickshaw/project.json`. Fill in the 
 | `tracker.columns` | Your board's names for the statuses, where they differ. The statuses are Decide, Todo, Doing, In Review, Merged, Staged, Live and Dropped |
 
 **Staged is optional.** It is for projects with a test environment. Without one, leave the column or state out: nothing else needs to be set, and items go from Merged straight to Live. `rickshaw release Live <commit>` shows which ones, and changes them with `--yes`.
+
+To check a computer and the settings, run `rickshaw doctor` in the project. It looks at the tools and their versions, your git name and email, the settings, your access to the tracker and the workers' tools, and says how to fix what is missing. It changes nothing.
 
 On GitHub Projects, the order of the cards on the board is their priority.
 
@@ -124,7 +126,7 @@ Everything about your project goes in your own files, which Rickshaw never touch
 1. Everyone updates the command, with the `npm install` line above.
 2. One person runs `rickshaw install` in the project and commits the result. The others get the skills when they pull.
 
-Someone who has the new skills but an old command gets a warning that says how to update.
+Someone who has the new skills but an old command gets a warning that says how to update. If something does not work after an upgrade, `rickshaw doctor` says what is missing.
 
 ## Use
 

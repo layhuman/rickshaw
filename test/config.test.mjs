@@ -21,6 +21,10 @@ test("every problem in the settings is reported at once", () => {
   });
 });
 
+test("columns must be a list of names", () => {
+  for (const columns of [null, "Done"]) assert.throws(() => checkConfig({ ...SETTINGS, tracker: { ...SETTINGS.tracker, columns } }), /"tracker\.columns" must be/);
+});
+
 test("workers get safe defaults, and nothing in them can smuggle in a command", () => {
   const settings = (worker) => ({ ...SETTINGS, workers: { glm: { tool: "kilo", model: "zai/glm", ...worker } } });
   assert.deepEqual(checkConfig(settings({})).workers.glm, { tool: "kilo", model: "zai/glm", commands: [], timeout: 60, atOnce: 1 });
@@ -38,6 +42,9 @@ test("each person's own workers come from the main checkout and cannot change pr
   assert.deepEqual([workers.glm.tool, workers.shared.tool], ["agy", "claude"]);
   write(root, ".rickshaw/local.json", JSON.stringify({ verify: "true" }));
   assert.throws(() => loadConfig(worktree, root), /only "workers", not "verify"/);
+  // A mistake is looked for in the file that has it.
+  write(root, ".rickshaw/local.json", JSON.stringify({ workers: { mine: { tool: "nope" } } }));
+  assert.throws(() => loadConfig(worktree, root), (error) => error.message.startsWith(`${path.join(root, ".rickshaw/local.json")} needs fixing:`) && !error.message.includes("project.json") && /workers\.mine\.tool/.test(error.message));
 });
 
 test("missing and unreadable settings say what to do", (t) => {

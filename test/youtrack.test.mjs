@@ -94,6 +94,16 @@ test("YouTrack: commands use the project's key for short IDs, and say when the t
   assert.match(rickshaw(root, "items").err, /YOUTRACK_TOKEN is not set/);
 });
 
+test("YouTrack: a token with a line break or a space is refused, and never shown", (t) => {
+  t.after(() => delete process.env.YOUTRACK_TOKEN);
+  for (const token of ["perm-s3cret\nhalf", "perm-s3cret half", "perm-s3crét"]) {
+    process.env.YOUTRACK_TOKEN = token;
+    assert.throws(() => youtrack(TRACKER), (error) => /YOUTRACK_TOKEN has a space, a line break/.test(error.message) && !/perm-|half/.test(error.message));
+  }
+  process.env.YOUTRACK_TOKEN = "perm-abc.def=\r\n";
+  assert.ok(youtrack(TRACKER));
+});
+
 test("a request carries the token from the environment, and does not follow redirects", async (t) => {
   const seen = [];
   const server = http.createServer((request, response) => {
@@ -108,9 +118,9 @@ test("a request carries the token from the environment, and does not follow redi
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
-  const ask = (path, body) =>
+  const ask = (path, body, token = "s3cret") =>
     new Promise((resolve) => {
-      const child = spawn(process.execPath, [fileURLToPath(new URL("../lib/trackers/request.mjs", import.meta.url))], { env: { ...process.env, TEST_TOKEN: "s3cret" } });
+      const child = spawn(process.execPath, [fileURLToPath(new URL("../lib/trackers/request.mjs", import.meta.url))], { env: { ...process.env, TEST_TOKEN: token } });
       let out = "";
       child.stdout.on("data", (chunk) => (out += chunk));
       child.on("close", () => resolve(JSON.parse(out)));
@@ -120,4 +130,38 @@ test("a request carries the token from the environment, and does not follow redi
   assert.deepEqual(seen, [["POST", "/x", "Bearer s3cret", '{"a":"é"}']]);
   assert.equal((await ask("/moved")).status, 0);
   assert.equal(seen.length, 2);
+  // White space around the token is not sent. An invalid token is not sent either, and not shown.
+  for (const token of ["\ns3cret", "\r\ns3cret\r\n", " s3cret\t"]) assert.equal((await ask("/x", {}, token)).status, 201);
+  assert.ok(seen.every(([, , sent]) => sent === "Bearer s3cret"));
+  const invalid = await ask("/x", {}, "s3cret\nhalf");
+  assert.equal(invalid.status, 0);
+  assert.doesNotMatch(invalid.text, /s3cret|half/);
+});
+
+test("YouTrack: the check names what is missing, how to fix it, and only reads", () => {
+  const wrong = (tracker) => tracker.check().filter(({ level }) => level !== "ok").map(({ level, text, fix }) => `${level}: ${text} | ${fix ?? ""}`);
+  const check = (options, settings = {}) => {
+    const { fake } = make(options);
+    const found = wrong(youtrack({ ...TRACKER, ...settings }, fake.send));
+    assert.ok(fake.calls.every(([method]) => method === "GET"));
+    return found;
+  };
+  const only = (found, pattern) => {
+    assert.equal(found.length, 1, found.join("\n"));
+    assert.match(found[0], pattern);
+  };
+  only(wrong(youtrack(TRACKER, () => ({ status: 401, text: "" }))), /^problem: .*does not accept the token.*Make a new one/);
+  only(wrong(youtrack(TRACKER, () => ({ status: 0, text: "no route" }))), /^problem: .*could not be reached: no route.*connection/);
+  only(wrong(youtrack(TRACKER, () => ({ status: 200, text: "<html>" }))), /^problem: .*not as YouTrack does.*connection/);
+  only(check({ hasBundle: false }), /^problem: The states of DEE cannot be read.*access/);
+  only(check({}, { project: "SHOP" }), /^problem: The project SHOP does not exist.*tracker\.project/);
+  only(check({ stateType: "StateMachineProjectCustomField" }), /^problem: .*run by a workflow.*plain list/);
+  only(check({ assigneeType: null }), /^problem: .*no "Assignee" field.*Add a field/);
+  only(check({ assigneeType: "user[*]" }), /^problem: .*more than one person.*for one person/);
+  const without = (...names) => STATES.filter(([name]) => !names.includes(name));
+  only(check({ states: without("In Review") }), /^problem: DEE has no state "In Review" for In Review.*tracker\.columns/);
+  assert.deepEqual(check({ states: without("Staged") }), []);
+  only(check({ states: [...without("Merged"), ["Merged", true]] }), /^problem: .*"Merged" counts as resolved.*Change that/);
+  const { fake } = make({ states: [...without("Merged"), ["Merged", true]] });
+  assert.ok(!youtrack(TRACKER, fake.send).check().some(({ text }) => text.includes("has its place")));
 });

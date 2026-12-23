@@ -85,7 +85,7 @@ An optional stage before there is an item. Clear work skips it, and so can any s
 
 ## Tracker adapters
 
-The commands reach the tracker only through an adapter. They ask it to create an item, claim it or give it back, set its status, read it, list the items, list the issues that are not on the board, and say who is signed in. `lib/trackers/index.mjs` describes this. A new adapter needs its own settings there and in `lib/config.mjs`, and must pass the shared adapter tests.
+The commands reach the tracker only through an adapter. They ask it to create an item, claim it or give it back, set its status, read it, list the items, list the issues that are not on the board, say who is signed in, and check the access for `rickshaw doctor`. `lib/trackers/index.mjs` describes this. A new adapter needs its own settings there and in `lib/config.mjs`, and must pass the shared adapter tests.
 
 There are two:
 
@@ -251,7 +251,7 @@ The first is a setting, `maxParts`, counted over all items. The others are advic
 | `rickshaw release <Staged or Live> <commit>` | Shows which items a deployment contains; changes their status with `--yes` |
 | `rickshaw install` | Puts the skills and a settings file into a project |
 | `rickshaw roadmap` | **Planned (GH-7).** Prints the roadmap from the item files |
-| `rickshaw doctor` | **Planned (GH-6).** Checks a person's machine and says how to fix what is missing |
+| `rickshaw doctor` | Checks a person's computer, the settings and the access to the tracker, and says how to fix what is missing. Changes nothing |
 
 `rickshaw help` lists them with all their options. They are plain Node with no dependencies and no Bash, meant for Linux, WSL, native Windows and macOS. CI runs the tests on Linux and Windows; macOS is untested, and no real worker has been tried on native Windows. A project in another language needs Node installed.
 
@@ -304,7 +304,7 @@ When moving from an older setup, open items become tracker issues with their sco
 
 **The project owner** gives access to the repository, the tracker and staging, but no production secrets. They also set up branch protection and area owners.
 
-**Each person, once:** install the tools, sign in to GitHub, set their git identity, create their own tracker token, clone the project and start it. **Planned (GH-6):** `rickshaw doctor` checks the tools, the sign-ins and the settings. Connecting the tracker's MCP server is optional.
+**Each person, once:** install the tools, sign in to GitHub, set their git identity, create their own tracker token, clone the project and start it. `rickshaw doctor` checks the tools, the sign-ins and the settings. Connecting the tracker's MCP server is optional.
 
 **Each person, on the first day:** read the [guide for the person who steers](guide.md), take one small item from claim to merge, and review one teammate's pull request.
 
