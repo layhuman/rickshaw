@@ -28,10 +28,20 @@ test("with --branch-only the worker brings its own worktree", (t) => {
   const result = rickshaw(root, "part", "24", "1", "--branch-only");
   assert.equal(result.code, 0, result.err);
   assert.equal(fs.existsSync(treeOf(root, "GH-24-p1")), false);
-  assert.match(result.out, /git switch GH-24-p1/);
   const own = path.join(path.dirname(root), "kilo");
   git(root, "worktree", "add", "-q", "--detach", own);
-  git(own, "switch", "-q", "GH-24-p1");
+  // The tool may have copied files that git ignores, so the command it is given must not replace them.
+  const command = /run `git (switch [^`]*GH-24-p1)`/.exec(result.out)[1].split(" ");
+  git(root, "switch", "-q", "GH-24-p1");
+  write(root, "secret.env", "theirs");
+  commit(root, "a file that others ignore");
+  git(root, "switch", "-q", "GH-24-link");
+  fs.appendFileSync(path.join(root, ".git/info/exclude"), "secret.env\n");
+  write(own, "secret.env", "mine");
+  assert.throws(() => git(own, ...command), /secret\.env/);
+  assert.equal(fs.readFileSync(path.join(own, "secret.env"), "utf8"), "mine");
+  fs.rmSync(path.join(own, "secret.env"));
+  git(own, ...command);
   write(own, "a.txt", "a");
   commit(own, "work");
   assert.equal(rickshaw(own, "done").code, 0);

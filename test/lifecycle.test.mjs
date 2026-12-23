@@ -6,7 +6,7 @@ import { loadConfig } from "../lib/config.mjs";
 import { Git } from "../lib/git.mjs";
 import { add, finish, items, move, release, show, start } from "../lib/lifecycle.mjs";
 import { fakeTracker } from "./fake-tracker.mjs";
-import { commit, git, project, rickshaw, write } from "./helpers.mjs";
+import { commit, git, keepsIgnoredFile, project, rickshaw, write } from "./helpers.mjs";
 
 const FILE = "docs/items/GH-1.md";
 
@@ -226,6 +226,95 @@ test("start says how to combine a main branch that has commits of its own with o
     follow(root, message);
     for (const commit of [other, after]) git(root, "merge-base", "--is-ancestor", commit, "main");
   }
+});
+
+test("start never replaces an ignored file", (t) => {
+  const { root, tracker, context } = setUp(t);
+  git(root, "branch", "other");
+  write(root, "secret.env", "theirs");
+  commit(root, "a file that others ignore");
+  git(root, "switch", "-q", "other");
+  keepsIgnoredFile(root, tracker, () => start(["1"], context()));
+  assert.equal(git(root, "branch", "--show-current"), "GH-1-fix-the-link");
+  assert.equal(tracker.get("GH-1").status, "Doing");
+});
+
+test("start --resume never replaces an ignored file, whether the branch is here or on origin", (t) => {
+  for (const isHere of [true, false]) {
+    const { root, tracker, context } = finished(t);
+    write(root, "secret.env", "theirs");
+    commit(root, "a file that others ignore");
+    const origin = path.join(path.dirname(root), "origin.git");
+    git(root, "clone", "-q", "--bare", root, origin);
+    git(root, "remote", "add", "origin", origin);
+    git(root, "fetch", "-q", "origin");
+    git(root, "switch", "-q", "main");
+    if (!isHere) git(root, "branch", "-q", "-D", "GH-1-fix-the-link");
+    keepsIgnoredFile(root, tracker, () => start(["1", "--resume"], context()));
+    assert.equal(git(root, "branch", "--show-current"), "GH-1-fix-the-link");
+  }
+});
+
+test("finish never replaces an ignored file", (t) => {
+  const { root, tracker, context } = finished(t);
+  const branch = git(root, "branch", "--show-current");
+  git(root, "switch", "-q", "main");
+  git(root, "merge", "-q", "--no-ff", "-m", "merge", branch);
+  write(root, "secret.env", "theirs");
+  commit(root, "a file that others ignore");
+  git(root, "switch", "-q", branch);
+  keepsIgnoredFile(root, tracker, () => finish(["1"], context()));
+  assert.deepEqual(branches(root), ["main"]);
+  assert.equal(tracker.get("GH-1").status, "Merged");
+});
+
+test("a project's hook that fails after a switch is reported, and does not stop start, --resume or finish", (t) => {
+  const { root, tracker, context } = setUp(t);
+  const hook = path.join(root, ".git/hooks/post-checkout");
+  fs.mkdirSync(path.dirname(hook), { recursive: true });
+  fs.writeFileSync(hook, "#!/bin/sh\necho hook broke >&2\nexit 1\n", { mode: 0o755 });
+  const branch = "GH-1-fix-the-link";
+  const reports = (command, at) => {
+    const mock = t.mock.method(process.stderr, "write", () => true);
+    command();
+    const said = mock.mock.calls.map((call) => call.arguments[0]).join("");
+    mock.mock.restore();
+    assert.match(said, /is on [\s\S]*hook broke/);
+    assert.equal(git(root, "branch", "--show-current"), at);
+  };
+  reports(() => start(["1"], context()), branch);
+  assert.equal(tracker.get("GH-1").status, "Doing");
+  const file = path.join(root, FILE);
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nFixed.\n"));
+  commit(root, "GH-1 fix the link");
+  git(root, "-c", "core.hooksPath=none", "switch", "-q", "main");
+  reports(() => start(["1", "--resume"], context()), branch);
+  git(root, "update-ref", "refs/heads/main", branch);
+  reports(() => finish(["1"], context()), "main");
+  assert.deepEqual(branches(root), ["main"]);
+});
+
+test("start says so when it cannot switch back after a failed claim", (t) => {
+  const { root, tracker, context } = setUp(t);
+  git(root, "switch", "-q", "-c", "other");
+  write(root, "secret.env", "theirs");
+  commit(root, "a file that others ignore");
+  fs.appendFileSync(path.join(root, ".git/info/exclude"), "secret.env\n");
+  // Something else, such as a running server, makes the file again in the meantime.
+  tracker.claim = () => {
+    write(root, "secret.env", "mine");
+    throw new Error("no connection");
+  };
+  const mock = t.mock.method(process.stderr, "write", () => true);
+  assert.throws(() => start(["1"], context()), /no connection/);
+  const said = mock.mock.calls.map((call) => call.arguments[0]).join("");
+  mock.mock.restore();
+  assert.equal(fs.readFileSync(path.join(root, "secret.env"), "utf8"), "mine");
+  assert.match(said, /still on GH-1-fix-the-link[\s\S]*secret\.env/);
+  fs.rmSync(path.join(root, "secret.env"));
+  follow(root, said);
+  assert.equal(git(root, "branch", "--show-current"), "other");
+  assert.deepEqual(branches(root), ["main", "other"]);
 });
 
 test("an item in progress continues from origin on another machine", (t) => {
