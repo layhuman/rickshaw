@@ -93,6 +93,21 @@ test("the limit counts the parts of all items, from any checkout, but not what i
   assert.equal(start("24", "2").code, 0);
 });
 
+test("a finished item does not count, even if a tool still has its branches checked out", (t) => {
+  const root = planned(t, { maxParts: 1 });
+  planSecond(root);
+  assert.equal(rickshaw(root, "part", "25", "1", "--branch-only").code, 0);
+  assert.match(rickshaw(root, "part", "24", "1").err, /limit/);
+  git(root, "switch", "-q", "GH-25-image");
+  const file = path.join(root, "docs/items/GH-25.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  commit(root, "outcome");
+  git(root, "switch", "-q", "GH-24-link");
+  assert.match(rickshaw(root, "part", "24", "1").err, /limit/);
+  git(root, "branch", "-f", "main", "GH-25-image");
+  assert.equal(rickshaw(root, "part", "24", "1").code, 0);
+});
+
 test("an item with two branches does not stop the parts of another item", (t) => {
   const root = planned(t, { maxParts: 2 });
   planSecond(root);
