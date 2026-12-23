@@ -1,0 +1,15 @@
+{
+  "verify": "npm test",
+  "mainBranch": "main",
+  "workers": {
+    "glm-flash": { "tool": "kilo", "model": "zai-coding-plan/glm-5.3-flash", "commands": ["npm test", "node --test *"], "atOnce": 2 },
+    "gemini": { "tool": "agy", "model": "gemini-4-carbon-medium", "commands": ["npm test", "node --test *"] },
+    "claude": { "tool": "claude", "model": "sonnet", "commands": ["npm test", "node --test *"] }
+  },
+  "tracker": {
+    "type": "github-projects",
+    "owner": "layhuman",
+    "repo": "layhuman/rickshaw",
+    "project": 3
+  }
+}
