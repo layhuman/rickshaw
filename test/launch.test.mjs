@@ -4,7 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { Git } from "../lib/git.mjs";
 import { readRun } from "../lib/launch.mjs";
-import { fakeTool, git, planSecond, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
+import { fakeTool, git, planSecond, planned, rickshaw, rickshawLater, treeOf, untilWorkersEnded, write } from "./helpers.mjs";
 
 const GLM = { tool: "kilo", model: "zai/glm-flash", commands: ["pnpm *"] };
 const settings = (worker = {}) => ({ workers: { glm: { ...GLM, ...worker } } });
@@ -275,4 +275,22 @@ test("work on an item whose Outcome is on main already still counts", (t) => {
   write(treeOf(root, "GH-24-p1"), "go", "");
   assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 2);
   assert.match(rickshaw(root, "part", "25", "2").err, /limit[\s\S]*GH-24-p1/);
+});
+
+test("the clean-up of these tests waits until a worker that has signalled has also ended", async (t) => {
+  // After its signal, it works until the test lets it go.
+  fakeTool(t, "kilo", `git("commit", "-q", "--allow-empty", "-m", "work"); rickshaw("done");
+for (let i = 0; i < 1200 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));`);
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 0);
+  const { pid } = readRun(Git.open(root), "GH-24-p1");
+  let isOver = false;
+  const over = untilWorkersEnded(root).then(() => (isOver = true));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(isOver, false);
+  process.kill(pid, 0);
+  write(treeOf(root, "GH-24-p1"), "go", "");
+  await over;
+  assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 });

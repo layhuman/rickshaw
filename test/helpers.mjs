@@ -57,10 +57,38 @@ function prepare(settings) {
 export function project(t, settings = {}) {
   // "native" also expands short Windows names such as RUNNER~1, as git does.
   const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "rickshaw-")));
-  t.after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
   const root = path.join(base, "shop");
+  t.after(async () => {
+    await untilWorkersEnded(root);
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
+  });
   fs.cpSync(prepare(settings), root, { recursive: true });
   return root;
+}
+
+/**
+ * A command such as `wait` returns when a worker signals, and the worker ends a moment later. Until then, Windows does
+ * not let anyone remove its folder. After the time given, the caller goes on, and removing the folder says what is wrong.
+ */
+export async function untilWorkersEnded(root, seconds = 20) {
+  const dir = path.join(root, ".git/rickshaw");
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((file) => /^[^.]+\.json$/.test(file)) : [];
+  for (const deadline = Date.now() + seconds * 1000; Date.now() < deadline && files.some((file) => isRunning(path.join(dir, file))); ) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+function isRunning(file) {
+  try {
+    const { pid } = JSON.parse(fs.readFileSync(file, "utf8"));
+    // Some tests name themselves as the worker.
+    if (!pid || pid === process.pid) return false;
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // Damaged on purpose by a test, or being written: then only the clean-up itself can tell.
+    return error.code === "EPERM";
+  }
 }
 
 export function write(root, file, text) {
