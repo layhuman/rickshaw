@@ -18,11 +18,15 @@ fs.mkdirSync(temp);
 process.stdout.on("error", () => {});
 process.stderr.on("error", () => {});
 let stopped = false;
+const started = Date.now();
 const tests = spawn("npm.cmd test", { cwd: path.join(base, "copy"), env: { ...process.env, TEMP: temp, TMP: temp }, shell: true, stdio: ["ignore", "inherit", "inherit"], windowsHide: true });
 process.stdin.on("error", () => {}).on("close", () => {
   if (tests.exitCode !== null) return;
   stopped = true;
-  spawnSync("taskkill", ["/pid", String(tests.pid), "/t", "/f"], { windowsHide: true });
+  // taskkill misses a process that is just being started. In the first seconds, that would be npm with all the tests.
+  setTimeout(() => {
+    if (tests.exitCode === null) spawnSync("taskkill", ["/pid", String(tests.pid), "/t", "/f"], { windowsHide: true });
+  }, Math.max(0, started + 5000 - Date.now()));
 }).resume();
 tests.on("exit", async (code) => {
   // A pretend worker of the launch tests runs on its own, and holds its folder until it ends by itself.
@@ -63,18 +67,22 @@ const name = commit.slice(0, 7);
 console.log(`Testing ${name} on Windows.`);
 if (line("git", ["status", "--porcelain"], { cwd: top })) console.log("Changes that are not committed are not tested.");
 
-const base = fs.mkdtempSync(path.join(windowsTemp, "rickshaw-on-windows-"));
 let child;
+// Set before there is anything to clean up. Everything up to the start of the child is synchronous,
+// so a signal that comes earlier is handled just after it, and stops it.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => child.stdin.end());
+const base = fs.mkdtempSync(path.join(windowsTemp, "rickshaw-on-windows-"));
 process.on("exit", () => {
   if (!child) fs.rmSync(base, { recursive: true, force: true });
 });
 fs.mkdirSync(path.join(base, "copy"));
 run("tar", ["-x", "-C", path.join(base, "copy")], { input: files });
+const tests = path.join(base, "copy", "test");
+if (!fs.existsSync(tests) || !fs.readdirSync(tests).some((file) => file.endsWith(".test.mjs"))) stop(`${name} has no tests, so there is nothing to run.`);
 fs.writeFileSync(path.join(base, "run.mjs"), ON_WINDOWS);
 // Detached, so that Ctrl+C reaches only this process, which then closes the input.
 child = spawn("node.exe", [line("wslpath", ["-w", path.join(base, "run.mjs")])], { cwd: windowsTemp, detached: true, stdio: ["pipe", "inherit", "inherit"] });
 child.stdin.on("error", () => {});
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => child.stdin.end());
 
 child.on("close", (code) => {
   if (code === 0) console.log(`All tests of ${name} passed on Windows.`);

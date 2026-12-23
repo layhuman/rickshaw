@@ -21,6 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      # The git on the PATH there is a wrapper that starts the real one, which makes every call slower.
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: git --exec-path >> "$GITHUB_PATH"
       - run: npm test
         env:
           # On Windows, this is a faster drive than the usual temporary folder.
