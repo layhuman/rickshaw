@@ -270,7 +270,8 @@ function mergedOnOrigin(t, files = { "new.txt": "new" }) {
   const main = () => git(root, "rev-parse", "main");
   /** Runs finish, checks that everything but main was dealt with, and returns its messages. */
   const finishIt = () => {
-    git(root, "fetch", "-q", "--prune", "origin");
+    // Its branch on origin is gone, as after a merge on GitHub; the new commits are left for finish to fetch.
+    git(root, "update-ref", "-d", `refs/remotes/origin/${branch}`);
     const mock = t.mock.method(process.stderr, "write", () => true);
     try {
       finish(["1"], setup.context());
@@ -282,6 +283,13 @@ function mergedOnOrigin(t, files = { "new.txt": "new" }) {
     }
   };
   return { ...setup, branch, origin, before, after, main, finishIt };
+}
+
+/** Runs the commands that a message suggests, as the person would. */
+function follow(root, message) {
+  const commands = message.split("\n").filter((line) => line.startsWith("  git "));
+  assert.ok(commands.length > 0, message);
+  for (const line of commands) git(root, ...line.trim().match(/"[^"]*"|\S+/g).slice(1).map((word) => word.replaceAll('"', "")));
 }
 
 test("finish brings main up to origin, so that the next item can start", (t) => {
@@ -306,14 +314,31 @@ test("finish updates main from a checkout that is on another branch", (t) => {
 });
 
 test("finish leaves a main branch with commits of its own alone", (t) => {
-  const { root, branch, main, finishIt } = mergedOnOrigin(t);
+  const { root, branch, after, main, finishIt } = mergedOnOrigin(t);
   git(root, "switch", "-q", "main");
   write(root, "own.txt", "own");
   commit(root, "not on origin");
   git(root, "switch", "-q", branch);
   const own = main();
-  assert.match(finishIt(), /1 commit\(s\) that are not on origin[\s\S]*git switch main && git merge origin\/main/);
+  const message = finishIt();
+  assert.match(message, /1 commit\(s\) that are not on origin[\s\S]*copy files that git ignores/);
   assert.equal(main(), own);
+  follow(root, message);
+  for (const commit of [own, after]) git(root, "merge-base", "--is-ancestor", commit, "main");
+});
+
+test("what finish suggests for a main branch with commits of its own works when it is checked out elsewhere", (t) => {
+  const { root, after, main, finishIt } = mergedOnOrigin(t);
+  git(root, "switch", "-q", "-c", "other", "main");
+  const tree = path.join(path.dirname(root), "main tree");
+  git(root, "worktree", "add", "-q", tree, "main");
+  write(tree, "own.txt", "own");
+  commit(tree, "not on origin");
+  const own = main();
+  const message = finishIt();
+  assert.equal(main(), own);
+  follow(root, message);
+  for (const commit of [own, after]) git(root, "merge-base", "--is-ancestor", commit, "main");
 });
 
 test("finish says nothing when main is only ahead of origin", (t) => {
@@ -330,15 +355,47 @@ test("finish says nothing when main is only ahead of origin", (t) => {
 });
 
 test("finish does not touch a main branch that is checked out in another worktree", (t) => {
-  const { root, before, main, finishIt } = mergedOnOrigin(t);
+  const { root, before, after, main, finishIt } = mergedOnOrigin(t);
   git(root, "switch", "-q", "-c", "other", "main");
   const tree = path.join(path.dirname(root), "main tree");
   git(root, "worktree", "add", "-q", tree, "main");
   const message = finishIt();
-  assert.ok(message.includes(`git -C "${tree}" merge --ff-only --no-overwrite-ignore origin/main`), message);
   assert.equal(main(), before);
   assert.equal(git(tree, "status", "--porcelain"), "");
   assert.equal(fs.existsSync(path.join(tree, "new.txt")), false);
+  follow(root, message);
+  assert.equal(main(), after);
+  assert.equal(git(tree, "status", "--porcelain"), "");
+});
+
+test("finish says what to do when the folder that has main is gone", (t) => {
+  const { root, before, after, main, finishIt } = mergedOnOrigin(t);
+  git(root, "switch", "-q", "-c", "other", "main");
+  const tree = path.join(path.dirname(root), "deleted");
+  git(root, "worktree", "add", "-q", tree, "main");
+  fs.rmSync(tree, { recursive: true, force: true });
+  const message = finishIt();
+  assert.match(message, /which is not there/);
+  assert.equal(main(), before);
+  follow(root, message);
+  assert.equal(main(), after);
+});
+
+test("finish leaves main alone while another worktree is in the middle of something with it", (t) => {
+  const { root, before, after, main, finishIt } = mergedOnOrigin(t);
+  git(root, "switch", "-q", "-c", "other", "main");
+  const tree = path.join(path.dirname(root), "busy");
+  git(root, "worktree", "add", "-q", tree, "main");
+  // A bisect leaves the checkout on no branch, but goes back to main at the end.
+  git(tree, "bisect", "start");
+  git(tree, "switch", "-q", "--detach");
+  const message = finishIt();
+  assert.match(message, /could not be updated[\s\S]*in the checkout that has main/);
+  assert.equal(main(), before);
+  git(tree, "bisect", "reset");
+  assert.equal(git(tree, "branch", "--show-current"), "main");
+  follow(tree, message);
+  assert.equal(main(), after);
 });
 
 test("finish keeps files that are in the way of updating main", (t) => {
@@ -347,16 +404,20 @@ test("finish keeps files that are in the way of updating main", (t) => {
     ["new.txt", () => {}],
     ["secret.env", (root) => fs.appendFileSync(path.join(root, ".git/info/exclude"), "secret.env\n")],
   ]) {
-    const { root, before, main, finishIt } = mergedOnOrigin(t, { [name]: "from origin" });
+    const { root, before, after, main, finishIt } = mergedOnOrigin(t, { [name]: "from origin" });
     prepare(root);
     write(root, name, "mine");
     // Someone's own setting must not turn this into a stash.
     git(root, "config", "merge.autoStash", "true");
     const message = finishIt();
-    assert.ok(message.includes(name) && message.includes("git merge --ff-only --no-overwrite-ignore origin/main"), message);
+    assert.ok(message.includes(name) && message.includes("do not commit it on main"), message);
     assert.equal(main(), before);
     assert.equal(fs.readFileSync(path.join(root, name), "utf8"), "mine");
     assert.equal(git(root, "stash", "list"), "");
+    fs.renameSync(path.join(root, name), path.join(root, "moved.away"));
+    if (name === "check.mjs") git(root, "restore", name);
+    follow(root, message);
+    assert.equal(main(), after);
   }
 });
 
@@ -370,14 +431,20 @@ test("finish updates main and keeps changes that are not in the way", (t) => {
 });
 
 test("finish says that main may be behind when origin cannot be reached", (t) => {
-  const { root, origin, after, main, context, tracker } = mergedOnOrigin(t);
+  const { root, origin, after, main, finishIt } = mergedOnOrigin(t);
   git(root, "fetch", "-q", "origin");
+  git(root, "config", "branch.main.mergeOptions", "--squash");
   fs.renameSync(origin, `${origin}.away`);
-  const notes = t.mock.method(process.stderr, "write", () => true);
-  finish(["1"], context());
-  assert.match(notes.mock.calls.map((call) => call.arguments[0]).join(""), /may still be behind origin[\s\S]*git switch main && git pull --ff-only/);
+  const message = finishIt();
+  assert.match(message, /may still be behind origin/);
   assert.equal(main(), after);
-  assert.equal(tracker.get("GH-1").status, "Merged");
+  git(root, "config", "--unset", "branch.main.mergeOptions");
+
+  fs.renameSync(`${origin}.away`, origin);
+  const later = git(origin, "commit-tree", "main^{tree}", "-p", "main", "-m", "later");
+  git(origin, "update-ref", "refs/heads/main", later);
+  follow(root, message);
+  assert.equal(main(), later);
 });
 
 test("finish prints nothing about main in a project without a remote", (t) => {
@@ -385,10 +452,11 @@ test("finish prints nothing about main in a project without a remote", (t) => {
   const branch = git(root, "branch", "--show-current");
   git(root, "switch", "-q", "main");
   git(root, "merge", "-q", "--ff-only", branch);
+  const before = git(root, "rev-parse", "main");
   const notes = t.mock.method(process.stderr, "write", () => true);
-  finish(["1"], context());
+  assert.equal(printed(t, () => finish(["1"], context())), "GH-1 is merged and cleaned up.\n");
   assert.equal(notes.mock.callCount(), 0);
-  assert.equal(git(root, "rev-parse", "main"), git(root, "rev-parse", "HEAD"));
+  assert.equal(git(root, "rev-parse", "main"), before);
 });
 
 /** What a command prints. */
