@@ -1,15 +1,23 @@
 # Guide for the person who steers
 
-You decide what gets built, and you judge the result. Agents do the rest. This guide shows what that is like, and what to look at when an agent asks you to decide.
+Rickshaw is a way of building software with AI agents. You decide what gets built, and you judge the result. Agents do the rest. This guide shows what that is like, and what to look at when an agent asks you to decide.
 
 It assumes that Rickshaw is set up in your project. If it is not, start with the [README](../README.md#set-up).
 
 ## The words you need
 
-- **Item:** one piece of work, such as a feature or a bug. It is an issue in your tracker (GitHub Projects or YouTrack) with an ID such as `GH-24`.
-- **Lead:** the agent session you talk to. It plans the item with you, reviews the work and opens the pull request. Have only one lead at a time. Nothing checks this, so it is up to you.
-- **Worker:** another agent session that builds one **part** of an item, in its own folder, on its own branch. Many items need no worker.
+- **Item:** one piece of work, such as a feature or a bug. It is an issue in your tracker (GitHub Projects or YouTrack) with an ID such as `GH-24`, or `SHOP-24` in YouTrack.
+- **Lead:** the agent session you talk to. It plans the item with you, reviews the work and opens the pull request. Each person has only one lead at a time. Nothing checks this, so it is up to you.
+- **Worker:** another agent session that builds one **part** of an item, in its own folder. The lead describes the part in a **brief**. When the worker is finished or has a question, it runs a command that tells the lead: its **signal**. Many items need no worker.
 - **Item file:** `docs/items/GH-24.md`, unless your project keeps them elsewhere. It holds the scope, the plan and the outcome, so a new session can continue where an old one stopped.
+- **Acceptance checks:** the list in the item file that says how anyone can tell that the item is finished.
+
+And four words from git, which keeps the versions of the code:
+
+- **Branch:** a separate line of work. Nothing on it changes the product until it is merged into the main branch.
+- **Commit:** a saved step on a branch. Until it is pushed, it is only on this computer.
+- **Push:** sending commits to the server, where others can see them.
+- **Pull request:** the proposal to merge a branch, where others can review it.
 
 An item moves through these statuses:
 
@@ -34,9 +42,9 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 **Choose.** The lead shows the items you have in progress, then the next ones by priority, and asks which to take. You pick `GH-24`, "Show the delivery cost in the basket". The lead assigns it to you, sets it to Doing and creates its branch. If you know what you want, say "Lead GH-24" instead.
 
-**Plan.** The lead reads the code and asks what the item leaves open: "What should the basket show before the customer has entered an address?" You answer. It then shows you a plan: what will change, how anyone can tell that it is finished, and who builds what. Here it suggests one worker for the calculation and one for the page. **You approve the plan, or change it.** No code is written before that.
+**Plan.** The lead reads the code and asks what the item leaves open: "What should the basket show before the customer has entered an address?" You answer. It then shows you a plan: what will change, the acceptance checks, and who builds what. Here it suggests one worker for the calculation and one for the page. **You approve the plan, or change it.** No code is written before that.
 
-**Build.** The workers start, and you can do something else. The lead comes back when it needs you, for example because a worker has a question it cannot answer. It reviews each part when it is ready, and sends it back if something is wrong.
+**Build.** The workers start, and you can do something else. The lead comes back when it needs you, for example because a worker has a question it cannot answer. After an hour without news, it asks whether the workers are still going. Some tools cannot wait in the background; the lead then asks you to say when a worker has stopped. It reviews each part when it is ready, and sends it back if something is wrong.
 
 **Test.** The lead puts the parts together, runs the checks and goes through the acceptance checks. It tells you what it could not confirm. Try the result yourself now.
 
@@ -44,9 +52,9 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 **Merge.** The lead fixes what the automatic checks and the reviewers find. **You merge the pull request, or tell the lead to.** Then say "GH-24 is merged". The lead asks whether to delete the branch on the server too, cleans up, and sets the item to Merged.
 
-**Next.** Start the next item in a new session. A fresh session works better than a long one.
+**Next.** Start the next item in a new session. A fresh session works better than a long one. If the lead says that the main branch is behind, tell it to update it: that is normal after a merge.
 
-**If you stop half-way,** say "Continue GH-24" in a new session tomorrow. It reads the item file and the state of the parts. Before you close a session, ask the lead to commit its work and write down anything the next one must know.
+**If you stop half-way,** first ask the lead to commit its work and write down anything the next session must know. A new session cannot continue while there are uncommitted changes. Tomorrow, say "Continue GH-24". The new lead reads the item file and the state of the parts.
 
 ### In a team
 
@@ -59,7 +67,7 @@ The day is the same, with these differences:
 
 ## Writing a good item
 
-To add work, describe it in your own words: "Add this to the tracker: ...". The agent looks for duplicates, asks what is unclear, and shows you the items before it creates any. You can also write an issue yourself.
+To add work, describe it in your own words: "Add this to the tracker: ...". The agent looks for duplicates, asks what is unclear, and shows you the items before it creates any. You can also write an issue yourself. On GitHub, it must then be put on the board as Todo before anyone can start it, which the agent can do for you.
 
 A bad item:
 
@@ -94,9 +102,9 @@ What makes the difference:
 - **It fits in one pull request.** If not, ask for it to be split.
 - **It says what is risky,** and what has to be done first.
 
-You need not say how to build it. If you do not know the answer to an important question yet, add the item as Decide, with the question in it.
+You need not say how to build it. If you do not know the answer to an important question yet, add the item as Decide, with the question in it. It cannot be started yet. When you know the answer, tell the agent: it records the answer and moves the item to Todo.
 
-The order of work is yours too. On GitHub Projects it is the order of the cards on the board. In YouTrack it is the Priority field.
+The order of work is yours too. On GitHub Projects it is the order of the cards on the board. New items may land at the end, so move them where they belong. In YouTrack it is the Priority field.
 
 ## Choosing how to work
 
@@ -111,23 +119,27 @@ You choose for each item, and you can switch at any time.
 | Who writes the code | The lead | Workers, or the lead if it is small |
 | Say | "Lead GH-24. I want to do it live." | "Lead GH-24." |
 
-In live mode the lead does not get to review its own code: a fresh session or subagent does that before the push. Expect it, and do not skip it.
+The lead may not be the only one to review code it wrote itself, in live or in planned work. A fresh session, or a helper that the lead starts for this, reviews it before the push. The same goes for every risky change. Do not skip it.
 
 For a change of a few lines you may need no item at all. Your project's rules say how such changes are made.
 
 ### Which worker
 
-The lead suggests a worker for each part. Your settings name the workers it can start itself.
+The lead suggests who builds each part.
 
 | The part | Who builds it |
 | :--- | :--- |
 | Mechanical changes, simple tests, documents | A small, cheap model |
 | Well described, and similar code exists already | A mid-size model |
-| Risky, or still unclear | The lead, or a worker of the same kind |
+| Risky, or still unclear | The lead, or a worker of the same kind as the lead |
 
 More workers are not always faster. Splitting helps only if the parts can be built at the same time without changing the same files. One item can have at most three parts under way, unless your settings say otherwise.
 
-You can also use a tool that the lead cannot start. The lead then gives you a prompt to paste, and tells you which folder to open.
+A worker is started in one of three ways. It matters later, because Rickshaw can follow only the first kind:
+
+- **From the settings.** The lead starts a worker that is named in your project's [settings](../README.md#workers-the-lead-can-start). Each of these does one part at a time, unless the settings say otherwise.
+- **By the lead's own tool.** Some agent tools can start helpers of their own. Ask the lead how they are doing.
+- **By you.** The lead gives you a prompt to paste into another tool, and tells you which folder to open. You get a new prompt to paste each time the lead answers a question or sends the part back.
 
 ## What to look at when you approve
 
@@ -156,30 +168,31 @@ You need not read every line of code. Look at what only you can judge, and ask a
 - Has the person your project's rules name for a risky change approved it?
 - What happens on a merge in your project? If it releases at once, is this a good moment?
 
-If the answer to a question is no, say what is wrong and let the lead deal with it. You do not have to explain how.
+If an answer worries you, say so and let the lead deal with it. You do not have to explain how.
 
 ## Following the workers
 
-You need not watch. The lead waits for the workers and tells you when something happens. If you want to look, open a terminal in the project:
+You need not watch. If you want to look, open a terminal in the project:
 
-- `rickshaw status GH-24` shows the state of each part: `running`, `ready` for review, `blocked`, or `landed`, which means merged into the item's branch.
-- `rickshaw watch GH-24` shows what the workers that the lead started are doing, as it happens. Ctrl+C stops watching, not the workers.
+- `rickshaw status GH-24` shows the state of each part. `running` means only that no signal has come yet. `ready` means ready for review, `blocked` that the worker needs something, and `landed` that the part is merged into the item's branch.
+- `rickshaw watch GH-24` shows what the workers from the settings are doing, as it happens. Ctrl+C stops watching, not the workers.
 
-For a worker you started with a pasted prompt, look in its own window.
+For a worker you started yourself, look in its own window.
 
 ### When one is stuck
 
 | What you see | What it means | What to do |
 | :--- | :--- | :--- |
-| `blocked`, with a question | The worker needs a decision | Answer the lead, not the worker. The lead passes it on |
-| `blocked`, "stopped without a signal" | A worker the lead started has ended early. It may have used up its quota, crashed, reached its time limit, or been refused a command | Ask the lead to read its log and tell you why. It can start the worker again, or another one |
-| `running`, but the pasted worker's window is idle | It stopped and forgot to say so. Rickshaw cannot notice this | Tell it to finish with `rickshaw done`, or to ask with `rickshaw blocked "<question>"`. If the window is gone, tell the lead |
-| `running` for a long time | It may be working, or going round in circles | Look with `rickshaw watch`. If it repeats itself, tell the lead |
+| `blocked`, with a question | The worker needs a decision | Answer the lead, not the worker. The lead passes it on, or gives you a new prompt to paste if you started the worker yourself |
+| `blocked`, "stopped without a signal" | A worker from the settings ended without saying whether it was finished. It may have used up its quota, crashed, reached its time limit, or been refused a command | Ask the lead to read the log and look at what is there already. If the work is finished, the lead can do the last step. If not, it starts a worker again |
+| `running`, but nothing happens in the window of a worker you started | The prompt was never pasted, or the worker stopped and forgot its signal. Rickshaw cannot notice this | Paste the prompt, or tell the worker to run `rickshaw done` if it is finished and `rickshaw blocked "<question>"` if it is not |
+| `running`, but that window is gone | The same | Tell the lead: "The worker of part 1 is gone. Run `rickshaw blocked` in its folder, then send the part back." You get a new prompt to paste |
+| `running` for a long time | It may be working, or going round in circles | Look with `rickshaw watch`, or in its window. If it repeats itself, stop it if you started it. If it is from the settings, see below |
 | The same part fails review twice | The brief is unclear, or the work is too hard for that model | The lead tells you. Let it use a stronger model or take the part over, and ask whether the brief was the problem |
 
-No command stops a worker that the lead has started. It ends by itself, or at its time limit: 60 minutes, unless your settings say otherwise.
+No Rickshaw command stops a worker from the settings. It ends by itself, or at its time limit: 60 minutes, unless your settings say otherwise. It then shows as `blocked`, and the lead can start another one with better instructions.
 
-If the lead itself seems lost, open a new session and say "Continue GH-24". Close the old one first, so that there is still only one lead.
+If the lead itself seems lost, ask it to commit its work and note where it is, and close it. Then open a new session and say "Continue GH-24". If the new lead reports uncommitted changes, tell it that the old session is closed, and let it show you the changes before anything is committed or removed.
 
 ## Ideas, experiments and releases
 
@@ -187,7 +200,7 @@ If the lead itself seems lost, open a new session and say "Continue GH-24". Clos
 
 **Experiments.** If you have to see something to judge it, say "Let's try whether we can read scanned PDFs." An experiment needs no item, no plan and no full tests, and it is never merged itself. If it is good, an item can continue from its code, and that item adds the tests and the review that were skipped. If it is not, you have learned that cheaply.
 
-**Releases.** Merged does not mean released. Rickshaw does not release anything, it only records it. After a release, say "Version 1.4 is live. Update the tracker." The agent shows which items that version contains and asks before it changes them. Live also closes the issue. If something does not work after the release, say so, and that item is left out.
+**Releases.** Merged does not mean released. Rickshaw does not release anything, it only records it. After a release, say "Version 1.4 is live. Update the tracker." The agent shows which items that version contains and asks before it changes them. If you have a test environment, report a release to it in the same way. Live also closes the issue. If something does not work after the release, say so, and that item is left out.
 
 ## If you remember only five things
 

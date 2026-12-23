@@ -77,4 +77,9 @@ Where the design document is ahead of the code. The guide must follow the code:
 
 ## Outcome
 
-<!-- Written when the work is finished: what changed, which checks ran, who reviewed it, what is left. -->
+- **Changed:** new `docs/guide.md`, linked from `README.md` (twice) and from the "Overseer guide" row in `docs/design.md`. No command or skill changed, so there is no new version.
+- **Checks:** `npm test` passes. The relative links resolve. The advice for a lost worker that was started by hand (`blocked` in its folder, then `return`) was tried in a throwaway project.
+- **Review:** a fresh subagent checked every claim against `lib/`, the help text and the skills. It found 14 problems, mostly in the advice for stuck workers. All were corrected. The corrected text was not reviewed a second time.
+- **Not tried:** the guide's descriptions of a real tracker, worker or release come from reading the code and the skills.
+- **Left:** the owner has to read it and confirm that it answers their questions.
+- **Found on the way, not part of this item:** no command stops a started worker; a worker started by hand or by the lead's own tool that stops without a signal shows as running; `finish` leaves the local main branch behind origin, so the next `start` refuses until it is updated.
