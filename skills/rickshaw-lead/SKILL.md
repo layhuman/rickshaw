@@ -26,9 +26,10 @@ The user decides for each item, and can switch at any time.
 
 ## 3. Plan
 
-1. Catch up on earlier work:
-   - Read the Outcome in the item file of each item this one depends on, as named in its scope or under `depends`. If one of them is not finished, tell the user before you plan.
-   - List the recent merges that changed the files this item touches: `git log --first-parent --oneline -10 <main branch> -- <files>`. Read the item files of those that matter here.
+1. Catch up on earlier work. Read it from `origin/<main branch>`, because your branch and the local main branch may be older; without a remote, use the main branch itself.
+   - Read the Outcome in the item file of each item this one depends on, as named in its scope or under `depends`. If one of them is not finished, tell the user before you plan. To read a file from there: `git show origin/<main branch>:<item file>`.
+   - List the recent merges that changed the files this item touches: `git log --first-parent -m --full-diff --name-only --oneline -10 origin/<main branch> -- <files>`. It names every file of each merge, the item file included. Read the item files of those that matter here. A number such as `(#6)` is a pull request, not an item. If no item file is named, search for one: `git grep -l <file> origin/<main branch> -- <items folder>`.
+   - Do this again if the plan turns out to touch other files.
 2. Read the code the item touches. Ask the user about anything the scope leaves open.
 3. Fill in the item file: scope, acceptance checks, `touches`, `depends`, and whether the database schema changes. Every acceptance check must be something a test or a person can confirm.
 4. Decide whether to split. A small item is one part, or no part at all. Split only into parts that can be built at the same time without changing the same files. There can be at most three.
