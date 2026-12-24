@@ -58,7 +58,7 @@ test("an issue that could not be put on the board is named, so that nobody creat
 });
 
 test("IDs of another tracker are refused", () => {
-  assert.throws(() => github().tracker.get("DEE-360"), /not a GitHub issue/);
+  assert.throws(() => github().tracker.get("WEB-360"), /not a GitHub issue/);
 });
 
 test("the number of a pull request is explained, and so is one that does not exist", () => {

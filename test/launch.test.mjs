@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { Git } from "../lib/git.mjs";
-import { readRun } from "../lib/launch.mjs";
-import { fakeTool, git, planSecond, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
+import { familyOf, readRun, stopRun } from "../lib/launch.mjs";
+import { fakeTool, git, planSecond, planned, rickshaw, rickshawLater, treeOf, untilWorkersEnded, write } from "./helpers.mjs";
 
 const GLM = { tool: "kilo", model: "zai/glm-flash", commands: ["pnpm *"] };
 const settings = (worker = {}) => ({ workers: { glm: { ...GLM, ...worker } } });
@@ -153,11 +154,11 @@ test("watch says so when there is nothing to watch", (t) => {
 
 test("a worker that runs too long is stopped", (t) => {
   fakeTool(t, "kilo", 'fs.writeFileSync("pid", String(process.pid)); setTimeout(() => {}, 60_000);');
-  const root = planned(t, settings({ timeout: 0.03 }));
+  const root = planned(t, settings({ timeout: 0.25 }));
   rickshaw(root, "part", "24", "1", "--worker", "glm");
   const waited = rickshaw(root, "wait", "24", "--timeout", "0.5");
   assert.equal(waited.code, 2);
-  assert.match(waited.out, /longer than 0\.03 minutes/);
+  assert.match(waited.out, /longer than 0\.25 minutes/);
   const pid = Number(fs.readFileSync(path.join(treeOf(root, "GH-24-p1"), "pid"), "utf8"));
   assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 });
@@ -275,4 +276,170 @@ test("work on an item whose Outcome is on main already still counts", (t) => {
   write(treeOf(root, "GH-24-p1"), "go", "");
   assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 2);
   assert.match(rickshaw(root, "part", "25", "2").err, /limit[\s\S]*GH-24-p1/);
+});
+
+// A worker with two helpers that ignore a polite request to end, one of them in a group of its own.
+const STUBBORN = `const { spawn } = await import("node:child_process");
+const helper = 'process.on("SIGTERM", () => {}); console.log("up"); setInterval(() => {}, 1000);';
+const helpers = [false, true].map((detached) => spawn(process.execPath, ["-e", helper], { detached, stdio: ["ignore", "pipe", "ignore"] }));
+await Promise.all(helpers.map((one) => new Promise((resolve) => one.stdout.once("data", resolve))));
+fs.writeFileSync("half.txt", "not committed");
+fs.writeFileSync("pids.tmp", JSON.stringify([process.pid, ...helpers.map((one) => one.pid)]));
+fs.renameSync("pids.tmp", "pids");
+setInterval(() => {}, 1000);`;
+
+/** The numbers of the worker and its helpers, once they are running. */
+async function pidsOf(root, part) {
+  const file = path.join(treeOf(root, part), "pids");
+  for (let i = 0; i < 600 && !fs.existsSync(file); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+const assertGone = (pids) => {
+  for (const pid of pids) assert.throws(() => process.kill(pid, 0), { code: "ESRCH" }, String(pid));
+};
+
+test("stop ends a worker and what it started, keeps its work, and the part can be sent back", async (t) => {
+  fakeTool(t, "kilo", `if (prompt.includes("Carry on")) { rickshaw("blocked", "again"); process.exit(); }
+fs.writeFileSync("done.txt", "committed"); git("add", "-A"); git("commit", "-q", "-m", "half");
+${STUBBORN}`);
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  const pids = await pidsOf(root, "GH-24-p1");
+  write(root, "../answer.md", "Carry on.");
+  assert.match(rickshaw(root, "return", "GH-24-p1", "../answer.md").err, /still running[\s\S]*rickshaw stop GH-24-p1/);
+
+  const stopped = rickshaw(root, "stop", "GH-24-p1");
+  assert.equal(stopped.code, 0, stopped.err);
+  assert.match(stopped.out, /glm worker of GH-24-p1 has stopped[\s\S]*GH-24-p1 {2}blocked: .*it was stopped on request/);
+  assertGone(pids);
+  const tree = treeOf(root, "GH-24-p1");
+  assert.equal(fs.readFileSync(path.join(tree, "half.txt"), "utf8"), "not committed");
+  assert.equal(git(tree, "log", "-1", "--format=%s"), "half");
+  assert.match(rickshaw(root, "stop", "GH-24-p1").err, /not running any more.*stopped on request/);
+
+  const back = rickshaw(root, "return", "GH-24-p1", "../answer.md", "--worker", "glm");
+  assert.equal(back.code, 0, back.err);
+  assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 2);
+  assert.match(rickshaw(root, "watch", "24").out, /blocked: again/);
+});
+
+test("the time limit also ends helpers that ignore a polite request", async (t) => {
+  fakeTool(t, "kilo", STUBBORN);
+  const root = planned(t, settings({ timeout: 0.25 }));
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  const pids = await pidsOf(root, "GH-24-p1");
+  assert.match(rickshaw(root, "wait", "24", "--timeout", "0.5").out, /longer than 0\.25 minutes/);
+  assertGone(pids);
+});
+
+test("a worker that has signalled keeps its signal when it is stopped", async (t) => {
+  fakeTool(t, "kilo", `git("commit", "-q", "--allow-empty", "-m", "work"); rickshaw("done");
+setInterval(() => {}, 1000);`);
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 0);
+  assert.match(rickshaw(root, "stop", "GH-24-p1").out, /has stopped[\s\S]*GH-24-p1 {2}ready at/);
+});
+
+test("stop never ends another process that has the recorded number", async (t) => {
+  const root = planned(t);
+  rickshaw(root, "part", "24", "1");
+  const other = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  t.after(() => other.kill());
+  const state = JSON.stringify({ pid: other.pid, worker: "glm", started: "now" });
+  write(root, ".git/rickshaw/GH-24-p1.json", state);
+  await assert.rejects(stopRun(Git.open(root), "GH-24-p1", { answer: 0.5 }), /Nothing was stopped, because process \d+ does not answer[\s\S]*not the process itself[\s\S]*delete .*GH-24-p1\.json[\s\S]*rickshaw blocked/);
+  assert.equal(other.exitCode ?? other.signalCode, null);
+  process.kill(other.pid, 0);
+  assert.deepEqual(fs.readdirSync(path.join(root, ".git/rickshaw")), ["GH-24-p1.json"]);
+  assert.equal(fs.readFileSync(path.join(root, ".git/rickshaw/GH-24-p1.json"), "utf8"), state);
+
+  // What the message says to do works.
+  fs.rmSync(path.join(root, ".git/rickshaw/GH-24-p1.json"));
+  assert.equal(rickshaw(treeOf(root, "GH-24-p1"), "blocked", "its worker was lost").code, 0);
+  write(root, "../answer.md", "Go on.");
+  assert.equal(rickshaw(root, "return", "GH-24-p1", "../answer.md").code, 0);
+});
+
+test("stop says so when there is nothing to stop, and changes nothing", (t) => {
+  const root = planned(t);
+  assert.match(rickshaw(root, "stop").err, /Name one part/);
+  assert.match(rickshaw(root, "stop", "GH-24-p1").err, /does not exist/);
+  rickshaw(root, "part", "24", "1");
+  const byHand = rickshaw(root, "stop", "GH-24-p1");
+  assert.equal(byHand.code, 1);
+  assert.match(byHand.err, /started no worker for GH-24-p1[\s\S]*stop it there/);
+  assert.match(rickshaw(root, "status", "24").out, /GH-24-p1 {2}running/);
+  // A number that no process has: the supervisor was ended from outside.
+  write(root, ".git/rickshaw/GH-24-p1.json", JSON.stringify({ pid: 2 ** 30, worker: "glm", started: "now" }));
+  assert.match(rickshaw(root, "stop", "GH-24-p1").err, /lost the glm worker[\s\S]*may still be running/);
+});
+
+test("the family of a worker is followed when parents end, and a number that was used again is left alone", () => {
+  const one = (pid, parent, group, started = "a", isMarked = false) => ({ pid, parent, group, started, isMarked, isZombie: false });
+  const family = new Map([[10, "a"]]);
+  // 10 is the tool, 11 a helper in its group, 12 leads a group of its own, 13 is in that group, 20 only has the mark. 90 is a stranger.
+  assert.deepEqual(familyOf([one(13, 12, 12), one(10, 5, 10), one(11, 10, 10), one(12, 10, 12), one(20, 1, 20, "a", true), one(90, 1, 90)], family).sort(), [10, 11, 12, 13, 20]);
+  // 10, 12 and 20 have ended, 13 has started 14, and 11 waits to be cleared away.
+  assert.deepEqual(familyOf([{ ...one(11, 1, 10), isZombie: true }, one(13, 1, 12), one(14, 13, 12, "b"), one(90, 1, 90)], family).sort(), [13, 14]);
+  // A stranger has got the number 13, and has a child. Another one has got 12.
+  assert.deepEqual(familyOf([one(13, 1, 13, "c"), one(15, 13, 13, "c"), one(12, 1, 12, "c"), one(90, 1, 90)], family), []);
+});
+
+test("a request to stop another run is left alone", async (t) => {
+  fakeTool(t, "kilo", 'fs.writeFileSync("up", ""); for (let i = 0; i < 1200 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));');
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  const project = Git.open(root);
+  const { pid } = readRun(project, "GH-24-p1");
+  write(root, ".git/rickshaw/GH-24-p1.stop", JSON.stringify({ pid, started: "earlier" }));
+  // Once the tool is up, its supervisor looks for requests twice a second.
+  for (let i = 0; i < 600 && !fs.existsSync(path.join(treeOf(root, "GH-24-p1"), "up")); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  assert.equal(readRun(project, "GH-24-p1").alive, true);
+  write(treeOf(root, "GH-24-p1"), "go", "");
+  assert.match(rickshaw(root, "wait", "24", "--timeout", "0.5").out, /ended with exit code 0/);
+  assert.ok(fs.existsSync(path.join(root, ".git/rickshaw/GH-24-p1.stop")));
+});
+
+test("processes that could not be ended are named wherever the part is shown", (t) => {
+  const root = planned(t);
+  rickshaw(root, "part", "24", "1");
+  write(root, ".git/rickshaw/GH-24-p1.json", JSON.stringify({ pid: 2 ** 30, worker: "glm", started: "now", ended: "now", reason: "it ran longer than 60 minutes", left: [4242] }));
+  assert.match(rickshaw(root, "status", "24").out, /longer than 60 minutes, but these processes that it started could not be ended: 4242/);
+  assert.match(rickshaw(root, "stop", "GH-24-p1").err, /not running any more[\s\S]*could not be ended: 4242/);
+});
+
+test("stop also ends a background program whose own parent has ended", { skip: process.platform !== "linux" }, async (t) => {
+  fakeTool(t, "kilo", `const { spawnSync } = await import("node:child_process");
+const { stdout } = spawnSync("setsid", ["sh", "-c", "sleep 60 >/dev/null 2>&1 & echo $!"], { encoding: "utf8" });
+fs.writeFileSync("pids.tmp", JSON.stringify([process.pid, Number(stdout)]));
+fs.renameSync("pids.tmp", "pids");
+setInterval(() => {}, 1000);`);
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  const pids = await pidsOf(root, "GH-24-p1");
+  for (const pid of pids) process.kill(pid, 0);
+  const stopped = rickshaw(root, "stop", "GH-24-p1");
+  assert.equal(stopped.code, 0, stopped.err);
+  assertGone(pids);
+});
+
+test("the clean-up of these tests waits until a worker that has signalled has also ended", async (t) => {
+  // After its signal, it works until the test lets it go.
+  fakeTool(t, "kilo", `git("commit", "-q", "--allow-empty", "-m", "work"); rickshaw("done");
+for (let i = 0; i < 1200 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));`);
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 0);
+  const { pid } = readRun(Git.open(root), "GH-24-p1");
+  let isOver = false;
+  const over = untilWorkersEnded(root).then(() => (isOver = true));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(isOver, false);
+  process.kill(pid, 0);
+  write(treeOf(root, "GH-24-p1"), "go", "");
+  await over;
+  assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 });

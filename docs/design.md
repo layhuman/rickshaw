@@ -1,7 +1,7 @@
 # Rickshaw: design
 
 Created: 2026-12-22 11:50 UTC (17:20 IST)
-Status: approved by the owner on 2026-12-22. Checked against version 0.5.1 on 2026-12-23.
+Status: approved by the owner on 2026-12-22. Checked against version 0.9.0 on 2026-12-24.
 
 What is marked **Planned** does not exist yet. The number after it is its item in this repository's tracker. Everything else exists: as a command, as a rule in the skills, or as advice to the people who use Rickshaw. Commands enforce only what this document says they refuse.
 
@@ -71,7 +71,7 @@ Every project uses the same names. The project layer maps them to the tracker's 
 
 Rickshaw changes a status only when one of these commands runs. `rickshaw move` can set any of them.
 
-**Planned (GH-9):** GitHub Actions set In Review when an item's pull request is opened, and Merged when it is merged. They find the item from the ID at the start of the branch name.
+Opening or merging a pull request does not change a status by itself. GitHub Actions could do that, but they would need a shared token that belongs to no team member. Agents act on behalf of the person they work for, so that this person is responsible for what is done.
 
 `Merged` and `Staged` must not count as resolved in the tracker. A project without a staging environment leaves `Staged` out, and its items go from Merged to Live. A project without a production environment says in its project layer what Live means.
 
@@ -93,7 +93,6 @@ There are two:
 | :--- | :--- | :--- |
 | Claim | Assignee and state | Issue assignee and board status |
 | Access for commands | Each person's own token | GitHub CLI with the `project` permission |
-| Access for Actions, **planned (GH-9)** | A token stored as a GitHub secret, ideally from a bot account | A GitHub App or a personal token; the default Actions token cannot edit a Projects board |
 
 On GitHub, pull requests say `Refs #142`, not `Closes #142`. `Closes` would close the issue at merge, before it is live.
 
@@ -139,6 +138,8 @@ A worker:
 - signals that it is finished or blocked, then stops.
 
 **A worker started with `--worker` that stops without a signal** counts as blocked, and the lead is told where its log is. This covers a used-up quota, a crash and a time limit. Rickshaw cannot notice this for other workers: their part stays "running". GH-13 is to decide what to show then.
+
+**A started worker can be stopped** with `rickshaw stop <part>`. The lead may do this without asking, because no work is lost, and says so afterwards. The command never ends a process by its recorded number, because that number may belong to another program by now. It leaves a request in the `.git` folder that all worktrees share. The supervisor, which started the tool, sees it and ends the tool and what it started, in the same way as at the time limit. If that fails, it tries again. If no supervisor answers, nothing is stopped, and the command says what to do. On Linux, what a worker starts carries a mark in its environment, so it is found even after its own parent has ended, unless it cleared its environment or runs as another user. That includes a shared background service that the worker was the first to start. On macOS and Windows, such a process, for example a server started in the background, may keep running.
 
 **The developer can follow the workers** with `rickshaw watch <ID>`. Started workers have no window, so their steps go to a log as they happen, as plain lines with the time.
 
@@ -241,6 +242,7 @@ The first is a setting, `maxParts`, counted over all items. The others are advic
 | `rickshaw try <name>` | Opens an experiment; without a name, lists them |
 | `rickshaw items` | Shows your items in progress, and what is ready to start; with `--all`, every item |
 | `rickshaw part <ID> <n>` | Gives a worker a branch and a worktree, and prints its prompt; with `--worker <name>`, starts that worker |
+| `rickshaw stop <part>` | Ends a worker that was started with `--worker`, and what it started. Its work stays, and the part shows as blocked |
 | `rickshaw return <part> <file>` | Sends a part back with findings or an answer; also takes `--worker` |
 | `rickshaw move <ID> <status>` | Changes a status in the tracker |
 | `rickshaw status <ID>` | Shows which parts are ready, blocked or still running |
@@ -271,6 +273,8 @@ On Windows, projects also need fixed line endings in `.gitattributes`, short wor
 Skills about one project's code, such as how to commit, review, change its schema or check its screens, belong to the project layer.
 
 **Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`.
+
+**Not published.** Rickshaw stays private for now, and the command is installed from its GitHub repository. GH-10 holds what to settle before that changes.
 
 **Three layers.** An upgrade replaces only the first one:
 
@@ -321,11 +325,11 @@ When moving from an older setup, open items become tracker issues with their sco
 
 ## Rollout
 
-As of 2026-12-23:
+As of 2026-12-24:
 
 | Step | State |
 | :--- | :--- |
-| 1. Build the core | Done, up to version 0.5.1. The rest is marked Planned above |
+| 1. Build the core | Done, up to version 0.9.0. The rest is marked Planned above |
 | 2. Try it on a first project, with GitHub Projects | Under way. Six items are merged. The old workflow has been moved out |
 | 3. Use it on this repository | Since version 0.5.1. The first item was GH-2 |
 | 4. Move a second project over, with YouTrack | Being set up on the owner's computer. It is the first test of YouTrack in real work |
@@ -333,7 +337,7 @@ As of 2026-12-23:
 
 **What the first project has shown.** Kilo with GLM and Claude Code have both written parts that were merged. Two items had two parts, but the second was added after the review of the first. Not tried yet: an item that is split in the plan, and parts built at the same time.
 
-**YouTrack.** Reading a real project works. Creating, claiming and changing status have only been tested against a stand-in; GH-8 tries them on a real one.
+**YouTrack.** Reading a real project works. Creating, claiming and releasing an item, and every status, were tried on a real one on 2026-12-23, with one test issue. All of it worked (GH-8). Refusing an item that someone else holds has only been tested against a stand-in.
 
 ### Where it came from
 
@@ -343,7 +347,6 @@ The first project ran an earlier form of this from 2026-12-19. Claude Code coord
 
 | Question | State |
 | :--- | :--- |
-| Is Rickshaw published, and how? | Open (GH-10). It stays private for now and is installed from GitHub. An unrelated charting library is already called `rickshaw` on npm |
 | Does Antigravity's app work as a lead? | Open, no item yet. From its command line, waiting in the background and being started both work (tested 2026-12-22) |
 
 Who owns the risky areas of a project is for that project to decide, before its team joins.

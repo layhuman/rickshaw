@@ -210,10 +210,10 @@ For a worker you started yourself, look in its own window.
 | `blocked`, "stopped without a signal" | A worker from the settings ended without saying whether it was finished. It may have used up its quota, crashed, reached its time limit, or been refused a command | Ask the lead to read the log and look at what is there already. If the work is finished, the lead can do the last step. If not, it starts a worker again |
 | `running`, but nothing happens in the window of a worker you started | The prompt was never pasted, or the worker stopped and forgot its signal. Rickshaw cannot notice this | Paste the prompt, or tell the worker to run `rickshaw done` if it is finished and `rickshaw blocked "<question>"` if it is not |
 | `running`, but that window is gone | The same | Tell the lead: "The worker of part 1 is gone. Run `rickshaw blocked` in its folder, then send the part back." You get a new prompt to paste |
-| `running` for a long time | It may be working, or going round in circles | Look with `rickshaw watch`, or in its window. If it repeats itself, stop it if you started it. If it is from the settings, see below |
+| `running` for a long time | It may be working, or going round in circles | Look with `rickshaw watch`, or in its window. If it repeats itself, stop it: in its window if you started it, or see below if it is from the settings |
 | The same part fails review twice | The brief is unclear, or the work is too hard for that model | The lead tells you. Let it use a stronger model or take the part over, and ask whether the brief was the problem |
 
-No Rickshaw command stops a worker from the settings. It ends by itself, or at its time limit: 60 minutes, unless your settings say otherwise. It then shows as `blocked`, and the lead can start another one with better instructions.
+To stop a worker from the settings, tell the lead, or run `rickshaw stop GH-24-p1` yourself. Its work stays in its folder. The part then shows as `blocked`, and the lead can start another worker with better instructions. Without that, a worker ends by itself, or at its time limit: 60 minutes, unless your settings say otherwise. The lead may also stop a worker without asking you, and tells you when it does.
 
 If the lead itself seems lost, ask it to commit its work and note where it is, and close it. Then open a new session and say "Continue GH-24". If the new lead reports uncommitted changes, tell it that the old session is closed, and let it show you the changes before anything is committed or removed.
 
