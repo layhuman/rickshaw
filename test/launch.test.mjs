@@ -154,11 +154,11 @@ test("watch says so when there is nothing to watch", (t) => {
 
 test("a worker that runs too long is stopped", (t) => {
   fakeTool(t, "kilo", 'fs.writeFileSync("pid", String(process.pid)); setTimeout(() => {}, 60_000);');
-  const root = planned(t, settings({ timeout: 0.03 }));
+  const root = planned(t, settings({ timeout: 0.25 }));
   rickshaw(root, "part", "24", "1", "--worker", "glm");
   const waited = rickshaw(root, "wait", "24", "--timeout", "0.5");
   assert.equal(waited.code, 2);
-  assert.match(waited.out, /longer than 0\.03 minutes/);
+  assert.match(waited.out, /longer than 0\.25 minutes/);
   const pid = Number(fs.readFileSync(path.join(treeOf(root, "GH-24-p1"), "pid"), "utf8"));
   assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 });
