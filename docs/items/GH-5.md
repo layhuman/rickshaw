@@ -116,7 +116,7 @@ Touches `lib/install.mjs`, which overwrites files.
 
 No parts: the code is small, and the text needs the same judgement as the scope. The lead builds it, and a fresh subagent reviews it, because `install` overwrites files.
 
-**Where it goes (proposed).** The source is `standard/documentation.md`. The installed file is `.rickshaw/documentation.md`: beside the settings, so it is clear who owns it, and it cannot collide with a project's own standard in `docs/`.
+**Where it goes.** The source is `standard/documentation.md`. The installed file is `.rickshaw/documentation.md`: beside the settings, so it is clear who owns it, and it cannot collide with a project's own standard in `docs/`.
 
 **How a project adds its own documents.** In its `AGENTS.md`, under a heading "Documents": a link to the standard, then the project's own documents and its exceptions. These come before the standard. `install` never writes to `AGENTS.md`; it prints the line to add.
 
@@ -134,7 +134,7 @@ No parts: the code is small, and the text needs the same judgement as the scope.
 
 ## Notes
 
-- The plan is proposed; the user has not approved it yet.
+- The user approved the plan on 2026-12-23.
 - Not part of this: moving this repository's own documents to the standard. `docs/design.md` marks planned work, which the standard does not allow in a living document. That would be an item of its own.
 - GH-12 changes the lead skill, the README and the design document too. It merges first; then this branch brings in main.
 
