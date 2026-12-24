@@ -4,7 +4,7 @@ import { branchName, hasBrief, itemBranches, newItemFile, parseId, parsePart, se
 
 test("item IDs are read in the forms people type", () => {
   for (const text of ["24", "#24", "gh-24", "GH-24"]) assert.equal(parseId(text), "GH-24");
-  assert.equal(parseId("dee-360"), "DEE-360");
+  assert.equal(parseId("web-360"), "WEB-360");
   for (const text of ["", "GH-", "GH-0", "GH-24-p1", "../x", undefined]) assert.throws(() => parseId(text), /not an item ID/);
 });
 

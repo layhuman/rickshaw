@@ -4,7 +4,7 @@
 export const STATES = [["Open"], ["In Progress"], ["In Review"], ["On hold"], ["Done", true], ["Canceled", true], ["Merged"], ["Staged"], ["Backlog"], ["Old", false, true]];
 const PRIORITIES = ["Critical", "Normal"];
 
-/** What `fields=a,b(c)` leaves of an answer. */
+/** What `fields=a,b(c)` leaves of an answer, for up to three levels of brackets. "Entity" stands for the types that the adapter does not look at. */
 function only(value, fields) {
   if (Array.isArray(value)) return value.map((one) => only(one, fields));
   if (value === null || typeof value !== "object") return value;
@@ -15,7 +15,7 @@ function only(value, fields) {
   return kept;
 }
 
-export function fakeYoutrack({ project = "DEE", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]", hasBundle = true } = {}) {
+export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]", hasBundle = true } = {}) {
   const issues = [];
   const calls = [];
   const resolves = (name) => states.some(([state, isResolved]) => state === name && isResolved);

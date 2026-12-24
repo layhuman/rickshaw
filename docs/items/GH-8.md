@@ -65,6 +65,8 @@ After every write, the issue is read back.
 - **Trial, 2026-12-23:** every step of the plan worked on the owner's real project, and was confirmed by reading the issue back: creating, claiming, releasing, claiming again, and all eight statuses. The test issue is left as Dropped. Before it, `rickshaw doctor` found no problem there.
 - **Differences:** the adapter needed no change. The stand-in was too lenient: it returned fields that a request had not asked for, had no `$type` on most objects, and had no custom fields that the adapter does not know. It now behaves like the real server there, and a new test fails without that.
 - **Documents:** the README and the design document no longer say that writing is untried.
-- **Version:** unchanged, because no command or skill changed.
+- **Names:** an old plan named the private project, and the examples in the tests and in one message used its key. Both are replaced by invented ones. They remain in the git history.
+- **Version:** 0.8.1, because the example in that message changed.
+- **Review:** a fresh subagent. It found no fault in the code. Its points about names, a comment and one assertion are dealt with.
 - **Checks:** `npm test` passes on Linux. The result on Windows is in the pull request.
 - **Not tried:** refusing an issue that someone else holds needs a second account, and a server outside `youtrack.cloud` was not used.
