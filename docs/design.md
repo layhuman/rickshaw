@@ -272,7 +272,7 @@ On Windows, projects also need fixed line endings in `.gitattributes`, short wor
 
 Skills about one project's code, such as how to commit, review, change its schema or check its screens, belong to the project layer.
 
-**Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`.
+**Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`. It also stops, even with `--force`, if a folder or a link is in the place of a file, if it may not write somewhere, or if `.claude/skills` and `.agents/skills` are the same folder.
 
 **Documentation standard.** `standard/documentation.md` is installed as `.rickshaw/documentation.md`, in the same way as the skills. It lies beside the settings, so that it cannot meet a standard that the project wrote itself. It applies once the project's `AGENTS.md` links to it. The project's own documents and exceptions go there and come first. Rickshaw never writes to `AGENTS.md`.
 

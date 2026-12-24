@@ -123,6 +123,10 @@ test("a project's own standard and documents stay as they are", (t) => {
 test("what is in the way of a file stops the install before it changes anything, even with --force", (t) => {
   const cases = {
     "a folder": (root) => fs.mkdirSync(path.join(root, STANDARD)),
+    "settings that are a folder": (root) => {
+      fs.rmSync(path.join(root, ".rickshaw/project.json"));
+      fs.mkdirSync(path.join(root, ".rickshaw/project.json"));
+    },
     "a file instead of a folder": (root) => write(root, ".agents", "mine"),
   };
   // Windows allows links only to some people, and has no such permissions for folders.
@@ -130,6 +134,11 @@ test("what is in the way of a file stops the install before it changes anything,
     cases["a link"] = (root) => {
       write(root, "docs/mine.md", "mine");
       fs.symlinkSync("../docs/mine.md", path.join(root, STANDARD));
+    };
+    cases["one folder for both kinds of skills"] = (root) => {
+      write(root, ".agents/skills/own/SKILL.md", "mine");
+      fs.mkdirSync(path.join(root, ".claude"));
+      fs.symlinkSync("../.agents/skills", path.join(root, ".claude/skills"));
     };
     if (process.getuid() !== 0) cases["a folder without permission"] = (root) => fs.chmodSync(path.join(root, ".rickshaw"), 0o500);
   }
@@ -140,7 +149,7 @@ test("what is in the way of a file stops the install before it changes anything,
     fs.chmodSync(path.join(root, ".rickshaw"), 0o700);
     assert.equal(result.code, 1, name);
     assert.match(result.err, /Nothing was installed[\s\S]*run `rickshaw install` again/, name);
-    assert.equal(fs.existsSync(path.join(root, ".claude")), false, name);
+    for (const file of [LEAD, ".claude/skills/rickshaw-lead/SKILL.md"]) assert.throws(() => read(root, file), /ENOENT|ENOTDIR/, name);
     if (name === "a link") assert.equal(read(root, "docs/mine.md"), "mine");
   }
 });
@@ -153,4 +162,19 @@ test("the advice about the standard also comes while the settings are still to b
   const again = rickshaw(root, "install");
   assert.match(again.out, /add this to AGENTS\.md/);
   assert.match(again.err, /needs fixing/);
+});
+
+test("a failure part-way leaves whole files only, names what was written, and the next install completes it", { skip: process.platform === "win32" }, (t) => {
+  const root = project(t);
+  rickshaw(root, "install");
+  const lead = read(root, LEAD);
+  // A folder where the draft of one file goes makes exactly that file fail.
+  const draft = path.join(root, `${LEAD}.rickshaw-new`);
+  fs.mkdirSync(draft);
+  const failed = rickshaw(root, "install");
+  assert.equal(failed.code, 1);
+  assert.match(failed.err, /stopped part-way[\s\S]*\d+ of 13 files were written:\n- \.agents[\s\S]*The others are as they were/);
+  assert.equal(read(root, LEAD), lead);
+  fs.rmSync(draft, { recursive: true });
+  assert.equal(rickshaw(root, "install").code, 0);
 });
