@@ -73,20 +73,34 @@ export function project(t, settings = {}) {
 export async function untilWorkersEnded(root, seconds = 20) {
   const dir = path.join(root, ".git/rickshaw");
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((file) => /^[^.]+\.json$/.test(file)) : [];
-  for (const deadline = Date.now() + seconds * 1000; Date.now() < deadline && files.some((file) => isRunning(path.join(dir, file))); ) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
+  const deadline = Date.now() + seconds * 1000;
+  for (const file of files) {
+    const pid = await workerIn(path.join(dir, file));
+    while (pid && isRunning(pid) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }
 
-function isRunning(file) {
+/** The number of the process in a worker's state file, or null. A worker that ends rewrites the file, so half of it may be there: then look again. */
+async function workerIn(file) {
+  for (let left = 20; left > 0; left -= 1) {
+    try {
+      const { pid } = JSON.parse(fs.readFileSync(file, "utf8"));
+      // Some tests name themselves as the worker.
+      return pid === process.pid ? null : pid;
+    } catch (error) {
+      if (error.code === "ENOENT") return null;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+  // Damaged on purpose by a test.
+  return null;
+}
+
+function isRunning(pid) {
   try {
-    const { pid } = JSON.parse(fs.readFileSync(file, "utf8"));
-    // Some tests name themselves as the worker.
-    if (!pid || pid === process.pid) return false;
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    // Damaged on purpose by a test, or being written: then only the clean-up itself can tell.
     return error.code === "EPERM";
   }
 }
