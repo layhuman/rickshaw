@@ -334,7 +334,7 @@ As of 2026-12-23:
 
 **What the first project has shown.** Kilo with GLM and Claude Code have both written parts that were merged. Two items had two parts, but the second was added after the review of the first. Not tried yet: an item that is split in the plan, and parts built at the same time.
 
-**YouTrack.** Reading a real project works. Creating, claiming and changing status have only been tested against a stand-in; GH-8 tries them on a real one.
+**YouTrack.** Reading a real project works. Creating, claiming and releasing an item, and every status, were tried on a real one on 2026-12-23, with one test issue. All of it worked (GH-8). Refusing an item that someone else holds has only been tested against a stand-in.
 
 ### Where it came from
 

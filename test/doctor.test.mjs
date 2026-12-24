@@ -11,7 +11,7 @@ import { fakeGh } from "./fake-gh.mjs";
 import { SETTINGS, git, project, rickshaw, write } from "./helpers.mjs";
 import { printed } from "./lifecycle-setup.mjs";
 
-const YOUTRACK = { type: "youtrack", url: "https://acme.youtrack.cloud", project: "DEE" };
+const YOUTRACK = { type: "youtrack", url: "https://acme.youtrack.cloud", project: "WEB" };
 const LEAD = ".agents/skills/rickshaw-lead/SKILL.md";
 
 /** A project with the skills installed, and a computer that has everything. `given` changes what the checks see. */
