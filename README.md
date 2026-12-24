@@ -4,7 +4,7 @@ A way of working for building software with LLM agents, alone or as a team.
 
 You talk to one **lead** session. It claims an item from your tracker, plans it with you, and hands parts to up to three **workers**, each in its own git worktree. Workers can run in other agent tools, because everything they exchange goes through git. The lead reviews and merges their work, tests it, and opens a pull request when you approve.
 
-> **Version 0.9.** It is used on this repository and on one other project, where several items have been merged, using GitHub Projects. Parts built at the same time have not been tried on real work. It also supports YouTrack: creating, claiming and releasing an item and every status have been tried on a real project, with one test issue.
+> **Version 0.10.** It is used on this repository and on one other project, where several items have been merged, using GitHub Projects. Parts built at the same time have not been tried on real work. It also supports YouTrack: creating, claiming and releasing an item and every status have been tried on a real project, with one test issue.
 
 What working this way is like, and what to look at when you approve something, is in the [guide for the person who steers](docs/guide.md). The reasons behind it are in [docs/design.md](docs/design.md).
 
@@ -29,7 +29,7 @@ Then, in your project:
 rickshaw install
 ```
 
-This adds the skills and a settings file, `.rickshaw/project.json`. Fill in the settings and commit everything on your main branch:
+This adds the skills, a documentation standard and a settings file, `.rickshaw/project.json`. Fill in the settings and commit everything on your main branch:
 
 ```json
 {
@@ -122,6 +122,12 @@ Check that your model provider allows its plan to be used this way.
 Rickshaw owns the installed `rickshaw-*` skills. Do not edit them: an upgrade replaces them, and `rickshaw install` stops if they were changed by hand.
 
 Everything about your project goes in your own files, which Rickshaw never touches: checks, risky areas, approval rules, commit style and what each status means go in `AGENTS.md` or a file it links; settings go in `.rickshaw/project.json`; and your own skills go next to Rickshaw's, under any other name. The Rickshaw skills tell agents to follow those rules too.
+
+### Documentation standard
+
+`rickshaw install` also adds `.rickshaw/documentation.md`. It says which documents a project has, what goes in each and when it changes, so that every project does it the same way. An upgrade replaces it, like the skills.
+
+It applies once your `AGENTS.md` links to it, under "Documents". `rickshaw install` prints the lines to add. Put your own documents and exceptions below that link: they come first. If the project has a standard of its own, nothing of it is touched. To move over, ask your agent to do it as a change of its own; the standard says what goes where.
 
 ### Upgrade
 

@@ -1,7 +1,7 @@
 # Rickshaw: design
 
 Created: 2026-12-22 11:50 UTC (17:20 IST)
-Status: approved by the owner on 2026-12-22. Checked against version 0.9.0 on 2026-12-24.
+Status: approved by the owner on 2026-12-22. Checked against version 0.10.0 on 2026-12-24.
 
 What is marked **Planned** does not exist yet. The number after it is its item in this repository's tracker. Everything else exists: as a command, as a rule in the skills, or as advice to the people who use Rickshaw. Commands enforce only what this document says they refuse.
 
@@ -251,7 +251,7 @@ The first is a setting, `maxParts`, counted over all items. The others are advic
 | `rickshaw done`, `rickshaw blocked` | A worker's signals |
 | `rickshaw finish <ID>` | After the merge: marks the item Merged, removes its branches and worktrees, and updates the local main branch; refuses if work is uncommitted or not merged |
 | `rickshaw release <Staged or Live> <commit>` | Shows which items a deployment contains; changes their status with `--yes` |
-| `rickshaw install` | Puts the skills and a settings file into a project |
+| `rickshaw install` | Puts the skills, the documentation standard and a settings file into a project |
 | `rickshaw roadmap` | **Planned (GH-7).** Prints the roadmap from the item files |
 | `rickshaw doctor` | Checks a person's computer, the settings and the access to the tracker, and says how to fix what is missing. Changes nothing |
 
@@ -272,7 +272,9 @@ On Windows, projects also need fixed line endings in `.gitattributes`, short wor
 
 Skills about one project's code, such as how to commit, review, change its schema or check its screens, belong to the project layer.
 
-**Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`.
+**Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`. It also stops, even with `--force`, if a folder or a link is in the place of a file, if it may not write somewhere, or if a link makes a skill in `.claude/skills` the same file as the one in `.agents/skills`.
+
+**Documentation standard.** `standard/documentation.md` is installed as `.rickshaw/documentation.md`, in the same way as the skills. It lies beside the settings, so that it cannot meet a standard that the project wrote itself. It applies once the project's `AGENTS.md` links to it. The project's own documents and exceptions go there and come first. Rickshaw never writes to `AGENTS.md`.
 
 **Not published.** Rickshaw stays private for now, and the command is installed from its GitHub repository. GH-10 holds what to settle before that changes.
 
@@ -280,7 +282,7 @@ Skills about one project's code, such as how to commit, review, change its schem
 
 | Layer | Holds | Where |
 | :--- | :--- | :--- |
-| Core | How items, leads, workers and releases work | The `rickshaw` command, and the installed `rickshaw-*` skills |
+| Core | How items, leads, workers and releases work | The `rickshaw` command, the installed `rickshaw-*` skills and the documentation standard |
 | Project | Checks, risky areas, approval rules, commit style, what the statuses mean, its own skills | `AGENTS.md` and what it links, and `.rickshaw/project.json` |
 | Person | Their own workers | `.rickshaw/local.json`, which git ignores |
 
@@ -321,7 +323,7 @@ When moving from an older setup, open items become tracker issues with their sco
 | Joining a project | People and agents | **Planned (GH-4)** |
 | Setting up a project, with an example project layer, moving from an older setup, and upgrading | Agents | **Planned (GH-4)** |
 | Adding a tracker adapter or a worker's launcher | Contributors | Not written, no item yet. The comments in `lib/trackers/index.mjs` and `lib/launch.mjs` are the start |
-| A documentation standard that `rickshaw install` puts into projects | Agents and people | **Planned (GH-5)** |
+| [documentation.md](../standard/documentation.md): the documentation standard that `rickshaw install` puts into projects | Agents and people | Exists. This repository's own documents do not follow it yet |
 
 ## Rollout
 
@@ -329,7 +331,7 @@ As of 2026-12-24:
 
 | Step | State |
 | :--- | :--- |
-| 1. Build the core | Done, up to version 0.9.0. The rest is marked Planned above |
+| 1. Build the core | Done, up to version 0.10.0. The rest is marked Planned above |
 | 2. Try it on a first project, with GitHub Projects | Under way. Six items are merged. The old workflow has been moved out |
 | 3. Use it on this repository | Since version 0.5.1. The first item was GH-2 |
 | 4. Move a second project over, with YouTrack | Being set up on the owner's computer. It is the first test of YouTrack in real work |

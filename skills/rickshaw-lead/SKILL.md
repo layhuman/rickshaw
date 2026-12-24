@@ -31,7 +31,7 @@ The user decides for each item, and can switch at any time.
    - List the recent merges that changed the files this item touches: `git log --first-parent -m --full-diff --name-only --oneline -10 origin/<main branch> -- <files>`. It names every file of each merge, the item file included. Read the item files of those that matter here. A number such as `(#6)` is a pull request, not an item. If no item file is named, search for one: `git grep -l <file> origin/<main branch> -- <items folder>`.
    - Do this again if the plan turns out to touch other files.
 2. Read the code the item touches. Ask the user about anything the scope leaves open.
-3. Fill in the item file: scope, acceptance checks, `touches`, `depends`, and whether the database schema changes. Every acceptance check must be something a test or a person can confirm.
+3. Fill in the item file: scope, acceptance checks, `touches`, `depends`, and whether the database schema changes. Every acceptance check must be something a test or a person can confirm. Name the documents that the change makes untrue, too. The project's rules say which documents it has, and whether it follows the standard in `.rickshaw/documentation.md`.
 4. Decide whether to split. A small item is one part, or no part at all. Split only into parts that can be built at the same time without changing the same files. There can be at most three.
 5. Show the user the plan and who you suggest for each part. Write no code before they approve it:
    - mechanical changes, simple tests and docs: a small, cheap model;
@@ -41,6 +41,7 @@ The user decides for each item, and can switch at any time.
 7. Write a brief for each part under "Plan", headed `### Part 1: <name>`. A worker knows nothing except the brief and the repository, so include:
    - the goal, and why;
    - the files it may change, and any it must leave alone;
+   - the documents it must update, if any. Give each document to one part only, and update those that several parts affect yourself, as well as `AGENTS.md` and plans;
    - an existing piece of code to follow;
    - its acceptance checks;
    - decisions already made, and traps you found.
@@ -66,19 +67,20 @@ Then run `rickshaw wait <ID> --any` in the background and tell the user what you
 
 ## 5. Review and merge each part
 
-1. Read the whole diff: `git diff <item branch>...ready/<part>`. Judge the code, not the worker's report. Check it against the brief, the acceptance checks and the project's review rules. Look for missing tests, weakened checks and changes outside the brief.
+1. Read the whole diff: `git diff <item branch>...ready/<part>`. Read the commit messages too, `git log <item branch>..ready/<part>`: the worker names there what is unfinished, and documents that are no longer true. Note those in the item file and update them. Judge the code, not the worker's report. Check it against the brief, the acceptance checks and the project's review rules. Look for missing tests, weakened checks and changes outside the brief.
 2. If something is wrong, write a numbered list to a file outside the repository, run `rickshaw return <part> <file>` as in step 4, and pass on the prompt unless `--worker` started it. Do not fix the worker's code yourself, because you would then be reviewing your own work.
 3. If a part fails review twice, tell the user, and give it to a stronger model or take it over. To take it over, merge it with step 4 and fix it on the item branch. To drop it instead, remove its worktree and delete `<part>`, `ready/<part>` and `blocked/<part>`; ask first if it has work that is nowhere else.
 4. If it is right, merge it: `git merge --no-ff ready/<part>`. Then wait for the next part.
 
 ## 6. Test and hand over
 
-1. Run the project's checks on the item branch yourself. Run the application and go through every acceptance check. Say plainly which ones you could not confirm.
-2. Get a review by a fresh session or subagent, given only the diff, the item and the review rules, for all code you wrote yourself (in live mode, that is everything) and for every risky change.
-3. Write the Outcome: what changed, which checks ran and their results, who reviewed it, and what is left. Commit it.
-4. Follow the `rickshaw-pr` skill (`.agents/skills/rickshaw-pr/SKILL.md`) from here to the merge.
-5. As soon as the pull request is open, run `rickshaw move <ID> In Review`.
-6. Once it is merged, ask whether to delete its branch on origin too, then run `rickshaw finish <ID>`, with `--delete-remote` if the user said yes.
+1. Check that every document the change makes untrue was updated on this branch, and that a choice later items must respect is recorded where the project keeps its decisions.
+2. Run the project's checks on the item branch yourself. Run the application and go through every acceptance check. Say plainly which ones you could not confirm.
+3. Get a review by a fresh session or subagent, given only the diff, the item and the review rules, for all code you wrote yourself (in live mode, that is everything) and for every risky change.
+4. Write the Outcome: what changed, which checks ran and their results, who reviewed it, and what is left. Commit it.
+5. Follow the `rickshaw-pr` skill (`.agents/skills/rickshaw-pr/SKILL.md`) from here to the merge.
+6. As soon as the pull request is open, run `rickshaw move <ID> In Review`.
+7. Once it is merged, ask whether to delete its branch on origin too, then run `rickshaw finish <ID>`, with `--delete-remote` if the user said yes.
 
 Unrelated items each get their own branch and pull request. To test them together, merge them into a temporary branch and delete it afterwards.
 
