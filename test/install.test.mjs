@@ -119,3 +119,38 @@ test("a project's own standard and documents stay as they are", (t) => {
   for (const [file, text] of Object.entries(own)) assert.equal(read(root, file), text, file);
   assert.deepEqual(fs.readdirSync(path.join(root, "docs")).sort(), ["decisions.md", "documentation-standard.md", "documentation.md"]);
 });
+
+test("what is in the way of a file stops the install before it changes anything, even with --force", (t) => {
+  const cases = {
+    "a folder": (root) => fs.mkdirSync(path.join(root, STANDARD)),
+    "a file instead of a folder": (root) => write(root, ".agents", "mine"),
+  };
+  // Windows allows links only to some people, and has no such permissions for folders.
+  if (process.platform !== "win32") {
+    cases["a link"] = (root) => {
+      write(root, "docs/mine.md", "mine");
+      fs.symlinkSync("../docs/mine.md", path.join(root, STANDARD));
+    };
+    if (process.getuid() !== 0) cases["a folder without permission"] = (root) => fs.chmodSync(path.join(root, ".rickshaw"), 0o500);
+  }
+  for (const [name, prepare] of Object.entries(cases)) {
+    const root = project(t);
+    prepare(root);
+    const result = rickshaw(root, "install", "--force");
+    fs.chmodSync(path.join(root, ".rickshaw"), 0o700);
+    assert.equal(result.code, 1, name);
+    assert.match(result.err, /Nothing was installed[\s\S]*run `rickshaw install` again/, name);
+    assert.equal(fs.existsSync(path.join(root, ".claude")), false, name);
+    if (name === "a link") assert.equal(read(root, "docs/mine.md"), "mine");
+  }
+});
+
+test("the advice about the standard also comes while the settings are still to be filled in", (t) => {
+  const root = project(t);
+  fs.rmSync(path.join(root, ".rickshaw"), { recursive: true });
+  fs.mkdirSync(path.join(root, "AGENTS.md"));
+  assert.match(rickshaw(root, "install").out, /add this to AGENTS\.md/);
+  const again = rickshaw(root, "install");
+  assert.match(again.out, /add this to AGENTS\.md/);
+  assert.match(again.err, /needs fixing/);
+});

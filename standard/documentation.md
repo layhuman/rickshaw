@@ -2,7 +2,16 @@
 
 Which documents a project has, what goes in each, and when it changes. It is for the developers and agents who build the project. Documentation for the people who use the product is separate, and does not belong in `docs/`.
 
-Rickshaw installs this file and replaces it on an upgrade, so do not edit it. A project's own documents and its exceptions go in its `AGENTS.md`, under "Documents". They come before this standard.
+**It applies only if the project's `AGENTS.md` links to it.** Until then, the project's own rules apply. A project's own documents and its exceptions go in its `AGENTS.md`, under "Documents". They come before this standard.
+
+Rickshaw, the tool that this project uses to work with agents, installs this file and replaces it on an upgrade. So do not edit it.
+
+| Word | Meaning |
+| :--- | :--- |
+| Tracker | Where planned work is listed, such as GitHub Projects or YouTrack |
+| Item | One piece of work in the tracker, with an ID |
+| ADR | Architecture decision record: one file about one major technical decision |
+| Living document | One that must be true today. All are, except ADRs, item files, plans, ideas and the archive of decisions, which are records |
 
 ## Rules
 
@@ -12,20 +21,19 @@ Rickshaw installs this file and replaces it on an upgrade, so do not edit it. A 
 4. **Rules go in `AGENTS.md`, reasons in ADRs.** There is no separate document for principles.
 5. **No roadmap, work log or handover files.** The tracker and the item files replace them. Existing ones stay as history.
 6. **No "start here" page.** The README does that.
-7. **No document has "secrets" in its name,** because rules that keep agents away from real secret files would block it. No document holds a real secret.
-8. **Create a document when there is something to put in it.** An empty one helps nobody.
+7. **No document has "secrets" in its name,** because rules that keep agents away from real secret files would block it.
 
 ## Every project
 
 | Document | Purpose | Changes when | Does not belong in it |
 | :--- | :--- | :--- | :--- |
-| `README.md` | What the project is, how to start it, and links to the rest | The purpose, the first steps or the list of documents changes | Details that another document holds |
-| `AGENTS.md` | Rules, commands and risky areas, for people and agents. `CLAUDE.md` only imports it | A rule, a command or a risky area changes | Reasons and explanations; how the system works |
+| `README.md` | What the project is, how to start it, and links to the rest | The purpose or the first steps change, or a document is added or removed | Details that another document holds |
+| `AGENTS.md` | Rules, commands and risky areas, for people and agents, and what is different from this standard. `CLAUDE.md` only imports it | One of these changes | Reasons and explanations; how the system works |
 | `docs/architecture.md` | How the system works now: its parts, how they work together, and where data lives | A part, a connection or a flow of data changes | Plans, history, and why something was chosen: link to the ADR |
 | `docs/development.md` | Local setup, tests, debugging and common problems | Setup, tools, ports or tests change, or a problem comes up twice | Deployed environments |
 | `docs/decisions.md` | Product and workflow choices that later work must respect | Such a choice is made, changed or dropped | Choices that matter to one item only, and major technical decisions |
-| `docs/adr/` | Major technical decisions, one file each, with context and consequences | Such a decision is made. An accepted ADR is not rewritten: a new one replaces it, and the old one says so | Choices that are easy to reverse; how things work now |
-| `docs/items/`, or the folder that the project's settings name | One file for each item: scope, plan, notes and outcome | The item is worked on | Anything that must stay true after the item is finished |
+| `docs/adr/` | Major technical decisions, one file each, with context and consequences | Such a decision is made; the first one creates the folder. A later decision gets a new ADR, and the old one says what replaced it | Choices that are easy to reverse; how things work now |
+| `docs/items/`, or the folder that `itemsDir` names in `.rickshaw/project.json` | One file for each item: scope, plan, notes and outcome | The item is worked on | Anything that must stay true after the item is finished |
 
 ## Only when needed
 
@@ -35,12 +43,11 @@ Rickshaw installs this file and replaces it on an upgrade, so do not edit it. A 
 | `docs/domain-model.md` | It has complex business rules | The terms and rules that are true now, by subject | A rule or a term changes | Sections by version; rules that no longer apply |
 | `docs/api.md` | Others call its API | How to sign in, conventions, errors, and where the list of endpoints is | A convention or a promise to callers changes | A list of endpoints written by hand, if it can be generated |
 | `docs/design-system.md` | It has a substantial user interface | Components, styles, and when to use which | A shared component or style changes | Screens that exist once |
-| `docs/specs/` | A feature needs more detail than its item can hold | How one feature behaves | The feature changes | Features that do not exist; tasks |
-| `docs/plans/` | Work spans several items | How the items fit together | The plan changes. When the work is finished, it stays as history | Status, which is in the tracker |
-| `docs/ideas/` | One person works on the project and has ideas to keep | A proposal before there is an item, with its status on the first line | The idea is discussed or decided | Decided work, which is in the tracker |
+| `docs/specs/` | There is something to put in it | How one feature behaves. It is written on the branch that builds the feature, so it is true once that is merged | The feature changes | Features that nobody is building; tasks |
+| `docs/plans/` | There is something to put in it | How a larger piece of work is divided, and why | The plan changes. When the work is finished, it stays as history | Status, which is in the tracker |
+| `docs/ideas/` | There is something to put in it | A proposal before there is an item, with its status on the first line | The idea is discussed or decided | Decided work, which is in the tracker |
+| `docs/decisions-archive.md` | A choice in `docs/decisions.md` no longer applies | Those choices, with their IDs and what replaced them | A row moves here | Choices that still apply |
 | A README for a service | The repository has several services | What that service does, and how to run and test it alone | The service changes | What is true for the whole project |
-
-Specs describe what exists. Plans and ideas are not living documents, so they may describe what does not exist yet.
 
 ## Where a choice is recorded
 
@@ -68,5 +75,5 @@ Do this as a change of its own, with a review. Move a fact, do not copy it. Corr
 | A guide on handling secrets | `docs/operations.md` |
 | Roadmap, work log, handover notes | Stay where they are, marked as history |
 | A domain document organised by version | Rewritten to describe only what is true now |
-| A long decision log | Rows that pass the test stay. Rows that matter to one item go to its file, and those that no longer apply to the archive |
+| A long decision log | Rows that pass the test above stay. The others go where the table above says, and those that no longer apply to the archive |
 | The project's own copy of a documentation standard | Its exceptions to `AGENTS.md`, under "Documents". Then the copy can go |
