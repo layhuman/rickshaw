@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { Git } from "../lib/git.mjs";
 import { familyOf, readRun, stopRun } from "../lib/launch.mjs";
-import { fakeTool, git, planSecond, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
+import { fakeTool, git, planSecond, planned, rickshaw, rickshawLater, treeOf, untilWorkersEnded, write } from "./helpers.mjs";
 
 const GLM = { tool: "kilo", model: "zai/glm-flash", commands: ["pnpm *"] };
 const settings = (worker = {}) => ({ workers: { glm: { ...GLM, ...worker } } });
@@ -326,10 +326,10 @@ ${STUBBORN}`);
 
 test("the time limit also ends helpers that ignore a polite request", async (t) => {
   fakeTool(t, "kilo", STUBBORN);
-  const root = planned(t, settings({ timeout: 0.1 }));
+  const root = planned(t, settings({ timeout: 0.25 }));
   rickshaw(root, "part", "24", "1", "--worker", "glm");
   const pids = await pidsOf(root, "GH-24-p1");
-  assert.match(rickshaw(root, "wait", "24", "--timeout", "0.5").out, /longer than 0\.1 minutes/);
+  assert.match(rickshaw(root, "wait", "24", "--timeout", "0.5").out, /longer than 0\.25 minutes/);
   assertGone(pids);
 });
 
@@ -349,7 +349,7 @@ test("stop never ends another process that has the recorded number", async (t) =
   t.after(() => other.kill());
   const state = JSON.stringify({ pid: other.pid, worker: "glm", started: "now" });
   write(root, ".git/rickshaw/GH-24-p1.json", state);
-  await assert.rejects(stopRun(Git.open(root), "GH-24-p1", { answer: 0.5 }), /Nothing was stopped: process \d+[\s\S]*delete .*GH-24-p1\.json[\s\S]*rickshaw blocked/);
+  await assert.rejects(stopRun(Git.open(root), "GH-24-p1", { answer: 0.5 }), /Nothing was stopped, because process \d+ does not answer[\s\S]*not the process itself[\s\S]*delete .*GH-24-p1\.json[\s\S]*rickshaw blocked/);
   assert.equal(other.exitCode ?? other.signalCode, null);
   process.kill(other.pid, 0);
   assert.deepEqual(fs.readdirSync(path.join(root, ".git/rickshaw")), ["GH-24-p1.json"]);
@@ -377,12 +377,60 @@ test("stop says so when there is nothing to stop, and changes nothing", (t) => {
 });
 
 test("the family of a worker is followed when parents end, and a number that was used again is left alone", () => {
-  const one = (pid, parent, group, started = 1000, isZombie = false) => ({ pid, parent, group, started, isZombie });
-  const family = new Map();
-  // 10 is the tool, 11 a helper in its group, 12 leads a group of its own, 13 is in that group. 90 is a stranger.
-  assert.deepEqual(familyOf(10, [one(13, 12, 12), one(10, 5, 10), one(11, 10, 10), one(12, 10, 12), one(90, 1, 90)], family).sort(), [10, 11, 12, 13]);
-  // 10 and 12 have ended, 13 has started 14, and 11 waits to be cleared away.
-  assert.deepEqual(familyOf(10, [one(11, 1, 10, 1000, true), one(13, 1, 12, 2000), one(14, 13, 12), one(90, 1, 90)], family).sort(), [13, 14]);
-  // A stranger has got the number 13, and has a child.
-  assert.deepEqual(familyOf(10, [one(13, 1, 13, 9000), one(15, 13, 13, 9000), one(90, 1, 90)], family), []);
+  const one = (pid, parent, group, started = "a", isMarked = false) => ({ pid, parent, group, started, isMarked, isZombie: false });
+  const family = new Map([[10, "a"]]);
+  // 10 is the tool, 11 a helper in its group, 12 leads a group of its own, 13 is in that group, 20 only has the mark. 90 is a stranger.
+  assert.deepEqual(familyOf([one(13, 12, 12), one(10, 5, 10), one(11, 10, 10), one(12, 10, 12), one(20, 1, 20, "a", true), one(90, 1, 90)], family).sort(), [10, 11, 12, 13, 20]);
+  // 10, 12 and 20 have ended, 13 has started 14, and 11 waits to be cleared away.
+  assert.deepEqual(familyOf([{ ...one(11, 1, 10), isZombie: true }, one(13, 1, 12), one(14, 13, 12, "b"), one(90, 1, 90)], family).sort(), [13, 14]);
+  // A stranger has got the number 13, and has a child. Another one has got 12.
+  assert.deepEqual(familyOf([one(13, 1, 13, "c"), one(15, 13, 13, "c"), one(12, 1, 12, "c"), one(90, 1, 90)], family), []);
+});
+
+test("a request to stop another run is left alone", async (t) => {
+  fakeTool(t, "kilo", 'for (let i = 0; i < 1200 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));');
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  const project = Git.open(root);
+  const { pid } = readRun(project, "GH-24-p1");
+  write(root, ".git/rickshaw/GH-24-p1.stop", JSON.stringify({ pid, started: "earlier" }));
+  // Long enough for several looks at it, however slow the start was.
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  assert.equal(readRun(project, "GH-24-p1").alive, true);
+  assert.ok(fs.existsSync(path.join(root, ".git/rickshaw/GH-24-p1.stop")));
+  write(treeOf(root, "GH-24-p1"), "go", "");
+  assert.match(rickshaw(root, "wait", "24", "--timeout", "0.5").out, /ended with exit code 0/);
+});
+
+test("stop also ends a background program whose own parent has ended", { skip: process.platform !== "linux" }, async (t) => {
+  fakeTool(t, "kilo", `const { spawnSync } = await import("node:child_process");
+const { stdout } = spawnSync("setsid", ["sh", "-c", "sleep 60 >/dev/null 2>&1 & echo $!"], { encoding: "utf8" });
+fs.writeFileSync("pids.tmp", JSON.stringify([process.pid, Number(stdout)]));
+fs.renameSync("pids.tmp", "pids");
+setInterval(() => {}, 1000);`);
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  const pids = await pidsOf(root, "GH-24-p1");
+  for (const pid of pids) process.kill(pid, 0);
+  const stopped = rickshaw(root, "stop", "GH-24-p1");
+  assert.equal(stopped.code, 0, stopped.err);
+  assertGone(pids);
+});
+
+test("the clean-up of these tests waits until a worker that has signalled has also ended", async (t) => {
+  // After its signal, it works until the test lets it go.
+  fakeTool(t, "kilo", `git("commit", "-q", "--allow-empty", "-m", "work"); rickshaw("done");
+for (let i = 0; i < 1200 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));`);
+  const root = planned(t, settings());
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  assert.equal(rickshaw(root, "wait", "24", "--timeout", "0.5").code, 0);
+  const { pid } = readRun(Git.open(root), "GH-24-p1");
+  let isOver = false;
+  const over = untilWorkersEnded(root).then(() => (isOver = true));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(isOver, false);
+  process.kill(pid, 0);
+  write(treeOf(root, "GH-24-p1"), "go", "");
+  await over;
+  assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 });
