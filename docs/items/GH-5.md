@@ -140,4 +140,11 @@ No parts: the code is small, and the text needs the same judgement as the scope.
 
 ## Outcome
 
-<!-- Written when the work is finished: what changed, which checks ran, who reviewed it, what is left. -->
+- **Changed:** `rickshaw install` adds the documentation standard as `.rickshaw/documentation.md` and updates it like the skills. It applies once a project's `AGENTS.md` links to it, and `install` prints the lines to add. The lead and worker skills say who keeps which document up to date. Version 0.10.0.
+- **Also changed in `install`:** it looks for everything in its way before it writes, writes each file whole or not at all, and says what was written if it fails part-way. Even with `--force`, it does not replace a folder, write through a link to another file, or put both kinds of skills in one place.
+- **Added to the approved text of the standard:** what a row in `docs/decisions.md` holds, that a new ADR replaces an old one, the meaning of four words, and two rows about moving existing documents.
+- **Also fixed:** the clean-up of the tests took a worker for ended when its state file was half written.
+- **Checks:** `npm test` passes on Linux: 181 of 181. The result on Windows is in the pull request. The tests with links and permissions do not run there.
+- **Review:** a fresh subagent, three rounds, in throwaway projects. It found 11 points, then 5, then 3 small ones that should not stop a push. All but one are dealt with; the last fixes have not been reviewed again.
+- **Not confirmed:** macOS, and how well real agents follow the new instructions in the skills.
+- **Left:** a `project.json` that may not be read still gives a plain system error. This repository's own documents do not follow the standard yet.

@@ -140,6 +140,15 @@ test("what is in the way of a file stops the install before it changes anything,
       fs.mkdirSync(path.join(root, ".claude"));
       fs.symlinkSync("../.agents/skills", path.join(root, ".claude/skills"));
     };
+    cases["one skill for both"] = (root) => {
+      write(root, ".agents/skills/rickshaw-lead/notes.md", "mine");
+      fs.mkdirSync(path.join(root, ".claude/skills"), { recursive: true });
+      fs.symlinkSync("../../.agents/skills/rickshaw-lead", path.join(root, ".claude/skills/rickshaw-lead"));
+    };
+    cases["one folder, before there are skills"] = (root) => {
+      fs.mkdirSync(path.join(root, ".agents"));
+      fs.symlinkSync(".agents", path.join(root, ".claude"));
+    };
     if (process.getuid() !== 0) cases["a folder without permission"] = (root) => fs.chmodSync(path.join(root, ".rickshaw"), 0o500);
   }
   for (const [name, prepare] of Object.entries(cases)) {
@@ -175,6 +184,7 @@ test("a failure part-way leaves whole files only, names what was written, and th
   assert.equal(failed.code, 1);
   assert.match(failed.err, /stopped part-way[\s\S]*\d+ of 13 files were written:\n- \.agents[\s\S]*The others are as they were/);
   assert.equal(read(root, LEAD), lead);
+  assert.match(rickshaw(root, "install", "--force").err, /run `rickshaw install --force` again/);
   fs.rmSync(draft, { recursive: true });
   assert.equal(rickshaw(root, "install").code, 0);
 });
