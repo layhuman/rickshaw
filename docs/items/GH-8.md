@@ -57,9 +57,14 @@ After every write, the issue is read back.
 
 ## Notes
 
-- The plan is proposed; the owner has not approved it yet.
+- The owner replaced the token and approved the steps on 2026-12-23.
 - Not covered by one account: refusing to claim an issue that someone else holds. The stand-in tests cover it.
 
 ## Outcome
 
-<!-- Written when the work is finished: what changed, which checks ran, who reviewed it, what is left. -->
+- **Trial, 2026-12-23:** every step of the plan worked on the owner's real project, and was confirmed by reading the issue back: creating, claiming, releasing, claiming again, and all eight statuses. The test issue is left as Dropped. Before it, `rickshaw doctor` found no problem there.
+- **Differences:** the adapter needed no change. The stand-in was too lenient: it returned fields that a request had not asked for, had no `$type` on most objects, and had no custom fields that the adapter does not know. It now behaves like the real server there, and a new test fails without that.
+- **Documents:** the README and the design document no longer say that writing is untried.
+- **Version:** unchanged, because no command or skill changed.
+- **Checks:** `npm test` passes on Linux. The result on Windows is in the pull request.
+- **Not tried:** refusing an issue that someone else holds needs a second account, and a server outside `youtrack.cloud` was not used.
