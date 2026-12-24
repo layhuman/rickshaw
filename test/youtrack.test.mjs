@@ -24,6 +24,18 @@ function make(options) {
 
 trackerContract("YouTrack", make, { hasLoose: false });
 
+test("the stand-in for YouTrack returns only what a request asks for, as the real server does", () => {
+  const { fake, seed } = make();
+  const id = seed({ title: "x", assignees: ["ana"] });
+  const ask = (path) => JSON.parse(fake.send("GET", path).text);
+  assert.deepEqual(ask(`issues/${id}?fields=idReadable`), { $type: "Entity", idReadable: id });
+  assert.deepEqual(ask(`issues/${id}`), { $type: "Entity" });
+  const { customFields } = ask(`issues/${id}?fields=customFields(name,value(login))`);
+  assert.deepEqual(customFields.find(({ name }) => name === "Assignee"), { $type: "SingleUserIssueCustomField", name: "Assignee", value: { $type: "Entity", login: "ana" } });
+  assert.deepEqual(customFields.find(({ name }) => name === "State").value, { $type: "Entity" });
+  assert.ok(customFields.length > 3);
+});
+
 test("YouTrack: the order is priority first, then age, over more than one page", () => {
   const { tracker, fake } = make();
   for (let i = 1; i <= 205; i += 1) fake.add({ title: `n${i}`, priority: i === 203 ? "Critical" : "Normal" });
