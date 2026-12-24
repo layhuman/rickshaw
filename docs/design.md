@@ -1,7 +1,7 @@
 # Rickshaw: design
 
 Created: 2026-12-22 11:50 UTC (17:20 IST)
-Status: approved by the owner on 2026-12-22. Checked against version 0.8.0 on 2026-12-23.
+Status: approved by the owner on 2026-12-22. Checked against version 0.9.0 on 2026-12-24.
 
 What is marked **Planned** does not exist yet. The number after it is its item in this repository's tracker. Everything else exists: as a command, as a rule in the skills, or as advice to the people who use Rickshaw. Commands enforce only what this document says they refuse.
 
@@ -139,6 +139,8 @@ A worker:
 
 **A worker started with `--worker` that stops without a signal** counts as blocked, and the lead is told where its log is. This covers a used-up quota, a crash and a time limit. Rickshaw cannot notice this for other workers: their part stays "running". GH-13 is to decide what to show then.
 
+**A started worker can be stopped** with `rickshaw stop <part>`. The lead may do this without asking, because no work is lost, and says so afterwards. The command never ends a process by its recorded number, because that number may belong to another program by now. It leaves a request in the `.git` folder that all worktrees share. The supervisor, which started the tool, sees it and ends the tool and what it started, in the same way as at the time limit. If that fails, it tries again. If no supervisor answers, nothing is stopped, and the command says what to do. On Linux, what a worker starts carries a mark in its environment, so it is found even after its own parent has ended, unless it cleared its environment or runs as another user. That includes a shared background service that the worker was the first to start. On macOS and Windows, such a process, for example a server started in the background, may keep running.
+
 **The developer can follow the workers** with `rickshaw watch <ID>`. Started workers have no window, so their steps go to a log as they happen, as plain lines with the time.
 
 **Signals are branches,** so they work in every tool:
@@ -240,6 +242,7 @@ The first is a setting, `maxParts`, counted over all items. The others are advic
 | `rickshaw try <name>` | Opens an experiment; without a name, lists them |
 | `rickshaw items` | Shows your items in progress, and what is ready to start; with `--all`, every item |
 | `rickshaw part <ID> <n>` | Gives a worker a branch and a worktree, and prints its prompt; with `--worker <name>`, starts that worker |
+| `rickshaw stop <part>` | Ends a worker that was started with `--worker`, and what it started. Its work stays, and the part shows as blocked |
 | `rickshaw return <part> <file>` | Sends a part back with findings or an answer; also takes `--worker` |
 | `rickshaw move <ID> <status>` | Changes a status in the tracker |
 | `rickshaw status <ID>` | Shows which parts are ready, blocked or still running |
@@ -322,11 +325,11 @@ When moving from an older setup, open items become tracker issues with their sco
 
 ## Rollout
 
-As of 2026-12-23:
+As of 2026-12-24:
 
 | Step | State |
 | :--- | :--- |
-| 1. Build the core | Done, up to version 0.8.0. The rest is marked Planned above |
+| 1. Build the core | Done, up to version 0.9.0. The rest is marked Planned above |
 | 2. Try it on a first project, with GitHub Projects | Under way. Six items are merged. The old workflow has been moved out |
 | 3. Use it on this repository | Since version 0.5.1. The first item was GH-2 |
 | 4. Move a second project over, with YouTrack | Being set up on the owner's computer. It is the first test of YouTrack in real work |

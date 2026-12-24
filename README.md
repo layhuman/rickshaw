@@ -4,7 +4,7 @@ A way of working for building software with LLM agents, alone or as a team.
 
 You talk to one **lead** session. It claims an item from your tracker, plans it with you, and hands parts to up to three **workers**, each in its own git worktree. Workers can run in other agent tools, because everything they exchange goes through git. The lead reviews and merges their work, tests it, and opens a pull request when you approve.
 
-> **Version 0.8.** It is used on this repository and on one other project, where several items have been merged, using GitHub Projects. Parts built at the same time have not been tried on real work. It also supports YouTrack: creating, claiming and releasing an item and every status have been tried on a real project, with one test issue.
+> **Version 0.9.** It is used on this repository and on one other project, where several items have been merged, using GitHub Projects. Parts built at the same time have not been tried on real work. It also supports YouTrack: creating, claiming and releasing an item and every status have been tried on a real project, with one test issue.
 
 What working this way is like, and what to look at when you approve something, is in the [guide for the person who steers](docs/guide.md). The reasons behind it are in [docs/design.md](docs/design.md).
 
@@ -110,6 +110,8 @@ Workers in `.rickshaw/project.json` are for the whole team. Put your own in `.ri
 `maxParts` and `atOnce` count the items in this folder of the project and its worktrees. A second clone counts for itself.
 
 To see what the workers of an item are doing, run `rickshaw watch GH-24` in a terminal. It shows each file they open or change, each command and what they say, until they have stopped. Stopping `watch` with Ctrl+C does not stop the workers. A Claude worker's log also names its session, which you can open with `claude --resume <session>` in the worktree once the worker has stopped.
+
+To stop a worker, for example one that goes round in circles, run `rickshaw stop GH-24-p1`, or ask the lead. It ends the worker and what it started. Commits and uncommitted changes stay in the worktree, and the part can be sent back with better instructions. On macOS and Windows, a program whose own parent has already ended, such as a server started in the background, may keep running. A shared background service that the worker was the first to start, such as a build daemon, can be ended too.
 
 The worker may read and edit files in its worktree. Every command that is not allowed is refused, including `git push`, and so are web access and your MCP servers. This prevents accidents; it is not a sandbox. A command such as `pnpm *` can run any script in the project.
 
