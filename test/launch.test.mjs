@@ -388,18 +388,27 @@ test("the family of a worker is followed when parents end, and a number that was
 });
 
 test("a request to stop another run is left alone", async (t) => {
-  fakeTool(t, "kilo", 'for (let i = 0; i < 1200 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));');
+  fakeTool(t, "kilo", 'fs.writeFileSync("up", ""); for (let i = 0; i < 1200 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));');
   const root = planned(t, settings());
   rickshaw(root, "part", "24", "1", "--worker", "glm");
   const project = Git.open(root);
   const { pid } = readRun(project, "GH-24-p1");
   write(root, ".git/rickshaw/GH-24-p1.stop", JSON.stringify({ pid, started: "earlier" }));
-  // Long enough for several looks at it, however slow the start was.
+  // Once the tool is up, its supervisor looks for requests twice a second.
+  for (let i = 0; i < 600 && !fs.existsSync(path.join(treeOf(root, "GH-24-p1"), "up")); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));
   await new Promise((resolve) => setTimeout(resolve, 3000));
   assert.equal(readRun(project, "GH-24-p1").alive, true);
-  assert.ok(fs.existsSync(path.join(root, ".git/rickshaw/GH-24-p1.stop")));
   write(treeOf(root, "GH-24-p1"), "go", "");
   assert.match(rickshaw(root, "wait", "24", "--timeout", "0.5").out, /ended with exit code 0/);
+  assert.ok(fs.existsSync(path.join(root, ".git/rickshaw/GH-24-p1.stop")));
+});
+
+test("processes that could not be ended are named wherever the part is shown", (t) => {
+  const root = planned(t);
+  rickshaw(root, "part", "24", "1");
+  write(root, ".git/rickshaw/GH-24-p1.json", JSON.stringify({ pid: 2 ** 30, worker: "glm", started: "now", ended: "now", reason: "it ran longer than 60 minutes", left: [4242] }));
+  assert.match(rickshaw(root, "status", "24").out, /longer than 60 minutes, but these processes that it started could not be ended: 4242/);
+  assert.match(rickshaw(root, "stop", "GH-24-p1").err, /not running any more[\s\S]*could not be ended: 4242/);
 });
 
 test("stop also ends a background program whose own parent has ended", { skip: process.platform !== "linux" }, async (t) => {
