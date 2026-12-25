@@ -8,7 +8,7 @@ This is the easiest thing to get wrong here.
 
 | | Source: what you change | Installed copy: what you use |
 | :--- | :--- | :--- |
-| Skills | `skills/rickshaw-*/SKILL.md` | `.agents/skills/` and `.claude/skills/`. Never edit them |
+| Skills | `skills/rickshaw-*/SKILL.md`, and `optional-skills/rickshaw-*/SKILL.md` for those a project has to choose | `.agents/skills/` and `.claude/skills/`. Never edit them |
 | Command | `bin/`, `lib/` | `rickshaw`, installed from `main` |
 
 - Follow the installed skills and run the installed `rickshaw`, even while you change the source. A half-finished change must not affect the work, here or in other projects. Do not use `npm link`.
