@@ -164,7 +164,7 @@ A worker:
 
 `rickshaw done` and `rickshaw blocked "<question>"` create them. `rickshaw wait` returns when every part is ready, as soon as a worker is blocked, or when the time runs out. With `--any` it also returns at the first part that is ready. If the lead session closes, a new one runs `rickshaw status` and carries on.
 
-**Review.** The lead reruns the checks itself and does not rely on the worker's report. Findings go back to the worker as a numbered list. If a part fails review twice, the lead tells the developer, and takes it over or gives it to a stronger model.
+**Review.** The lead reruns the checks itself and does not rely on the worker's report. The `rickshaw-review` skill holds the checklist, for the lead and for a fresh reviewer alike. A reviewer gets the item and the diff, but no explanation from the author, and edits nothing. Findings are blockers, should-fix or nits. A blocker is fixed, or the developer decides about it, before the change goes any further. Findings go back to the worker as a numbered list. If a part fails review twice, the lead tells the developer, and takes it over or gives it to a stronger model.
 
 **Who writes the code.** When work is delegated, the lead writes no code apart from the shared pieces in step 4 and any part it takes over. Otherwise it would be reviewing its own work. Code the lead does write is reviewed by a fresh session. In live mode, the lead writes the code.
 
@@ -279,10 +279,11 @@ On Windows, projects also need fixed line endings in `.gitattributes`, short wor
 | `rickshaw-intake` | Turning new work into items |
 | `rickshaw-lead` | Leading items to a merged pull request; it hands over to `rickshaw-pr` for the pull request itself |
 | `rickshaw-worker` | Building one part |
+| `rickshaw-review` | Reviewing a change independently: a worker's part, a risky change, or code the lead wrote itself |
 | `rickshaw-release` | Updating the tracker after a deployment |
 | `rickshaw-pr` | Taking a branch through its pull request, with or without an item: approval, CI failures, review comments, changes from `main` |
 
-Skills about one project's code, such as how to commit, review, change its schema or check its screens, belong to the project layer.
+Skills about one project's code, such as how to commit, change its schema or check its screens, belong to the project layer. The review skill is in the core because its checklist is the same everywhere. What is special to a project, such as its risky areas, it reads from the project's own rules.
 
 **Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`. It also stops, even with `--force`, if a folder or a link is in the place of a file, if it may not write somewhere, or if a link makes a skill in `.claude/skills` the same file as the one in `.agents/skills`.
 

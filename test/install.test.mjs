@@ -15,7 +15,7 @@ test("install adds the skills, a Claude Code wrapper for each, and leaves settin
   const result = rickshaw(root, "install");
   assert.equal(result.code, 0, result.err);
   assert.equal(fs.readFileSync(path.join(root, ".rickshaw/.gitignore"), "utf8"), "local.json\n");
-  for (const name of ["rickshaw-intake", "rickshaw-lead", "rickshaw-pr", "rickshaw-release", "rickshaw-worker"]) {
+  for (const name of ["rickshaw-intake", "rickshaw-lead", "rickshaw-pr", "rickshaw-release", "rickshaw-review", "rickshaw-worker"]) {
     assert.match(fs.readFileSync(path.join(root, `.agents/skills/${name}/SKILL.md`), "utf8"), new RegExp(`^---\nname: ${name}\n`));
     assert.match(fs.readFileSync(path.join(root, `.claude/skills/${name}/SKILL.md`), "utf8"), new RegExp(`^---\nname: ${name}\n[\\s\\S]*\\.agents/skills/${name}/SKILL\\.md`));
   }
@@ -182,7 +182,7 @@ test("a failure part-way leaves whole files only, names what was written, and th
   fs.mkdirSync(draft);
   const failed = rickshaw(root, "install");
   assert.equal(failed.code, 1);
-  assert.match(failed.err, /stopped part-way[\s\S]*\d+ of 13 files were written:\n- \.agents[\s\S]*The others are as they were/);
+  assert.match(failed.err, /stopped part-way[\s\S]*\d+ of 15 files were written:\n- \.agents[\s\S]*The others are as they were/);
   assert.equal(read(root, LEAD), lead);
   assert.match(rickshaw(root, "install", "--force").err, /run `rickshaw install --force` again/);
   fs.rmSync(draft, { recursive: true });

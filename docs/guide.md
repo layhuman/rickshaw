@@ -142,7 +142,7 @@ You choose for each item, and you can switch at any time.
 | Who writes the code | The lead | Workers, or the lead if it is small |
 | Say | "Lead GH-24. I want to do it live." | "Lead GH-24." |
 
-The lead may not be the only one to review code it wrote itself, in live or in planned work. A fresh session, or a helper that the lead starts for this, reviews it before the push. The same goes for every risky change. Do not skip it.
+The lead may not be the only one to review code it wrote itself, in live or in planned work. A fresh session, or a helper that the lead starts for this, reviews it before the push, with the `rickshaw-review` skill. The same goes for every risky change. Do not skip it.
 
 For a change of a few lines you may need no item at all. Your project's rules say how such changes are made. When it is finished, say "Open a pull request for this branch": the same questions and approvals follow as for an item.
 
