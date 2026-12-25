@@ -26,10 +26,21 @@ The project's own rules (`AGENTS.md` and what it links) add to this skill, for e
 | :--- | :--- |
 | Clear, and one pull request can finish it | An item with the status Todo |
 | Needs a product, design or technical decision first | An item with the status Decide. Its text holds the question, the choices and your recommendation |
-| Too large for one pull request | Several items. Each leaves the main branch working. Name what an item depends on |
+| Too large for one pull request | Several items. Each leaves the main branch working. Name what an item depends on. For three or more, see "A plan for several items" |
 | A small change the user wants right now | No item. Say so, and suggest making it directly in the way the project allows |
 
 Ask only about what you cannot find out yourself, and never about something already decided.
+
+### A plan for several items
+
+When you split one piece of work into three or more items, or its later items need shared context, offer to write a plan in `docs/plans/<name>.md`, unless the project's rules name another place. A single item needs none: its plan goes in its item file. Unrelated items that arrive together need none either.
+
+Directly under its title, the plan has the line `Status: active`. Then come the goal, the decisions and constraints that the items share, the items in order, and what it does not cover. Do not repeat the status or the full scope of an item. Name the plan's path in the text of every item.
+
+Agree with the user how the plan reaches the main branch:
+
+- **The items start one after another:** put the whole draft at the end of the first item's text, under the heading `Draft of docs/plans/<name>.md`. The lead of that item adds the file to its pull request.
+- **Several start at the same time:** the plan goes first. Once the items have IDs, write the file on a small branch and take it through the `rickshaw-pr` skill. Suggest starting the items when it is merged.
 
 ## 4. Write each item
 
@@ -44,10 +55,11 @@ The tracker may be public. Leave out passwords, customer data and anything else 
 
 ## 5. Agree and add
 
-1. Show the user the list: title, status, one line about each, and the order you suggest. Wait for approval.
+1. Show the user the list: title, status, one line about each, and the order you suggest. If there is a plan for several items, show its draft too. Wait for approval.
 2. For each item, write its text to a file outside the repository and run `rickshaw add "<title>" <file>`, with `--status Decide` where it applies. For an issue that exists but is not on the board, run `rickshaw move <ID> Todo`, or Decide.
 3. If a command fails, check with `rickshaw items --all` what was created before you run it again.
-4. Give the user the IDs. The order of the board is the priority, and new items may land at the end. Tell the user which ones to move, and where.
+4. If there is a plan, fill in the IDs of its items. If the draft is in the first item's text, correct it there with the tracker's own tool.
+5. Give the user the IDs. The order of the board is the priority, and new items may land at the end. Tell the user which ones to move, and where.
 
 ## When a question is answered
 
