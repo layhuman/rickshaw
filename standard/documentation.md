@@ -42,6 +42,7 @@ What a project tells its agents has four layers. Small and medium projects usual
 | The project's `verify` command and CI | What must hold without exception, and rules that agents keep breaking | A program can check it |
 
 - `AGENTS.md` links every file in `.agents/rules/` and says when to read it: "When you change sign-in, read `.agents/rules/auth.md`". Do not rely on settings at the top of such a file that make one tool load it by itself (`trigger:`, `paths:`, `globs:`), because other tools ignore them.
+- Rules about approval and risky areas stay in `AGENTS.md`, even if the details are elsewhere.
 - Do not write rules files for the workflow, which Rickshaw's skills hold, or for general principles.
 - Hooks of one agent tool can help, but are never the only protection.
 - Never put a rule only in `CLAUDE.md`, or a skill only in `.claude/skills/`: other tools would not see it.
