@@ -69,7 +69,7 @@ Decisions:
 
 ## Notes
 
-- Trial B: the project that the owner named had been migrated already. So a fresh agent repeated the migration in an isolated clone, from the commit before it. It had no access to the tracker or a remote. The owner still has to say whether this meets the acceptance check.
+- Trial B: the project that the owner named had been migrated already. So a fresh agent repeated the migration in an isolated clone, from the commit before it. It had no access to the tracker or a remote. The owner decided that this meets the acceptance check.
 - Trial B is finished, in three rounds. The agent found the check command that hid failures by itself, wrote out every open item in full, and replaced the old rules on a branch. The lead recounted the old list and compared the old rules with the new ones: no rule about safety or approval was lost. Only written down, not done: every change to the tracker, the trial item, and the review by a fresh session. The lead answered as the owner, from the project's own later records where they had an answer.
 - Trial A is finished, in three rounds. No risky area or approval rule was invented, and what the owner did not know stayed out of `AGENTS.md`. It could not try the tracker, the review or the first item. Its remarks are worked into the guide.
 - Found on the way, not part of this item: `rickshaw install` says "commit these files on the main branch", but the guide and `rickshaw-setup` use a small branch. The README names version 0.10.
@@ -83,5 +83,5 @@ Decisions:
 - **Not tried with the guide:** changing a real tracker, the trial item, pull requests, CI, upgrading, and joining as a new person. The texts corrected after the trials were not followed by another agent. The joining guide was checked against the code, and its token commands were run in bash on WSL. macOS and native Windows are not confirmed, and the guide says so.
 - **Review:** a fresh subagent that followed `rickshaw-review`, three rounds. The first found a dead end when continuing an older branch, and ways to lose items or loosen an approval. All are fixed. The third found one small point, corrected as it suggested.
 - **Checks:** `npm test` passes on Linux: 200 of 200. Relative links and anchors resolve. The result on Windows is in the pull request.
-- **Open for the owner before the merge:** whether trial B meets the acceptance check, although it was a replay.
+- **Decided by the owner:** the replay counts as the real migration that trial B asks for.
 - **Left, not in the tracker yet:** the message of `rickshaw install` about the main branch, the version in the README, and a pass line by line in `rickshaw-setup`; see the Notes.
