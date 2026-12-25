@@ -317,27 +317,16 @@ The core skills tell agents to follow the project's rules as well, so a project 
 
 ## Setting up a project
 
-**Planned (GH-4):** a guide that an agent follows to do this. It covers what comes before `rickshaw install`, moving from an older setup, and the first item. For the project layer it hands over to the `rickshaw-setup` skill, which exists. Until then, the README explains the settings. The steps:
+[setup.md](setup.md) is the guide that an agent follows. It covers what comes before `rickshaw install`, the tracker, the first item, moving from an older workflow, and upgrading. For the project layer it hands over to the `rickshaw-setup` skill, so that the recipe for `AGENTS.md` has one home. The agent never guesses a risky area or an approval rule. If it does not know, it asks.
 
-1. **Inspect** the languages, test and lint commands, CI, services, migrations and existing agent rules.
-2. **Ask** what the code cannot show: solo or team, who owns the risky areas, which tracker, how deploys work, and what must never happen without approval.
-3. **Draft** the project layer. Each entry says whether it was found in the code or told by a person.
-4. **Prove it:** run the verify command, then take one small item through the whole flow.
-5. **Get approval** through a pull request.
+Two choices behind its order:
 
-The agent never guesses a risky area or an approval rule. If it does not know, it asks.
-
-When moving from an older setup, open items become tracker issues with their scope and acceptance checks; items already under way also get an item file. Finished work and old logs are archived as they are.
+- **The check command comes first.** Workers, reviews and merges all rely on it, and one that hides failures looks like one that passes.
+- **When moving from an older workflow, the old one goes last.** A trial item shows whether Rickshaw suits the project while everything else goes on as before. The open items get their full text in the tracker before the roadmap becomes history, or their scope would be lost. Finished work and old logs stay as they are.
 
 ## Joining a project
 
-**Planned (GH-4):** a guide for this. Until then, the README explains how to install the command and set up a token.
-
-**The project owner** gives access to the repository, the tracker and staging, but no production secrets. They also set up branch protection and area owners.
-
-**Each person, once:** install the tools, sign in to GitHub, set their git identity, create their own tracker token, clone the project and start it. `rickshaw doctor` checks the tools, the sign-ins and the settings. Connecting the tracker's MCP server is optional.
-
-**Each person, on the first day:** read the [guide for the person who steers](guide.md), take one small item from claim to merge, and review one teammate's pull request.
+[joining.md](joining.md) is the guide for a new teammate: access, tools, tokens, `rickshaw doctor` and the first day. The project owner gives access to the repository, the tracker and staging, but no production secrets. They also set up branch protection and area owners.
 
 ## Documents
 
@@ -345,8 +334,8 @@ When moving from an older setup, open items become tracker issues with their sco
 | :--- | :--- | :--- |
 | [README.md](../README.md): what Rickshaw is, settings, workers, upgrading | People | Exists |
 | [guide.md](guide.md): a day in the flow, writing good items, steering, approving | People | Exists |
-| Joining a project | People and agents | **Planned (GH-4)** |
-| Setting up a project, with an example project layer, moving from an older setup, and upgrading | Agents | **Planned (GH-4)** |
+| [joining.md](joining.md): access, tools, tokens and the first day | People and agents | Exists |
+| [setup.md](setup.md): setting up a project, with an example `AGENTS.md`, moving from an older workflow, and upgrading | Agents | Exists |
 | Adding a tracker adapter or a worker's launcher | Contributors | Not written, no item yet. The comments in `lib/trackers/index.mjs` and `lib/launch.mjs` are the start |
 | [documentation.md](../standard/documentation.md): the documentation standard that `rickshaw install` puts into projects | Agents and people | Exists. This repository's own documents do not follow it yet |
 

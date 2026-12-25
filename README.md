@@ -8,7 +8,12 @@ You talk to one **lead** session. It claims an item from your tracker, plans it 
 
 What working this way is like, and what to look at when you approve something, is in the [guide for the person who steers](docs/guide.md). The reasons behind it are in [docs/design.md](docs/design.md).
 
+- **Your project does not use Rickshaw yet,** or has an older workflow: ask your agent to follow [Setting up a project](docs/setup.md).
+- **You start working in a project that uses it:** follow [Joining a project](docs/joining.md).
+
 ## Set up
+
+This is the short form, with all settings. The [setup guide](docs/setup.md) goes through it step by step, and the [joining guide](docs/joining.md) covers the tools and tokens that each person needs.
 
 You need Node 22 or newer, git 2.27 or newer, and the [GitHub CLI](https://cli.github.com) 2.31 or newer, signed in. Leave out the first line if your tracker is not GitHub Projects:
 

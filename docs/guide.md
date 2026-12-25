@@ -2,7 +2,7 @@
 
 Rickshaw is a way of building software with AI agents. You decide what gets built, and you judge the result. Agents do the rest. This guide shows what that is like, and what to look at when an agent asks you to decide.
 
-It assumes that Rickshaw is set up in your project. If it is not, start with the [README](../README.md#set-up).
+It assumes that Rickshaw is set up in your project. If it is not, start with [Setting up a project](setup.md). If you are new to a project that uses it, first follow [Joining a project](joining.md).
 
 ## The words you need
 
