@@ -140,13 +140,15 @@ Everyone needs at least version 0.14.0 of the command before the project uses `s
 
 Rickshaw owns the installed `rickshaw-*` skills. Do not edit them: an upgrade replaces them, and `rickshaw install` stops if they were changed by hand.
 
-Everything about your project goes in your own files, which Rickshaw never touches: checks, risky areas, approval rules, commit style and what each status means go in `AGENTS.md` or a file it links; settings go in `.rickshaw/project.json`; and your own skills go next to Rickshaw's, under any other name. The Rickshaw skills tell agents to follow those rules too.
+Everything about your project goes in your own files, which Rickshaw never touches: risky areas and approval rules go in `AGENTS.md` itself; checks, commit style and what each status means go there or in a file it links; settings go in `.rickshaw/project.json`; and your own skills go next to Rickshaw's, under any other name. The Rickshaw skills tell agents to follow those rules too.
+
+You need not write all this by hand. Ask your agent to use the `rickshaw-setup` skill, after the first `rickshaw install` or whenever the rules need care. It inspects the project, asks what the code cannot show, such as risky areas and who approves, and writes or rewrites `AGENTS.md`. It drops no existing rule without your consent, and suggests which skills of your own are worth writing.
 
 So that every agent tool sees the same, each rule and skill has one home:
 
 | | Write it here | For Claude Code, a real file that only points there |
 | :--- | :--- | :--- |
-| Rules | `AGENTS.md` | `CLAUDE.md`, with the line `@AGENTS.md` |
+| Rules | `AGENTS.md`. In a large repository also `.agents/rules/<topic>.md`, which `AGENTS.md` links | `CLAUDE.md`, with the line `@AGENTS.md` |
 | Your own skills | `.agents/skills/<name>/SKILL.md` | `.claude/skills/<name>/SKILL.md`, with the same name and description, and "Read `.agents/skills/<name>/SKILL.md` and follow it exactly." |
 
 Do not use symlinks for this: they do not work reliably on Windows, and Claude Code needs files of its own.
@@ -179,6 +181,8 @@ Open a session in your project and say what you want:
 > Review this branch.
 
 > Check the screens I changed.
+
+> Set up this project's rules and skills.
 
 > Open a pull request for this branch.
 

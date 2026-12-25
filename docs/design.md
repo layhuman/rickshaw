@@ -60,6 +60,8 @@ The intake skill offers to write it when it splits work. It reaches `main` in th
 
 `AGENTS.md` and `.agents/skills/` are the only home of a project's rules and skills, because most agent tools read them. Claude Code looks elsewhere, so `CLAUDE.md` only imports `AGENTS.md` (`@AGENTS.md`), and `.claude/skills/<name>/SKILL.md` is a thin wrapper that says to read `.agents/skills/<name>/SKILL.md`. `rickshaw install` does this for Rickshaw's own skills, and projects do the same for theirs. These are real files and never symlinks, which do not work reliably on Windows, and Claude Code needs files of its own. A rule or skill that exists only in Claude Code's files would be missing in every other tool.
 
+What a project tells its agents has four layers: `AGENTS.md` for what every session needs; `.agents/rules/<topic>.md` for the rules of one area, only in large repositories; `.agents/skills/` for procedures; and `verify` and CI for what must hold without exception. `AGENTS.md` links the rules files and says when to read them, because the settings that make a tool load a file by itself differ between tools. A rule that agents keep breaking becomes a check, not a longer text. The [documentation standard](../standard/documentation.md#rules-and-skills-for-agents) states the layers, and the `rickshaw-setup` skill applies them.
+
 ### How an agent catches up
 
 The item file holds the plan, the notes and the outcome, and `rickshaw status <ID>` shows the state of the parts. This replaces reading one long work log.
@@ -281,12 +283,15 @@ On Windows, projects also need fixed line endings in `.gitattributes`, short wor
 | `rickshaw-worker` | Building one part |
 | `rickshaw-review` | Reviewing a change independently: a worker's part, a risky change, or code the lead wrote itself |
 | `rickshaw-release` | Updating the tracker after a deployment |
+| `rickshaw-setup` | Writing and maintaining the project layer: `AGENTS.md`, scoped rules, settings and the project's own skills |
 | `rickshaw-ui-check` | Optional: looking at changed screens in a real browser |
 | `rickshaw-pr` | Taking a branch through its pull request, with or without an item: approval, CI failures, review comments, changes from `main` |
 
 Skills about one project's code, such as how to commit or change its schema, belong to the project layer. The review skill is in the core because its checklist is the same everywhere. What is special to a project, such as its risky areas, it reads from the project's own rules.
 
 **Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`. It also stops, even with `--force`, if a folder or a link is in the place of a file, if it may not write somewhere, or if a link makes a skill in `.claude/skills` the same file as the one in `.agents/skills`.
+
+**Setting up the project layer.** `rickshaw-setup` is a core skill, because every project has such a layer. It asks about risky areas, approval and versions instead of guessing. When it rewrites an `AGENTS.md`, it accounts for every old rule, and drops or changes one only if the user agrees. A rule about safety or approval stays in `AGENTS.md`, even if a Rickshaw skill says something similar. Only the `rickshaw install` that creates the settings mentions it, so that upgrades do not nag.
 
 **Optional skills.** A skill that suits only some projects lies in `optional-skills/` instead of `skills/`, and is installed only if `skills` in the settings names it. The names of the folders are the list of valid names, so there is no second list. `install` refuses an unknown name or an unknown setting before it changes anything, because a typing error would otherwise look like a skill that was taken out.
 
@@ -303,7 +308,7 @@ Skills about one project's code, such as how to commit or change its schema, bel
 | Layer | Holds | Where |
 | :--- | :--- | :--- |
 | Core | How items, leads, workers and releases work | The `rickshaw` command, the installed `rickshaw-*` skills and the documentation standard |
-| Project | Checks, risky areas, approval rules, commit style, what the statuses mean, its own skills | `AGENTS.md` and what it links, and `.rickshaw/project.json` |
+| Project | Checks, risky areas, approval rules, commit style, what the statuses mean, its own skills | `AGENTS.md` and what it links (risky areas and approval rules in `AGENTS.md` itself), and `.rickshaw/project.json` |
 | Person | Their own workers | `.rickshaw/local.json`, which git ignores |
 
 The core skills tell agents to follow the project's rules as well, so a project adds to them without editing them.
@@ -312,7 +317,7 @@ The core skills tell agents to follow the project's rules as well, so a project 
 
 ## Setting up a project
 
-**Planned (GH-4):** a guide that an agent follows to do this. Until then, the README explains the settings. The steps:
+**Planned (GH-4):** a guide that an agent follows to do this. It covers what comes before `rickshaw install`, moving from an older setup, and the first item. For the project layer it hands over to the `rickshaw-setup` skill, which exists. Until then, the README explains the settings. The steps:
 
 1. **Inspect** the languages, test and lint commands, CI, services, migrations and existing agent rules.
 2. **Ask** what the code cannot show: solo or team, who owns the risky areas, which tracker, how deploys work, and what must never happen without approval.
