@@ -26,20 +26,20 @@ The project's own rules (`AGENTS.md` and what it links) add to this skill, for e
 | :--- | :--- |
 | Clear, and one pull request can finish it | An item with the status Todo |
 | Needs a product, design or technical decision first | An item with the status Decide. Its text holds the question, the choices and your recommendation |
-| Too large for one pull request | Several items. Each leaves the main branch working. Name what an item depends on. For three or more, see "A plan for several items" |
+| Too large for one pull request | Several items. Each leaves the main branch working. Name what an item depends on. They may need a plan: see "A plan for several items" |
 | A small change the user wants right now | No item. Say so, and suggest making it directly in the way the project allows |
 
 Ask only about what you cannot find out yourself, and never about something already decided.
 
 ### A plan for several items
 
-When you split one piece of work into three or more items, or its later items need shared context, offer to write a plan in `docs/plans/<name>.md`, unless the project's rules name another place. A single item needs none: its plan goes in its item file. Unrelated items that arrive together need none either.
+When you split one piece of work into three or more items, or it is a migration in phases, or its later items need shared context, offer to write a plan in `docs/plans/<name>.md`, unless the project's rules name another place. A single item needs none: its plan goes in its item file. Unrelated items that arrive together need none either.
 
 Directly under its title, the plan has the line `Status: active`. Then come the goal, the decisions and constraints that the items share, the items in order, and what it does not cover. Do not repeat the status or the full scope of an item. Name the plan's path in the text of every item.
 
 Agree with the user how the plan reaches the main branch:
 
-- **The items start one after another:** put the whole draft at the end of the first item's text, under the heading `Draft of docs/plans/<name>.md`. The lead of that item adds the file to its pull request.
+- **The items start one after another:** put the whole draft at the end of the first item's text, under the heading `Draft of docs/plans/<name>.md`, inside a fenced code block, which keeps its headings as they are. If the draft has a code block itself, use a longer fence around it. The lead of that item adds the file to its pull request.
 - **Several start at the same time:** the plan goes first. Once the items have IDs, write the file on a small branch and take it through the `rickshaw-pr` skill. Suggest starting the items when it is merged.
 
 ## 4. Write each item

@@ -21,7 +21,7 @@ The project's own rules (`AGENTS.md` and what it links) still apply: what is ris
 
 The user decides for each item, and can switch at any time.
 
-- **Live:** the user says what to change, and you change it while they watch the running application. Use no workers. Keep the item file short, and complete it from the diff at the end. Go to step 6.
+- **Live:** the user says what to change, and you change it while they watch the running application. Use no workers. Keep the item file short, and complete it from the diff at the end. If the scope names or holds a plan for several items, first deal with it as in step 3.1. Then go to step 6.
 - **Planned:** continue with step 3.
 
 ## 3. Plan
@@ -29,7 +29,7 @@ The user decides for each item, and can switch at any time.
 1. Catch up on earlier work. Read it from `origin/<main branch>`, because your branch and the local main branch may be older; without a remote, use the main branch itself.
    - Read the Outcome in the item file of each item this one depends on, as named in its scope or under `depends`. If one of them is not finished, tell the user before you plan. To read a file from there: `git show origin/<main branch>:<item file>`.
    - List the recent merges that changed the files this item touches: `git log --first-parent -m --full-diff --name-only --oneline -10 origin/<main branch> -- <files>`. It names every file of each merge, the item file included. Read the item files of those that matter here. A number such as `(#6)` is a pull request, not an item. If no item file is named, search for one: `git grep -l <file> origin/<main branch> -- <items folder>`.
-   - If the scope names a plan for several items, such as `docs/plans/<name>.md`, read it: its decisions and constraints apply to this item. If the scope holds the draft of that plan instead, create the file from it on this branch, with the IDs of the items, and leave only its path in the item file. If the plan is in neither place, tell the user.
+   - If the scope names a plan for several items, such as `docs/plans/<name>.md`, read it: its decisions and constraints apply to this item. If the scope holds the draft of that plan instead, create the file from it on this branch, with the IDs of the items, and leave only its path in the item file. If the plan is not on the main branch, on this branch or in the scope, tell the user.
    - Do this again if the plan turns out to touch other files.
 2. Read the code the item touches. Ask the user about anything the scope leaves open.
 3. Fill in the item file, which also holds this item's plan and briefs: scope, acceptance checks, `touches`, `depends`, and whether the database schema changes. Every acceptance check must be something a test or a person can confirm. Name the documents that the change makes untrue, too. The project's rules say which documents it has, and whether it follows the standard in `.rickshaw/documentation.md`.

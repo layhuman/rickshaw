@@ -57,7 +57,7 @@ Agent tools look in different places. So each rule and each skill has one home t
 | `docs/api.md` | Others call its API | How to sign in, conventions, errors, and where the list of endpoints is | A convention or a promise to callers changes | A list of endpoints written by hand, if it can be generated |
 | `docs/design-system.md` | It has a substantial user interface | Components, styles, and when to use which | A shared component or style changes | Screens that exist once |
 | `docs/specs/` | There is something to put in it | How one feature behaves. It is written on the branch that builds the feature, so it is true once that is merged | The feature changes | Features that nobody is building; tasks |
-| `docs/plans/` | A piece of work needs several items; see [Where a plan goes](#where-a-plan-goes) | How that work is divided, and why | The plan changes. When the work is finished, it stays as history | The status of the items, which is in the tracker; their full scopes; the plan of a single item |
+| `docs/plans/` | Three or more items belong together, or items share context; see [Where a plan goes](#where-a-plan-goes) | How that work is divided, and why | The plan changes. When the work is finished, it stays as history | The status of the items, which is in the tracker; their full scopes; the plan of a single item |
 | `docs/ideas/` | There is something to put in it | A proposal before there is an item, with its status on the first line | The idea is discussed or decided | Decided work, which is in the tracker |
 | `docs/decisions-archive.md` | A choice in `docs/decisions.md` no longer applies | Those choices, with their IDs and what replaced them | A row moves here | Choices that still apply |
 | A README for a service | The repository has several services | What that service does, and how to run and test it alone | The service changes | What is true for the whole project |
@@ -79,7 +79,7 @@ A file in `docs/plans/` holds:
 - the IDs of its items, in order, with a few words about each;
 - what it does not cover.
 
-A new plan reaches the main branch in the pull request of its first item. If several items start at the same time, it goes first, in a small pull request of its own. The last item to finish sets it to `carried out`.
+A new plan reaches the main branch in the pull request of its first item. If several items start at the same time, it goes first, in a small pull request of its own. The last item to finish sets it to `carried out`. If the rest of the work is dropped instead, a small pull request sets it to `carried out` or `abandoned`, whichever is true.
 
 ## Where a choice is recorded
 
