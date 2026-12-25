@@ -28,7 +28,7 @@ If the project has Rickshaw and also remains of an older workflow, find out how 
 
 Change nothing yet. Try things out in a temporary copy.
 
-- **Git:** the main branch, where `origin` is, and uncommitted work. Rickshaw needs a repository with at least one commit. Pull requests go through GitHub. Without a remote, ask whether there will be one. The setup can be done and merged locally with the user's yes, but step 7 has to wait for the remote. On another host the skills tell agents to use its own tool, but nobody has tried that, and `rickshaw finish` cannot recognise a squash merge there.
+- **Git:** the main branch, where `origin` is, uncommitted work, commits on the main branch that are not pushed, and whether changes reach it through pull requests today. Rickshaw needs a repository with at least one commit. Pull requests go through GitHub. Without a remote, ask whether there will be one. The setup can be done and merged locally with the user's yes, but step 7 has to wait for the remote. On another host the skills tell agents to use its own tool, but nobody has tried that, and `rickshaw finish` cannot recognise a squash merge there.
 - **Checks:** the commands that test, lint, build and check types, and what CI runs. Do points 1 to 4 of [step 3](#3-make-sure-that-the-check-command-tells-the-truth) now, in the copy, so that you can ask about the result together with the rest.
 - **Preparing a checkout:** what a fresh clone needs before the checks run, such as installed dependencies.
 - **Where work is listed now:** a tracker, a board, a roadmap file, open issues.
@@ -42,18 +42,19 @@ Show in a few lines what you found. Then ask only what it does not answer:
 - Which tracker: GitHub Projects or YouTrack? Is there a board, and may you use it? For GitHub, its owner and number, and the repository; for YouTrack, its address and the project's key; for both, the names of the columns or states and what each one means here. Compare them with the table in [step 5](#5-connect-the-tracker), and ask about every status that has no place.
 - If the check command hides failures, or an area has no check: may you repair that, as step 3 says?
 - Does one person work on this, or a team? Who else needs access?
+- If changes go straight to the main branch today: Rickshaw uses a branch for each item, and normally a pull request. Is that all right?
 - Is there a test environment? If not, the project does without the status Staged.
 - What does Live mean here, for example "deployed" or "published"? How can someone tell which commit was released? `rickshaw release` needs it.
 
-Leave risky areas, approval rules and versions to step 6, where the `rickshaw-setup` skill asks about them, so that nobody is asked twice. If the user mentions them now, write their words down for that step. Until then, treat every change as one that needs approval.
+Leave risky areas, approval rules, versions and how a release is made to step 6, where the `rickshaw-setup` skill asks about them, so that nobody is asked twice. If the user mentions them now, write their words down for that step. Until then, treat every change as one that needs approval.
 
 ## 3. Make sure that the check command tells the truth
 
 `verify` is the one command that decides whether work is good enough to hand over. If it hides failures, everything after it is built on sand. In one real project it had reported failed checks as passed for a week, and this hid five problems.
 
 1. Choose the command: one that runs the tests and the other checks, and that a worker can run in a fresh worktree. If there are several, suggest one script that runs them all.
-2. In a temporary copy, run it without a change, and also run each check that it contains by itself. Read what they print, not only the exit code: a command can report success although a test failed or no test ran. Show the user every problem that is there already.
-3. For each kind of check that it runs, put in one deliberate fault: a failing test, a type error, a lint error. Run it each time. **It must say that it failed, and its exit code must not be 0.** To see the code, run `echo $?` directly after it, and not after a pipe such as `| tail`, which hides it. If the command fails or hides failures even without a fault, repair it in the copy first. Otherwise you cannot tell what a fault changes.
+2. In a temporary copy, run it without a change. If it checks only what changed, use its option for everything, because otherwise it runs nothing and passes. Also run each check that it contains by itself. Read what they print, also for the checks that passed, not only the exit code: a command can report success although a test failed or no test ran. Show the user every problem that is there already. For each, they decide: repair it now, or make it an item. The setup can go on with known failures, but `rickshaw done` refuses a worker's part while `verify` fails, so what the first item touches must pass.
+3. For each kind of check that it runs, put in one deliberate fault: a failing test, a type error, a lint error. Put it in a file that the check covers, and take it out again before the next one: with two faults, the one that is reported hides the other. Run the command each time. **It must say that it failed, and its exit code must not be 0.** To see the code, run `echo $?` directly after it, and not after a pipe such as `| tail`, which hides it. If the command fails or hides failures even without a fault, repair it in the copy first. Otherwise you cannot tell what a fault changes.
 4. Do the same with a fault in each main area of the project. If an area has no check that notices, tell the user, who decides: add one now, or list it as open. A command that checks "what changed" must also see faults that are already committed on the branch.
 5. If it hides a failure, repairing it comes first, as a change of its own that the user approves, on its own branch. It is merged before you go on with step 4. Then run it on everything, because it may have hidden other problems.
 
@@ -81,7 +82,7 @@ It adds the `rickshaw-*` skills in `.agents/skills/` and `.claude/skills/`, a do
 Fill in `.rickshaw/project.json`. The [README](../README.md#set-up) explains every setting. A setting that is not in that table is refused.
 
 - `verify` is the command from step 3.
-- `install` prepares a new worktree. Try it in a fresh worktree or clone, because files that git ignores, such as `.env`, are not there. Leave the line out if nothing is needed.
+- `install` prepares a new worktree. Try it in a fresh worktree or clone, because files that git ignores are not there: `.env`, generated files, and sometimes source that is ignored by mistake. Leave the line out if nothing is needed.
 - `mainBranch` is the real name, if it is not `main`.
 - Leave `workers` and `skills` out for now. They can be added at any time.
 
@@ -208,7 +209,7 @@ Do steps 1 and 2 above first. Look also for:
 
 - **every place that describes the old workflow:** rules, skills, `README.md`, contribution guides, templates, scripts and CI jobs that read the roadmap. Keep the list for the last step;
 - **what is under way now:** items in progress, open branches, uncommitted work, other sessions;
-- **what the old workflow has and Rickshaw does not,** such as a rule for small edits without an item. Ask whether it stays. Rickshaw needs no answer to work, so do not drop it on your own.
+- **what the old workflow has and Rickshaw does not,** such as a rule for small edits without an item. It stays as it is until step 5 of the move, where the user decides about it.
 
 ### 1. Fix the check command
 
@@ -216,7 +217,9 @@ Do step 3 above. If the command hid failures, older notes that say "all checks p
 
 ### 2. Try one small item
 
-1. Do step 4 above, and connect the tracker as in step 5, by naming the board's present columns in the settings. If a column is missing, ask the user to add it. Add nothing else to the board yet.
+1. Do step 4 above, and connect the tracker as in step 5, by naming the board's present columns in the settings. If a column is missing, ask the user to add it. Change nothing else on the board yet.
+
+   A present column may hold another meaning, for example finished items in "In Review". The trial can use it all the same: its item stands among the others until the statuses are aligned. Say so in the trial's description, and do not use `rickshaw release` before that.
 2. Do not rewrite the rules yet. Agree with the user on one small item for the trial, and add one short passage to `AGENTS.md`. If the project's rules are in another file, put it there. For example:
 
    > **Trial:** only GH-24 is built with Rickshaw, using the `rickshaw-lead` skill. For it, that skill replaces the steps for the roadmap and the work log. All other rules apply to it too, and all other work stays in the old workflow.
@@ -233,7 +236,7 @@ After a yes, the user renames or adds the columns, or approves that you do. Then
 
 ### 4. Move the open items
 
-Before you change anything, count the items in the old list for each status, and save the output of `rickshaw items --all` outside the repository.
+Before you change anything, count the items in the old list for each status, note which of them share an issue or have none, and save the output of `rickshaw items --all` outside the repository.
 
 1. Make a table of every item that is not finished: its old ID, title, status, priority, owner, and its issue, if it has one.
 2. **Copy the full text of each one into its issue.** An issue that says "see the roadmap" loses its scope once the roadmap is history. The text must make sense alone, as the `rickshaw-intake` skill describes: what and why, how to tell that it is finished, and what it depends on. Include details that stand elsewhere, such as in a table of open questions. Put an old ID at the start of the title, so that people find it again.
@@ -242,7 +245,7 @@ Before you change anything, count the items in the old list for each status, and
 5. Set the priorities. On GitHub Projects this is the order of the cards, which the user arranges. In YouTrack it is the Priority field.
 6. **Items under way** are finished in the old workflow, or continued with Rickshaw if the user prefers that. To continue one: its status is Doing, its issue is assigned to that person, and its branch is named `<ID>-<words>`. On that branch, write `docs/items/<ID>.md` with the scope, the checks, and what is done and what is not. Then `rickshaw start <ID> --resume` works.
 7. **Finished items** get the status that is true: Merged if they are only on the main branch, Live if they are released. Do not write item files for them. `rickshaw release` cannot tell in which release they are, and lists them to be checked by hand. After the next release, use `rickshaw move <ID> Live`. On GitHub this also closes the issue.
-8. Count again. For each status, the numbers before and after must agree, or you can name every difference. Read some issues back from the tracker, the longest ones included.
+8. Count again. For each status, the numbers before and after must agree, or you can name every difference, such as two rows that share an issue. Read some issues back from the tracker, the longest ones included.
 
 ### 5. Remove the old workflow
 
