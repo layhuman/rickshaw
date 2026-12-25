@@ -309,8 +309,21 @@ test("a worktree in an unusual state never hides what the other parts say", (t) 
   isShown("GH-24-p1  running (not started by Rickshaw; no worktree has its branch checked out, and the branch last changed 2 hours ago)");
   git(tree, "switch", "-q", "GH-24-p1");
 
+  const ref = path.join(root, ".git/refs/heads/GH-24-p1");
+  const commitOf = fs.readFileSync(ref, "utf8");
+  fs.writeFileSync(ref, `${"1".repeat(40)}\n`);
+  isShown("GH-24-p1  running (not started by Rickshaw; its branch cannot be read)");
+  fs.writeFileSync(ref, commitOf);
+
   // Not for root, who may read everything.
   if (process.platform === "win32" || process.getuid() === 0) return;
+  write(tree, "closed/a.txt", "a");
+  fs.chmodSync(path.join(tree, "closed"), 0o444);
+  try {
+    isShown(OLD);
+  } finally {
+    fs.chmodSync(path.join(tree, "closed"), 0o755);
+  }
   fs.chmodSync(tree, 0);
   try {
     isShown(`GH-24-p1  running (not started by Rickshaw; its worktree cannot be read: ${tree})`);
