@@ -236,6 +236,7 @@ test("a worker that Rickshaw did not start is shown with its last change, by sta
   const changes = {
     "a changed file": () => write(tree, "check.mjs", "// changed\n"),
     "a new file in a new folder": () => write(tree, "new/ä file.txt", "new"),
+    "a changed file in a folder that git does not know": () => fs.appendFileSync(path.join(tree, "new/ä file.txt"), "more"),
     "a deleted file": () => fs.rmSync(path.join(tree, ITEM)),
     "a commit": () => commit(tree, "work"),
   };
@@ -266,7 +267,7 @@ test("without a reflog, the last change is that of the last commit", (t) => {
 test("the last change is that of the worktree a tool made, and a missing worktree is named", (t) => {
   const root = planned(t);
   rickshaw(root, "part", "24", "1", "--branch-only");
-  assert.equal(lineOf(root, "GH-24-p1"), "GH-24-p1  running (not started by Rickshaw; no worktree has its branch)");
+  assert.equal(lineOf(root, "GH-24-p1"), "GH-24-p1  running (not started by Rickshaw; no worktree has its branch checked out, and the branch last changed less than a minute ago)");
   const own = path.join(path.dirname(root), "kilo");
   git(root, "worktree", "add", "-q", own, "GH-24-p1");
   age(root, "GH-24-p1", own);
@@ -278,4 +279,51 @@ test("the last change is that of the worktree a tool made, and a missing worktre
   assert.equal(lineOf(root, "GH-24-p1"), `GH-24-p1  running (not started by Rickshaw; its worktree cannot be read: ${own})`);
   fs.rmSync(own, { recursive: true });
   assert.equal(lineOf(root, "GH-24-p1"), `GH-24-p1  running (not started by Rickshaw; its worktree is gone: ${own})`);
+});
+
+test("a worktree in an unusual state never hides what the other parts say", (t) => {
+  const root = planned(t);
+  write(root, "folder/a.txt", "a");
+  commit(root, "a folder");
+  rickshaw(root, "part", "24", "1");
+  rickshaw(root, "part", "24", "2");
+  rickshaw(treeOf(root, "GH-24-p2"), "blocked", "Which colour?");
+  const tree = treeOf(root, "GH-24-p1");
+  const isShown = (expected) => {
+    const waited = rickshaw(root, "wait", "24");
+    assert.equal(waited.code, 2, waited.err);
+    assert.match(waited.out, /GH-24-p2 {2}blocked: Which colour/);
+    assert.ok(waited.out.includes(expected), waited.out);
+  };
+
+  fs.rmSync(path.join(tree, "folder"), { recursive: true });
+  write(tree, "folder", "now a file");
+  isShown(NEW);
+
+  // A date in the future says nothing about when the file was changed.
+  age(root, "GH-24-p1");
+  fs.utimesSync(path.join(tree, "folder"), 4e9, 4e9);
+  isShown(OLD);
+
+  git(tree, "switch", "-q", "--detach");
+  isShown("GH-24-p1  running (not started by Rickshaw; no worktree has its branch checked out, and the branch last changed 2 hours ago)");
+  git(tree, "switch", "-q", "GH-24-p1");
+
+  // Not for root, who may read everything.
+  if (process.platform === "win32" || process.getuid() === 0) return;
+  fs.chmodSync(tree, 0);
+  try {
+    isShown(`GH-24-p1  running (not started by Rickshaw; its worktree cannot be read: ${tree})`);
+  } finally {
+    fs.chmodSync(tree, 0o755);
+  }
+});
+
+test("a worktree inside the project that lost its .git file is not mistaken for the project", (t) => {
+  const root = planned(t);
+  rickshaw(root, "part", "24", "1", "--branch-only");
+  const own = path.join(root, ".tool", "tree");
+  git(root, "worktree", "add", "-q", own, "GH-24-p1");
+  fs.rmSync(path.join(own, ".git"));
+  assert.equal(lineOf(root, "GH-24-p1"), `GH-24-p1  running (not started by Rickshaw; its worktree cannot be read: ${own})`);
 });
