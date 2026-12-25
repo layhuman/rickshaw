@@ -234,26 +234,31 @@ Do step 3 above. If the command hid failures, older notes that say "all checks p
 
 Show the user a table: each old status, where it is used, and the Rickshaw status with the same meaning. Compare the meanings and not the names, as in step 5 above.
 
-**Save the tracker first,** outside the repository, with its own export or tool. `rickshaw items --all` is not enough: it shows no texts, and not the names of columns that Rickshaw does not know. For GitHub, `gh project item-list <number> --owner <owner> --limit 1000 --format json` has both. Compare the number of items with the board, and raise the limit if some are missing. For YouTrack, export the issues with their descriptions and states.
+**Save the tracker first,** outside the repository, with its own export or tool. `rickshaw items --all` is not enough: it shows no texts, and not the names of columns that Rickshaw does not know. For GitHub, `gh project item-list <number> --owner <owner> --limit 1000 --format json` has both. Compare the number of items with the board, and raise the limit if some are missing. Issues that are not on the board are not in it, so also save `gh issue list -R <owner/name> --state all --limit 1000 --json number,title,body,state,assignees`. For YouTrack, export the issues with their descriptions and states.
 
-After a yes, the columns are renamed or added: on GitHub only by the user, on the website, as in step 5 above; in YouTrack by the user, or by you if they approve that. On GitHub, the user now also looks at the board's "Workflows", if they have not yet. Bring `tracker.columns` up to date at the same time, and run `rickshaw doctor`.
-
-Once the new settings are merged, try creating, claiming and moving on the real tracker, with the user's yes: `rickshaw add` for a test issue, `rickshaw start <ID>` in a fresh clone of the main branch, then `rickshaw move <ID> Dropped`. Start leaves a branch and an item file in that clone only, so delete the clone afterwards.
+After a yes, the columns are renamed or added: on GitHub only by the user, on the website, as in step 5 above; in YouTrack by the user, or by you if they approve that. In YouTrack, first check whether other projects use the same set of states: a change could affect them too. If so, only map the names in `tracker.columns`, or ask the user. On GitHub, the user now also looks at the board's "Workflows", if they have not yet. Bring `tracker.columns` up to date at the same time, and run `rickshaw doctor`.
 
 The old workflow is still in use, so correct in the same pull request the lines in its documents and skills that name a status you changed. Change nothing else there.
+
+Once the new settings are merged, try creating, claiming and moving on the real tracker, with the user's yes: `rickshaw add` for a test issue, `rickshaw start <ID>` in a fresh clone of the main branch, then `rickshaw move <ID> Dropped`. Start leaves a branch and an item file in that clone only, so delete the clone afterwards.
 
 ### 4. Move the open items
 
 Before you change anything, count the items in the old list for each status, note which of them share an issue or have none, and write down which commit's list you copy. Save the tracker again, as in the last step, because you are about to change texts and titles.
 
-The old list is still in use. Ask whether it can be frozen from now on, with new work going only into the tracker. If not, step 5 below picks up what is added later.
+The old list is still in use. Ask whether it can be frozen from now on, with new work going only into the tracker. If so, add that to the passage about the trial in `AGENTS.md` before you copy anything, with a review, because the old rules still tell every session to use the list. In any case, step 5 below picks up what was added later.
 
 1. Make a table of every item that is not finished: its old ID, title, status, priority, owner, and its issue, if it has one.
 2. **Copy the full text of each one into its issue.** An issue that says "see the roadmap" loses its scope once the roadmap is history. The text must make sense alone, as the `rickshaw-intake` skill describes: what and why, how to tell that it is finished, and what it depends on. Include details that stand elsewhere, such as in a table of open questions. Put an old ID at the start of the title, so that people find it again.
 3. Do not invent what is missing. An item without acceptance checks gets a question to the user, or goes to Decide with the question in its text.
 4. Show the user the table and the texts. After a yes, create the missing issues with `rickshaw add`. Change the text of an existing issue with the tracker's own tool: put the new text at the top, and leave below it what others wrote. Never change issues of other people that are not on the list.
 5. Set the priorities. On GitHub Projects this is the order of the cards, which the user arranges. In YouTrack it is the Priority field, and among equals the lower issue number comes first, so read which values the field has, and agree with the user on a few groups and not on an exact order.
-6. **Items under way** are finished in the old workflow, or continued with Rickshaw if the user prefers that. To continue one: its status is Doing, its issue is assigned to that person, and its branch is named `<ID>-<words>`. First merge the main branch into it, because an older branch has neither the settings nor the skills. Then write `docs/items/<ID>.md` there, with the scope, the checks, and what is done and what is not, and commit it. Now `rickshaw start <ID> --resume` works. Add its ID to the passage about the trial in `AGENTS.md`, which otherwise forbids this. That changes a rule, so it needs the user's yes and a review.
+6. **Items under way** are best finished in the old workflow, above all if their pull request is open. If the user prefers to continue one with Rickshaw, keep this order:
+   1. In a small pull request, add its ID to the passage about the trial in `AGENTS.md`, which otherwise forbids this. That changes a rule, so it needs the user's yes and a review. Merge it.
+   2. The issue has the status Doing and is assigned to the person who continues it. The branch is named `<ID>-<words>`. If it has another name, make a new branch from it.
+   3. Merge the main branch into that branch, because an older one has neither the settings nor the skills.
+   4. Write `docs/items/<ID>.md` there, with the scope, the checks, and what is done and what is not. Commit it.
+   5. Run `rickshaw start <ID> --resume`.
 7. **Finished items** get the status that is true, which may not be the one in the old list. If something shows that an item is not finished, or its issue was cancelled, ask. Otherwise: Merged if they are only on the main branch, Live if they are released. Do not write item files for them. `rickshaw release` cannot tell in which release they are, and lists them to be checked by hand. After the next release, follow the `rickshaw-release` skill: use `rickshaw move <ID> Live` only for those that the user confirms. On GitHub this also closes the issue.
 8. Count again. For each status, the numbers before and after must agree, or you can name every difference, such as two rows that share an issue, the trial item, or an item that went to Decide. Work the expected numbers out before you change anything. Read some issues back from the tracker, the longest ones included.
 
@@ -261,7 +266,7 @@ The old list is still in use. Ask whether it can be frozen from now on, with new
 
 Only after a yes, and once nothing is under way in the old workflow.
 
-1. Compare the old list with the commit that you copied it from, for example with `git diff <commit> -- <file>`. Whatever was added or changed since goes into the tracker first, as in step 4 of the move. Otherwise nobody would look for it again.
+1. Compare the old list with the commit that you copied it from, for example with `git diff <commit> -- <file>`. Whatever was added or changed since goes into the tracker first, as in step 4 of the move. Otherwise nobody would look for it again. Compare once more just before the merge.
 2. Do step 6 above, but leave its review and pull request for the end. `rickshaw-setup` lists every existing rule, and the user agrees to each one that goes or changes. Before you delete a file, go through it line by line once more: a list made from memory or from headings misses rules. A rule about safety or approval stays, even if a Rickshaw skill says something similar. With many rules, group those that stay in the same words, and give the user a separate, numbered list of those that need an answer, with what each change would mean.
 3. Remove the old skills for planning, handing over and logging work, with their files for each agent tool, and the passage about the trial. Keep the skills that Rickshaw does not replace.
 4. Go through your list of places that describe the old workflow. Search again too, for the names of the old skills, the roadmap, the work log and the old statuses.
