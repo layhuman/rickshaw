@@ -53,6 +53,12 @@ function prepare(settings) {
   return prepared.get(key);
 }
 
+/**
+ * Removes a folder. On Windows, a process that is just ending can still hold it for a moment. rmSync then fails at once,
+ * whatever its maxRetries says. This one tries again, for about 5 seconds.
+ */
+export const remove = (dir) => fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 10 });
+
 /** A temporary project: a git repository with settings and a check that fails when `broken` exists. */
 export function project(t, settings = {}) {
   // "native" also expands short Windows names such as RUNNER~1, as git does.
@@ -60,7 +66,7 @@ export function project(t, settings = {}) {
   const root = path.join(base, "shop");
   t.after(async () => {
     await untilWorkersEnded(root);
-    fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
+    await remove(base);
   });
   fs.cpSync(prepare(settings), root, { recursive: true });
   return root;
@@ -161,9 +167,9 @@ const rickshaw = (...args) => execFileSync(process.execPath, [${JSON.stringify(B
   }
   const before = ENV.PATH;
   ENV.PATH = `${dir}${path.delimiter}${before}`;
-  t.after(() => {
+  t.after(async () => {
     ENV.PATH = before;
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    await remove(dir);
   });
 }
 
