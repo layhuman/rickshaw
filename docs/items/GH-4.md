@@ -77,4 +77,11 @@ Decisions:
 
 ## Outcome
 
-<!-- Written when the work is finished: what changed, which checks ran, who reviewed it, what is left. -->
+- **Changed:** `docs/setup.md` tells an agent how to bring Rickshaw into a project, move it over from an older workflow, and upgrade it. `docs/joining.md` is for a new teammate. The README, the guide and the design document link to them. For the project's rules, the setup guide hands over to `rickshaw-setup`. No command or skill changed, so there is no new version.
+- **Trial A,** a new project: a fresh agent with only the setup guide wrote an `AGENTS.md` in which every risky area and approval rule came from the owner's answers, and left out what the owner did not know. The lead played the owner.
+- **Trial B,** a move: a fresh agent with only the setup guide repeated a real migration in an isolated clone, because the project itself had been migrated already. It found the check command that hid failures, wrote out the open items, and replaced the old rules. The lead compared old and new rules: none about safety or approval was lost. What it had to ask and the guide should have answered is now in the guide.
+- **Not tried with the guide:** changing a real tracker, the trial item, pull requests, CI, upgrading, and joining as a new person. The texts corrected after the trials were not followed by another agent. The joining guide was checked against the code, and its token commands were run in bash on WSL. macOS and native Windows are not confirmed, and the guide says so.
+- **Review:** a fresh subagent that followed `rickshaw-review`, three rounds. The first found a dead end when continuing an older branch, and ways to lose items or loosen an approval. All are fixed. The third found one small point, corrected as it suggested.
+- **Checks:** `npm test` passes on Linux: 200 of 200. Relative links and anchors resolve. The result on Windows is in the pull request.
+- **Open for the owner before the merge:** whether trial B meets the acceptance check, although it was a replay.
+- **Left, not in the tracker yet:** the message of `rickshaw install` about the main branch, the version in the README, and a pass line by line in `rickshaw-setup`; see the Notes.

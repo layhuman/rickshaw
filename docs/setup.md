@@ -246,7 +246,7 @@ Once the new settings are merged, try creating, claiming and moving on the real 
 
 Before you change anything, count the items in the old list for each status, note which of them share an issue or have none, and write down which commit's list you copy. Save the tracker again, as in the last step, because you are about to change texts and titles.
 
-The old list is still in use. Ask whether it can be frozen from now on, with new work going only into the tracker. If so, add that to the passage about the trial in `AGENTS.md` before you copy anything, with a review, because the old rules still tell every session to use the list. In any case, step 5 below picks up what was added later.
+The old list is still in use. Ask whether it can be frozen from now on, with new work going only into the tracker. If so, add that to the passage about the trial in `AGENTS.md`, with a review, and merge it before you copy anything, because the old rules still tell every session to use the list. In any case, step 5 below picks up what was added later.
 
 1. Make a table of every item that is not finished: its old ID, title, status, priority, owner, and its issue, if it has one.
 2. **Copy the full text of each one into its issue.** An issue that says "see the roadmap" loses its scope once the roadmap is history. The text must make sense alone, as the `rickshaw-intake` skill describes: what and why, how to tell that it is finished, and what it depends on. Include details that stand elsewhere, such as in a table of open questions. Put an old ID at the start of the title, so that people find it again.
