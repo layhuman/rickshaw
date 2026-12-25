@@ -77,7 +77,7 @@ Then run `rickshaw wait <ID> --any` in the background and tell the user what you
 
 1. Check that every document the change makes untrue was updated on this branch, and that a choice later items must respect is recorded where the project keeps its decisions.
 2. Run the project's checks on the item branch yourself. Run the application and go through every acceptance check. Say plainly which ones you could not confirm.
-3. Get a review by a fresh session or subagent that follows the `rickshaw-review` skill, for all code you wrote yourself (in live mode, that is everything) and for every risky change. The skill says what to give it and what to do with its findings. Do not go on while a blocker is open.
+3. Get a review by a fresh session or subagent that follows the `rickshaw-review` skill (`.agents/skills/rickshaw-review/SKILL.md`), for all code you wrote yourself (in live mode, that is everything) and for every risky change. The skill says what to give it and what to do with its findings. Do not go on while a blocker is open.
 4. Write the Outcome: what changed, which checks ran and their results, who reviewed it, and what is left. Commit it.
 5. If the item belongs to a plan for several items, look at the others with `rickshaw show <ID>`. If each of them is Merged, Staged, Live or Dropped, set the plan's `Status:` line to `carried out` on this branch and commit it.
 6. Follow the `rickshaw-pr` skill (`.agents/skills/rickshaw-pr/SKILL.md`) from here to the merge.
