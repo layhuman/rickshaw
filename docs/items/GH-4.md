@@ -69,7 +69,9 @@ Decisions:
 
 ## Notes
 
-<!-- Progress, and anything the next session must know. -->
+- Trial B: the project that the owner named had been migrated already, on 2026-12-23. So a fresh agent repeats the migration in an isolated clone, from the commit before it, without the real tracker. The owner still has to say whether this meets the acceptance check.
+- Trial A is finished, in three rounds. No risky area or approval rule was invented, and what the owner did not know stayed out of `AGENTS.md`. It could not try the tracker, the review or the first item. Its remarks are worked into the guide.
+- Found on the way, not part of this item: `rickshaw install` says "commit these files on the main branch", but the guide and `rickshaw-setup` use a small branch. The README says the same, and names version 0.10.
 
 ## Outcome
 
