@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { isOlder } from "../lib/version.mjs";
 import { project, rickshaw, write } from "./helpers.mjs";
 
@@ -235,7 +237,7 @@ test("settings that do not say clearly which skills are wanted stop the install 
   const root = deselected(t);
   fs.rmSync(path.join(root, LEAD));
   const settings = read(root, ".rickshaw/project.json");
-  for (const [text, message] of [[settings.replace('"skills":[]', '"skills":["ui-chek"]'), /"ui-chek"[\s\S]*It has: ui-check\./], [settings.replace('"skills":[]', '"skills":"ui-check"'), /must be a list/], ["{", /not valid JSON/]]) {
+  for (const [text, message] of [[settings.replace('"skills":[]', '"skills":["ui-chek"]'), /"ui-chek"[\s\S]*It has: ui-check\./], [settings.replace('"skills":[]', '"skills":"ui-check"'), /must be a list/], ["{", /not valid JSON/], ["null", /between \{ and \}/], ["[]", /between \{ and \}/], ["5", /between \{ and \}/], [settings.replace('"skills":[]', '"skill":["ui-check"]'), /"skill" is not a known setting/]]) {
     write(root, ".rickshaw/project.json", text);
     for (const force of [[], ["--force"]]) {
       const refused = rickshaw(root, "install", ...force);
@@ -249,7 +251,12 @@ test("settings that do not say clearly which skills are wanted stop the install 
 test("without settings, optional skills stay, because nobody can tell whether they are wanted", (t) => {
   const root = deselected(t);
   fs.rmSync(path.join(root, ".rickshaw/project.json"));
-  assert.equal(rickshaw(root, "install").code, 0);
+  const first = rickshaw(root, "install");
+  assert.equal(first.code, 0, first.err);
+  assert.match(first.out, /already: ui-check\./);
+  assert.deepEqual(JSON.parse(read(root, ".rickshaw/project.json")).skills, ["ui-check"]);
+  // The next run, with the settings still to be filled in, must not delete them either.
+  assert.match(rickshaw(root, "install").err, /needs fixing/);
   assert.ok(exists(root, UI) && exists(root, UI_WRAPPER));
 });
 
@@ -304,17 +311,32 @@ test("other files beside a deleted optional skill stay, and the output says so",
   assert.equal(exists(root, UI), false);
 });
 
-test("nothing is deleted through a link, even with --force", { skip: process.platform === "win32" }, (t) => {
+test("an optional skill behind a link stays, even with --force, and the rest is installed", { skip: process.platform === "win32" }, (t) => {
   for (const linked of [path.dirname(UI), UI]) {
     const root = deselected(t);
     const shared = path.join(path.dirname(root), "shared");
     fs.renameSync(path.join(root, linked), shared);
     fs.symlinkSync(shared, path.join(root, linked));
-    const refused = rickshaw(root, "install", "--force");
-    assert.equal(refused.code, 1);
-    assert.match(refused.err, /Nothing was installed[\s\S]*rickshaw-ui-check\/SKILL\.md \([^\n]*a? ?link/);
-    assert.ok(fs.existsSync(shared) && exists(root, UI) && exists(root, UI_WRAPPER));
+    fs.rmSync(path.join(root, LEAD));
+    const result = rickshaw(root, "install", "--force");
+    assert.equal(result.code, 0, result.err);
+    assert.match(result.out, /they stay, because they are reached through a link[^\n]*\n {2}\.agents\/skills\/rickshaw-ui-check\/SKILL\.md\n/);
+    assert.ok(fs.existsSync(shared) && exists(root, UI) && exists(root, LEAD));
+    assert.equal(exists(root, UI_WRAPPER), false);
   }
+});
+
+test("a failure between the deletions says what was deleted, and the next install completes it", (t) => {
+  const root = deselected(t);
+  // Makes the second deletion fail, on every system.
+  const hook = path.join(path.dirname(root), "hook.mjs");
+  fs.writeFileSync(hook, 'import fs from "node:fs";\nconst rm = fs.rmSync;\nfs.rmSync = (file, ...rest) => {\n  if (String(file).includes(".claude")) throw new Error("it is in use");\n  return rm(file, ...rest);\n};\n');
+  const failed = spawnSync(process.execPath, ["--import", pathToFileURL(hook).href, fileURLToPath(new URL("../bin/rickshaw.mjs", import.meta.url)), "install"], { cwd: root, encoding: "utf8" });
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /it is in use\n15 of 15 files were written[\s\S]*1 of 2 files of optional skills[^\n]*deleted:\n- \.agents\/skills\/rickshaw-ui-check\/SKILL\.md\n/);
+  assert.ok(!exists(root, UI) && exists(root, UI_WRAPPER));
+  assert.equal(rickshaw(root, "install").code, 0);
+  assert.equal(exists(root, path.dirname(UI)) || exists(root, path.dirname(UI_WRAPPER)), false);
 });
 
 test("a failure before the deletions says that nothing was deleted, and the next install completes it", { skip: process.platform === "win32" }, (t) => {

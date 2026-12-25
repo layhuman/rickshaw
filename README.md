@@ -132,7 +132,7 @@ Some skills suit only some projects. Name those you want in `.rickshaw/project.j
 | :--- | :--- | :--- |
 | `ui-check` | `rickshaw-ui-check` | Projects with a web interface. The agent opens changed screens in a real browser, takes screenshots at your widths and reads them, and looks for errors, failed requests and overflow. It works with [agent-browser](https://agent-browser.dev), which each person installs. Put the address, the widths and your rules for the interface in `AGENTS.md` or a file it links |
 
-To remove one, take its name out and run `rickshaw install` again. It deletes the skill's two files, and their folders if nothing else is in them. If one of the files was edited by hand, it changes nothing and says so; `--force` deletes them anyway. It never deletes through a link.
+To remove one, take its name out and run `rickshaw install` again. It deletes the skill's two files, and their folders if nothing else is in them. If one of the files was edited by hand, it changes nothing and says so; `--force` deletes them anyway. A skill that is reached through a link stays, because another project may use it.
 
 Everyone needs at least version 0.14.0 of the command before the project uses `skills`, because older ones do not know this setting.
 
