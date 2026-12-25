@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -209,4 +210,72 @@ test("waiting for an item without parts is a mistake, not a long wait", (t) => {
   const root = planned(t);
   assert.match(rickshaw(root, "wait", "24").err, /no parts/);
   assert.match(rickshaw(root, "wait", "99").err, /rickshaw start GH-99/);
+});
+
+/** Moves everything a part has, its reflog included, two hours into the past. */
+function age(root, part, tree = treeOf(root, part)) {
+  const log = path.join(root, ".git/logs/refs/heads", part);
+  const past = Math.floor(Date.now() / 1000) - 7230;
+  fs.writeFileSync(log, fs.readFileSync(log, "utf8").replace(/> \d+ /g, `> ${past} `));
+  for (const entry of ["", ...fs.readdirSync(tree, { recursive: true })]) fs.utimesSync(path.join(tree, entry), past, past);
+}
+
+const lineOf = (root, part) => rickshaw(root, "status", "24").out.split(/\r?\n/).find((line) => line.startsWith(part));
+const OLD = "GH-24-p1  running (not started by Rickshaw; last change 2 hours ago)";
+const NEW = "GH-24-p1  running (not started by Rickshaw; last change less than a minute ago)";
+
+test("a worker that Rickshaw did not start is shown with its last change, by status and wait", (t) => {
+  const root = planned(t);
+  // The part starts from an old commit, and that is not when it was last changed.
+  execFileSync("git", ["commit", "-q", "--amend", "--no-edit"], { cwd: root, env: { ...process.env, GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z" } });
+  assert.match(git(root, "log", "-1", "--format=%cI"), /^2020/);
+  rickshaw(root, "part", "24", "1");
+  const tree = treeOf(root, "GH-24-p1");
+  assert.equal(lineOf(root, "GH-24-p1"), NEW);
+  fs.appendFileSync(path.join(root, ".git/info/exclude"), "ignored.log\n");
+  const changes = {
+    "a changed file": () => write(tree, "check.mjs", "// changed\n"),
+    "a new file in a new folder": () => write(tree, "new/ä file.txt", "new"),
+    "a deleted file": () => fs.rmSync(path.join(tree, ITEM)),
+    "a commit": () => commit(tree, "work"),
+  };
+  for (const [name, change] of Object.entries(changes)) {
+    age(root, "GH-24-p1");
+    assert.equal(lineOf(root, "GH-24-p1"), OLD, name);
+    change();
+    // Only the commit itself is new.
+    if (name === "a commit") for (const entry of fs.readdirSync(tree)) fs.utimesSync(path.join(tree, entry), 1, 1);
+    assert.equal(lineOf(root, "GH-24-p1"), NEW, name);
+  }
+  age(root, "GH-24-p1");
+  write(tree, "ignored.log", "x");
+  assert.equal(lineOf(root, "GH-24-p1"), OLD);
+  const waited = rickshaw(root, "wait", "24", "--timeout", "0.01");
+  assert.equal(waited.code, 3);
+  assert.ok(waited.out.includes(OLD), waited.out);
+});
+
+test("without a reflog, the last change is that of the last commit", (t) => {
+  const root = planned(t);
+  git(root, "config", "core.logAllRefUpdates", "false");
+  rickshaw(root, "part", "24", "1");
+  assert.equal(fs.existsSync(path.join(root, ".git/logs/refs/heads/GH-24-p1")), false);
+  assert.equal(lineOf(root, "GH-24-p1"), NEW);
+});
+
+test("the last change is that of the worktree a tool made, and a missing worktree is named", (t) => {
+  const root = planned(t);
+  rickshaw(root, "part", "24", "1", "--branch-only");
+  assert.equal(lineOf(root, "GH-24-p1"), "GH-24-p1  running (not started by Rickshaw; no worktree has its branch)");
+  const own = path.join(path.dirname(root), "kilo");
+  git(root, "worktree", "add", "-q", own, "GH-24-p1");
+  age(root, "GH-24-p1", own);
+  assert.equal(lineOf(root, "GH-24-p1"), OLD);
+  write(own, "a.txt", "a");
+  assert.equal(lineOf(root, "GH-24-p1"), NEW);
+
+  fs.rmSync(path.join(own, ".git"));
+  assert.equal(lineOf(root, "GH-24-p1"), `GH-24-p1  running (not started by Rickshaw; its worktree cannot be read: ${own})`);
+  fs.rmSync(own, { recursive: true });
+  assert.equal(lineOf(root, "GH-24-p1"), `GH-24-p1  running (not started by Rickshaw; its worktree is gone: ${own})`);
 });

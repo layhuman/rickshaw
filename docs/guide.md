@@ -197,7 +197,7 @@ If an answer worries you, say so and let the lead deal with it. You do not have 
 
 You need not watch. If you want to look, open a terminal in the project:
 
-- `rickshaw status GH-24` shows the state of each part. `running` means only that no signal has come yet. `ready` means ready for review, `blocked` that the worker needs something, and `landed` that the part is merged into the item's branch.
+- `rickshaw status GH-24` shows the state of each part. `running` means only that no signal has come yet. For a worker that Rickshaw did not start, it also says when something last changed in its folder. `ready` means ready for review, `blocked` that the worker needs something, and `landed` that the part is merged into the item's branch.
 - `rickshaw watch GH-24` shows what the workers from the settings are doing, as it happens. Ctrl+C stops watching, not the workers.
 
 For a worker you started yourself, look in its own window.
@@ -208,7 +208,7 @@ For a worker you started yourself, look in its own window.
 | :--- | :--- | :--- |
 | `blocked`, with a question | The worker needs a decision | Answer the lead, not the worker. The lead passes it on, or gives you a new prompt to paste if you started the worker yourself |
 | `blocked`, "stopped without a signal" | A worker from the settings ended without saying whether it was finished. It may have used up its quota, crashed, reached its time limit, or been refused a command | Ask the lead to read the log and look at what is there already. If the work is finished, the lead can do the last step. If not, it starts a worker again |
-| `running`, but nothing happens in the window of a worker you started | The prompt was never pasted, or the worker stopped and forgot its signal. Rickshaw cannot notice this | Paste the prompt, or tell the worker to run `rickshaw done` if it is finished and `rickshaw blocked "<question>"` if it is not |
+| `running`, but nothing happens in the window of a worker you started | The prompt was never pasted, or the worker stopped and forgot its signal. Rickshaw cannot notice this. `rickshaw status` shows only how long ago something last changed, and a worker that is thinking changes nothing | Paste the prompt, or tell the worker to run `rickshaw done` if it is finished and `rickshaw blocked "<question>"` if it is not |
 | `running`, but that window is gone | The same | Tell the lead: "The worker of part 1 is gone. Run `rickshaw blocked` in its folder, then send the part back." You get a new prompt to paste |
 | `running` for a long time | It may be working, or going round in circles | Look with `rickshaw watch`, or in its window. If it repeats itself, stop it: in its window if you started it, or see below if it is from the settings |
 | The same part fails review twice | The brief is unclear, or the work is too hard for that model | The lead tells you. Let it use a stronger model or take the part over, and ask whether the brief was the problem |
