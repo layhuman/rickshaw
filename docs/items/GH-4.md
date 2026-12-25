@@ -69,10 +69,10 @@ Decisions:
 
 ## Notes
 
-- Trial B: the project that the owner named had been migrated already, on 2026-12-23. So a fresh agent repeated the migration in an isolated clone, from the commit before it. It had no access to the tracker or a remote. The owner still has to say whether this meets the acceptance check.
-- Trial B is finished, in three rounds. The agent found the check command that hid failures by itself, wrote out 25 open items in full, and replaced the old rules on a branch. The lead recounted the old list and compared the old rules with the new ones: no rule about safety or approval was lost. Only written down, not done: every change to the tracker, the trial item, and the review by a fresh session. The lead answered as the owner, from the project's own later records where they had an answer.
+- Trial B: the project that the owner named had been migrated already. So a fresh agent repeated the migration in an isolated clone, from the commit before it. It had no access to the tracker or a remote. The owner still has to say whether this meets the acceptance check.
+- Trial B is finished, in three rounds. The agent found the check command that hid failures by itself, wrote out every open item in full, and replaced the old rules on a branch. The lead recounted the old list and compared the old rules with the new ones: no rule about safety or approval was lost. Only written down, not done: every change to the tracker, the trial item, and the review by a fresh session. The lead answered as the owner, from the project's own later records where they had an answer.
 - Trial A is finished, in three rounds. No risky area or approval rule was invented, and what the owner did not know stayed out of `AGENTS.md`. It could not try the tracker, the review or the first item. Its remarks are worked into the guide.
-- Found on the way, not part of this item: `rickshaw install` says "commit these files on the main branch", but the guide and `rickshaw-setup` use a small branch. The README says the same, and names version 0.10.
+- Found on the way, not part of this item: `rickshaw install` says "commit these files on the main branch", but the guide and `rickshaw-setup` use a small branch. The README names version 0.10.
 - Also for `rickshaw-setup`, not part of this item: its table of rules missed six rules at first, which came up only while the files were rewritten. It could ask for a pass line by line before a file is deleted. The guide says so now.
 
 ## Outcome

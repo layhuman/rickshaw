@@ -50,14 +50,19 @@ This allows the `rickshaw` command to change the board. You need no other token.
 ### If the project uses YouTrack
 
 1. In your YouTrack profile, under Account Security, make a permanent token with the scope YouTrack. It is yours alone: what is done with it is done in your name.
-2. Put it in `YOUTRACK_TOKEN` in your shell's environment, never in the project. On Linux or WSL with bash, you can keep it in a file that only you can read. This asks for the token without showing it, and keeps it out of the shell's history:
+2. Put it in `YOUTRACK_TOKEN` in your shell's environment, never in the project. On Linux or WSL with bash, you can keep it in a file that only you can read. Run this first line alone. It asks for the token without showing it, and keeps it out of the shell's history. Paste the token and press Enter:
 
    ```sh
    (umask 077; read -rsp "Token: " t && printf "export YOUTRACK_TOKEN='%s'\n" "$t" > ~/.youtrack-token)
+   ```
+
+   Then:
+
+   ```sh
    echo '. ~/.youtrack-token' >> ~/.bashrc
    ```
 
-   With zsh, run the first line in `bash`, and use `~/.zshrc` in the second.
+   With zsh, run the first in `bash`, and use `~/.zshrc` in the second.
 3. If the address in the project's settings does not end in `.youtrack.cloud`, also set `YOUTRACK_URL` to exactly that address, once you know that it is really your team's server. The token is sent there.
 4. Open a new terminal, and start your agent tool from it. A tool that was already running does not have the token.
 
@@ -74,7 +79,7 @@ rickshaw doctor
 
 `rickshaw doctor` checks the tools, your sign-in, the settings and your access to the tracker. It changes nothing, and says how to fix what is missing. Repeat it until it reports no problem. A warning names something that you may not need. Do not run `rickshaw install`: the project has the skills already.
 
-Then follow the project's README to start the application, and run its checks once before you change anything. `verify` in `.rickshaw/project.json` names the command. If it contains `{base}`, put the main branch there. If the checks fail on a fresh clone, tell the team.
+Then follow the project's README to start the application, and run its checks once before you change anything. `verify` in `.rickshaw/project.json` names the command. If it contains `{base}`, it may check only what changed, and on a fresh clone it then runs nothing and passes. Use its option for everything, or put an older commit there, and look at what really ran. If the checks fail on a fresh clone, tell the team.
 
 To see the work:
 

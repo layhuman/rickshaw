@@ -34,7 +34,7 @@ Then, in your project:
 rickshaw install
 ```
 
-This adds the skills, a documentation standard and a settings file, `.rickshaw/project.json`. Fill in the settings and commit everything on your main branch:
+This adds the skills, a documentation standard and a settings file, `.rickshaw/project.json`. Fill in the settings, commit everything on a small branch, and merge it into your main branch:
 
 ```json
 {
