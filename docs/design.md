@@ -308,7 +308,7 @@ Skills about one project's code, such as how to commit or change its schema, bel
 | Layer | Holds | Where |
 | :--- | :--- | :--- |
 | Core | How items, leads, workers and releases work | The `rickshaw` command, the installed `rickshaw-*` skills and the documentation standard |
-| Project | Checks, risky areas, approval rules, commit style, what the statuses mean, its own skills | `AGENTS.md` and what it links, and `.rickshaw/project.json` |
+| Project | Checks, risky areas, approval rules, commit style, what the statuses mean, its own skills | `AGENTS.md` and what it links (risky areas and approval rules in `AGENTS.md` itself), and `.rickshaw/project.json` |
 | Person | Their own workers | `.rickshaw/local.json`, which git ignores |
 
 The core skills tell agents to follow the project's rules as well, so a project adds to them without editing them.

@@ -140,7 +140,7 @@ Everyone needs at least version 0.14.0 of the command before the project uses `s
 
 Rickshaw owns the installed `rickshaw-*` skills. Do not edit them: an upgrade replaces them, and `rickshaw install` stops if they were changed by hand.
 
-Everything about your project goes in your own files, which Rickshaw never touches: checks, risky areas, approval rules, commit style and what each status means go in `AGENTS.md` or a file it links; settings go in `.rickshaw/project.json`; and your own skills go next to Rickshaw's, under any other name. The Rickshaw skills tell agents to follow those rules too.
+Everything about your project goes in your own files, which Rickshaw never touches: risky areas and approval rules go in `AGENTS.md` itself; checks, commit style and what each status means go there or in a file it links; settings go in `.rickshaw/project.json`; and your own skills go next to Rickshaw's, under any other name. The Rickshaw skills tell agents to follow those rules too.
 
 You need not write all this by hand. Ask your agent to use the `rickshaw-setup` skill, after the first `rickshaw install` or whenever the rules need care. It inspects the project, asks what the code cannot show, such as risky areas and who approves, and writes or rewrites `AGENTS.md`. It drops no existing rule without your consent, and suggests which skills of your own are worth writing.
 

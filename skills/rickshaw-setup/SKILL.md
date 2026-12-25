@@ -5,7 +5,7 @@ description: Set up or improve what a project tells its agents - write or rewrit
 
 # Set up a project's rules and skills
 
-Rickshaw's skills say how work is done in every project. You write what is special to this one: its rules, its settings and its own skills. This is needed once at the start, and again when something is missing, wrong or too long.
+Rickshaw's skills say how work is done in every project. You write what is special to this one: its rules, its settings and its own skills. This is needed once at the start, and again when something is missing, wrong or too long. The project's own rules, such as when a commit needs approval, come before this skill.
 
 Three rules have no exception:
 
@@ -26,13 +26,13 @@ Read, and change nothing yet. Try things out in a temporary copy:
 - how versions and releases were made until now: version files, tags, a changelog;
 - every place that holds rules or skills: `AGENTS.md`, `CLAUDE.md`, also in subfolders, `.agents/`, `.claude/`, the folders of other agent tools, and the documents they link.
 
-Leave out personal files, such as `CLAUDE.local.md`, `.claude/settings.local.json` and whatever git ignores: they are one person's choice, not the project's. What a tool is permitted to run is not an approval rule either.
+Leave out personal files, such as `CLAUDE.local.md`, `.claude/settings.local.json` and whatever git ignores: they are one person's choice, not the project's. If you would have to change or replace a file that git ignores, ask first, because git cannot bring it back. What a tool is permitted to run is not an approval rule either.
 
 An existing rule is the project's rule until the user says otherwise. Two rules that contradict each other are a question for the user.
 
 ## 2. Ask
 
-Show in a few lines what you found, with the rules that contradict each other. Then ask what no written rule answers. How things were done until now is not a rule: for risky areas, approval, versions and releases, say what you saw, and ask whether it is meant to be one.
+Show in a few lines what you found, with the rules that contradict each other. Then ask what no written rule answers. How things were done until now is not a rule, and neither is a `CODEOWNERS` file alone: for risky areas, approval, versions and releases, say what you saw, and ask whether it is meant to be one.
 
 - Which areas are risky, and who approves a change there? You may name candidates that you saw, such as payments or sign-in, but the user decides.
 - What must never happen without approval?
@@ -42,9 +42,9 @@ Show in a few lines what you found, with the rules that contradict each other. T
 - Which mistakes do agents make here again and again?
 - Should the project follow the documentation standard in `.rickshaw/documentation.md`? It is a whole set of rules, so do not link it without a yes.
 - What do the placeholders in the settings need, such as the tracker's owner, repository and project?
-- Which of the project skills in step 5 that fit this project do they want?
+- Which of the project skills under "Settings and project skills" that fit this project do they want?
 - If the check command hides failures: may you repair it?
-- What do the project's own rules ask of this change, such as a ticket number or a new version?
+- What does this change need that the rules ask for but do not say, such as its ticket number or its new version?
 
 Do not write a guess into a file for the user to correct later. It would be read as a rule. What nobody can answer yet goes in your report and the pull request, not in `AGENTS.md`.
 
@@ -61,17 +61,18 @@ Rules start in `AGENTS.md`, and go elsewhere only for the reason in the last col
 
 **Scoped rules.** `AGENTS.md` links each file in a short table, such as "When you change sign-in, read `.agents/rules/auth.md`". Do not rely on settings at the top of the file that make one tool load it by itself (`trigger:`, `paths:`, `globs:`): other tools ignore them. Do not create a file for the workflow, which Rickshaw's skills hold, or for general principles: rules for the whole repository go in `AGENTS.md`, reasons in ADRs.
 
-**Checks.** If agents break a rule again and again, do not write it a second time in stronger words. Suggest a lint rule, a test or a script that `verify` and CI run. Confirm that it fails when the rule is broken. Then suggest shortening the rule to what the check does not say; that is a change to a rule, so it needs the user's yes, as in step 4. Hooks of one agent tool may help on one computer, but are never the only protection, because other tools do not run them.
+**Checks.** If agents break a rule again and again, do not write it a second time in stronger words. Suggest a lint rule, a test or a script that `verify` and CI run. Confirm that it fails when the rule is broken. Then suggest shortening the rule to what the check does not say; that is a change to a rule, so it needs the user's yes, as under "If there are rules already". Hooks of one agent tool may help on one computer, but are never the only protection, because other tools do not run them.
 
 ## 4. Write `AGENTS.md`
 
-Aim for about 60 to 100 lines. This is a guide, not a limit: never drop a rule to reach it. Write short instructions that somebody can check: "Run `make test` before every commit", not "Take care of quality".
+Aim for about 60 to 100 lines. This is a guide, not a limit: never drop a rule to reach it, and a small project needs fewer. If there is little to shorten, say so. Write short instructions that somebody can check: "Run `make test` before every commit", not "Take care of quality".
 
 | Section | Holds |
 | :--- | :--- |
 | Beginning | What the project is, in one sentence, and its main folders, one line each |
 | Checks | The commands, and a link to `docs/development.md` for details, if it exists |
 | Risky areas and approval | What a person confirmed: the areas, who approves, and what is never done without asking |
+| Code | Rules for the code and for working on it that fit nowhere else |
 | Commits and versions | The project's commit style, and how it bumps versions, if it does |
 | Statuses | What Live means here, and Staged if the project uses it |
 | Documents | The link to `.rickshaw/documentation.md`, if the project follows that standard, with its own documents and exceptions |
@@ -97,18 +98,19 @@ If the project does not follow the documentation standard, use its own places in
 This applies whenever you remove, move or reword a rule in any file, also if there is no `AGENTS.md` yet and the rules are in `CLAUDE.md` or in the folder of one tool, and also for a small correction later. Nothing may be lost, so work from a list and not from memory:
 
 1. List every rule in every file that you will change. One sentence can hold several.
-2. Give each rule one result: **kept** in the same words, **reworded**, **moved** to `AGENTS.md`, a file that it links or a skill, **replaced by a check**, or **dropped**. Something that is wrong, out of date or that Rickshaw's skills already say is a suggestion to drop it, not a silent deletion.
+2. Give each rule one result: **kept** in the same words, **reworded**, **moved** to `AGENTS.md`, a file that it links or a skill, **replaced by a check**, or **dropped**. "Moved" means in the same words. A rule that is moved and also shortened or split counts as reworded. Something that is wrong, out of date or that Rickshaw's skills already say is a suggestion to drop it, not a silent deletion. If a skill says only part of it, tell the user what would be lost.
 3. Other wording must keep the meaning: who, when, "never", "always" and every exception. If you are not sure that it does, keep the old words.
 4. Rules about safety, approval or a risky area get more care:
    - They stay in `AGENTS.md`, wherever the details go. The line there says by itself what is forbidden or who approves what, with every exception, because nobody is sure to open the linked file.
    - Never suggest dropping one because a Rickshaw skill says something similar, or because agents do it anyway. The skill's rule may be weaker: one approval in `rickshaw-pr`, for example, also covers some later pushes. If the two differ, tell the user how.
-5. Show the user the list as a short table, "Rule | Result | Where". Put every rule that would be dropped or replaced by a check as a question, unless the user has answered it already. Show the old and the new words of every reworded rule. Only rules that stay in the same words may be grouped. Below it, list the new rules, and for each the answer that it comes from.
+   - A new, general answer, such as "Anna approves what is risky", does not replace an older rule for one area, or its exceptions. Keep both, and ask if they do not fit together.
+5. Show the user the list as a short table, "Rule | Result | Where". Put every rule that would be dropped or replaced by a check as a question, unless the user has answered it already. Show the old and the new words of every reworded rule, and for a rule about safety or approval whose details move elsewhere, the line that stays in `AGENTS.md`. Only rules that stay in the same words may be grouped. Below it, list the new rules, and for each the answer that it comes from.
 6. Change the files only after the answer. A rule without a clear yes stays as it is. A rule that a new check will replace goes only once you saw that check fail.
 7. Compare the old files with the new ones, `git diff` included, and go through the list once more.
 
 ## 5. Settings and project skills
 
-Replace the placeholders in `.rickshaw/project.json` with what you found and what the user told you. `verify` must fail when a check fails, as you tried in step 1; try it again if you changed it. Never put a token in the file. Then run `rickshaw doctor`. It also asks the tracker: if that cannot be reached yet, say so and go on.
+Replace the placeholders in `.rickshaw/project.json` with what you found and what the user told you. `verify` must fail when a check fails, as you tried under "Inspect"; try it again if you changed it. Never put a token in the file. Then run `rickshaw doctor`. It also asks the tracker: if that cannot be reached yet, say so and go on.
 
 Suggest a skill only for something that the project has and does repeatedly:
 
@@ -139,4 +141,4 @@ The name never starts with `rickshaw-`. If a shared skill or rule exists only in
 7. Show the user the result after the review: the new `AGENTS.md`, what moved where, what was dropped with their consent, and what is still open. If the project follows the documentation standard, name the documents that it still lacks, and suggest them as separate work: do not write them now.
 8. Follow the `rickshaw-pr` skill (`.agents/skills/rickshaw-pr/SKILL.md`). Never push or merge without the user's approval.
 
-For later upkeep, do only the steps that the request needs. A single new rule needs no full inspection. But whatever removes, moves or rewords a rule goes through the list in step 4, and step 6 always applies.
+For later upkeep, do only the steps that the request needs. A single new rule needs no full inspection. But whatever removes, moves or rewords a rule goes through the list under "If there are rules already", and "Check and hand over" always applies.
