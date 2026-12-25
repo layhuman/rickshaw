@@ -111,6 +111,8 @@ Workers in `.rickshaw/project.json` are for the whole team. Put your own in `.ri
 
 To see what the workers of an item are doing, run `rickshaw watch GH-24` in a terminal. It shows each file they open or change, each command and what they say, until they have stopped. Stopping `watch` with Ctrl+C does not stop the workers. A Claude worker's log also names its session, which you can open with `claude --resume <session>` in the worktree once the worker has stopped.
 
+Rickshaw cannot see a worker that it did not start, such as one you gave the prompt yourself. For its part, `rickshaw status GH-24` and `rickshaw wait GH-24` show "not started by Rickshaw" and how long ago something last changed: a commit or an uncommitted file, but not a file that git ignores. A long time does not prove that the worker has stopped, so look in its window.
+
 To stop a worker, for example one that goes round in circles, run `rickshaw stop GH-24-p1`, or ask the lead. It ends the worker and what it started. Commits and uncommitted changes stay in the worktree, and the part can be sent back with better instructions. On macOS and Windows, a program whose own parent has already ended, such as a server started in the background, may keep running. A shared background service that the worker was the first to start, such as a build daemon, can be ended too.
 
 The worker may read and edit files in its worktree. Every command that is not allowed is refused, including `git push`, and so are web access and your MCP servers. This prevents accidents; it is not a sandbox. A command such as `pnpm *` can run any script in the project.
