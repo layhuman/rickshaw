@@ -55,6 +55,7 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 | `worktreesDir` | Where worktrees go: a folder beside the project unless you say otherwise |
 | `maxParts` | How many parts can be under way at once, in all items together: 3 unless you say otherwise |
 | `workers` | Workers the lead can start itself; see below. Optional |
+| `skills` | Optional skills to install, such as `["ui-check"]`; see [below](#optional-skills). None unless you say otherwise |
 | `tracker.columns` | Your board's names for the statuses, where they differ. The statuses are Decide, Todo, Doing, In Review, Merged, Staged, Live and Dropped |
 
 **Staged is optional.** It is for projects with a test environment. Without one, leave the column or state out: nothing else needs to be set, and items go from Merged straight to Live. `rickshaw release Live <commit>` shows which ones, and changes them with `--yes`.
@@ -119,6 +120,22 @@ The worker may read and edit files in its worktree. Every command that is not al
 
 Check that your model provider allows its plan to be used this way.
 
+### Optional skills
+
+Some skills suit only some projects. Name those you want in `.rickshaw/project.json`, then run `rickshaw install` and commit the result:
+
+```json
+"skills": ["ui-check"]
+```
+
+| Name | Installs | For |
+| :--- | :--- | :--- |
+| `ui-check` | `rickshaw-ui-check` | Projects with a web interface. The agent opens changed screens in a real browser, takes screenshots at your widths and reads them, and looks for errors, failed requests and overflow. It works with [agent-browser](https://agent-browser.dev), which each person installs. Put the address, the widths and your rules for the interface in `AGENTS.md` or a file it links |
+
+To remove one, take its name out and run `rickshaw install` again. It deletes the skill's two files, and their folders if nothing else is in them. If one of the files was edited by hand, it changes nothing and says so; `--force` deletes them anyway. It never deletes through a link.
+
+Everyone needs at least version 0.14.0 of the command before the project uses `skills`, because older ones do not know this setting.
+
 ### What belongs to the project
 
 Rickshaw owns the installed `rickshaw-*` skills. Do not edit them: an upgrade replaces them, and `rickshaw install` stops if they were changed by hand.
@@ -160,6 +177,8 @@ Open a session in your project and say what you want:
 > Version 1.4 is live. Update the tracker.
 
 > Review this branch.
+
+> Check the screens I changed.
 
 > Open a pull request for this branch.
 

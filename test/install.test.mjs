@@ -188,3 +188,144 @@ test("a failure part-way leaves whole files only, names what was written, and th
   fs.rmSync(draft, { recursive: true });
   assert.equal(rickshaw(root, "install").code, 0);
 });
+
+const UI = ".agents/skills/rickshaw-ui-check/SKILL.md";
+const UI_WRAPPER = ".claude/skills/rickshaw-ui-check/SKILL.md";
+const exists = (root, file) => fs.existsSync(path.join(root, file));
+const setSkills = (root, skills) => write(root, ".rickshaw/project.json", JSON.stringify({ ...JSON.parse(read(root, ".rickshaw/project.json")), skills }));
+
+/** A project that had the optional skill and no longer names it. */
+function deselected(t) {
+  const root = project(t, { skills: ["ui-check"] });
+  const result = rickshaw(root, "install");
+  assert.equal(result.code, 0, result.err);
+  assert.ok(exists(root, UI) && exists(root, UI_WRAPPER));
+  setSkills(root, []);
+  return root;
+}
+
+test("an optional skill is installed only if the settings name it, once, and with its wrapper", (t) => {
+  const root = project(t);
+  assert.equal(rickshaw(root, "install").code, 0);
+  assert.equal(exists(root, path.dirname(UI)) || exists(root, path.dirname(UI_WRAPPER)), false);
+  setSkills(root, ["ui-check", "ui-check"]);
+  const result = rickshaw(root, "install");
+  assert.equal(result.code, 0, result.err);
+  assert.match(read(root, UI), /^---\nname: rickshaw-ui-check\n[\s\S]*<!-- Installed by rickshaw /);
+  assert.match(read(root, UI_WRAPPER), /^---\nname: rickshaw-ui-check\n[\s\S]*Read `\.agents\/skills\/rickshaw-ui-check\/SKILL\.md`/);
+});
+
+test("an upgrade replaces an optional skill of an older version, but not one that was edited", (t) => {
+  const root = project(t, { skills: ["ui-check"] });
+  rickshaw(root, "install");
+  const current = read(root, UI);
+  const text = "---\nname: rickshaw-ui-check\n---\n\nAn older text.\n";
+  const digest = createHash("sha256").update(text).digest("hex").slice(0, 12);
+  write(root, UI, `${text}\n<!-- Installed by rickshaw 0.1.0. Do not edit: changes are lost on upgrade. ${digest} -->\n`);
+  assert.equal(rickshaw(root, "install").code, 0);
+  assert.equal(read(root, UI), current);
+  write(root, UI, `mine\n${current}`);
+  const refused = rickshaw(root, "install");
+  assert.equal(refused.code, 1);
+  assert.match(refused.err, /changed by hand[\s\S]*rickshaw-ui-check[\s\S]*--force to overwrite them/);
+  assert.equal(read(root, UI), `mine\n${current}`);
+});
+
+test("settings that do not say clearly which skills are wanted stop the install before it changes anything", (t) => {
+  const root = deselected(t);
+  fs.rmSync(path.join(root, LEAD));
+  const settings = read(root, ".rickshaw/project.json");
+  for (const [text, message] of [[settings.replace('"skills":[]', '"skills":["ui-chek"]'), /"ui-chek"[\s\S]*It has: ui-check\./], [settings.replace('"skills":[]', '"skills":"ui-check"'), /must be a list/], ["{", /not valid JSON/]]) {
+    write(root, ".rickshaw/project.json", text);
+    for (const force of [[], ["--force"]]) {
+      const refused = rickshaw(root, "install", ...force);
+      assert.equal(refused.code, 1);
+      assert.match(refused.err, message);
+      assert.ok(exists(root, UI) && exists(root, UI_WRAPPER) && !exists(root, LEAD));
+    }
+  }
+});
+
+test("without settings, optional skills stay, because nobody can tell whether they are wanted", (t) => {
+  const root = deselected(t);
+  fs.rmSync(path.join(root, ".rickshaw/project.json"));
+  assert.equal(rickshaw(root, "install").code, 0);
+  assert.ok(exists(root, UI) && exists(root, UI_WRAPPER));
+});
+
+test("an unedited optional skill that is no longer named is deleted, even with Windows line endings or half gone", (t) => {
+  const root = deselected(t);
+  write(root, UI, read(root, UI).replace(/\n/g, "\r\n"));
+  write(root, ".agents/skills/own/SKILL.md", "mine");
+  const result = rickshaw(root, "install");
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /Deleted, because "skills"[\s\S]*\.agents\/skills\/rickshaw-ui-check\/SKILL\.md\n {2}\.claude\/skills\/rickshaw-ui-check\/SKILL\.md\n/);
+  assert.equal(exists(root, path.dirname(UI)) || exists(root, path.dirname(UI_WRAPPER)), false);
+  assert.ok(exists(root, LEAD));
+  assert.equal(read(root, ".agents/skills/own/SKILL.md"), "mine");
+  assert.doesNotMatch(rickshaw(root, "install").out, /Deleted/);
+
+  const half = deselected(t);
+  fs.rmSync(path.join(half, path.dirname(UI)), { recursive: true });
+  assert.equal(rickshaw(half, "install").code, 0);
+  assert.equal(exists(half, UI_WRAPPER), false);
+});
+
+test("an optional skill that was edited, or is the project's own, is deleted only with --force", (t) => {
+  for (const file of [UI, UI_WRAPPER]) {
+    for (const change of [(text) => text.replace("---\n\n", "---\n\nOur addition.\n"), () => "# Our own\n"]) {
+      const root = deselected(t);
+      const mine = change(read(root, file));
+      write(root, file, mine);
+      fs.rmSync(path.join(root, LEAD));
+      const refused = rickshaw(root, "install");
+      assert.equal(refused.code, 1);
+      assert.match(refused.err, /would be deleted[\s\S]*rickshaw-ui-check[\s\S]*Nothing was changed[\s\S]*--force to delete them/);
+      assert.equal(read(root, file), mine);
+      assert.ok(exists(root, UI) && exists(root, UI_WRAPPER) && !exists(root, LEAD));
+      assert.equal(rickshaw(root, "install", "--force").code, 0);
+      assert.equal(exists(root, UI) || exists(root, UI_WRAPPER), false);
+    }
+  }
+  const both = deselected(t);
+  write(both, UI, "mine");
+  write(both, LEAD, "mine");
+  assert.match(rickshaw(both, "install").err, /changed by hand[^:]*:\n- \.agents\/skills\/rickshaw-lead[\s\S]*would be deleted[\s\S]*ui-check[\s\S]*--force to overwrite the first and delete the second/);
+});
+
+test("other files beside a deleted optional skill stay, and the output says so", (t) => {
+  const root = deselected(t);
+  write(root, ".agents/skills/rickshaw-ui-check/notes.md", "mine");
+  const result = rickshaw(root, "install", "--force");
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /These folders stay[^\n]*\n {2}\.agents\/skills\/rickshaw-ui-check\n/);
+  assert.doesNotMatch(result.out, /stay[\s\S]*\.claude\/skills\/rickshaw-ui-check\n/);
+  assert.equal(read(root, ".agents/skills/rickshaw-ui-check/notes.md"), "mine");
+  assert.equal(exists(root, UI), false);
+});
+
+test("nothing is deleted through a link, even with --force", { skip: process.platform === "win32" }, (t) => {
+  for (const linked of [path.dirname(UI), UI]) {
+    const root = deselected(t);
+    const shared = path.join(path.dirname(root), "shared");
+    fs.renameSync(path.join(root, linked), shared);
+    fs.symlinkSync(shared, path.join(root, linked));
+    const refused = rickshaw(root, "install", "--force");
+    assert.equal(refused.code, 1);
+    assert.match(refused.err, /Nothing was installed[\s\S]*rickshaw-ui-check\/SKILL\.md \([^\n]*a? ?link/);
+    assert.ok(fs.existsSync(shared) && exists(root, UI) && exists(root, UI_WRAPPER));
+  }
+});
+
+test("a failure before the deletions says that nothing was deleted, and the next install completes it", { skip: process.platform === "win32" }, (t) => {
+  const root = deselected(t);
+  const draft = path.join(root, `${LEAD}.rickshaw-new`);
+  fs.mkdirSync(draft);
+  const failed = rickshaw(root, "install");
+  assert.equal(failed.code, 1);
+  assert.match(failed.err, /\d+ of 15 files were written[\s\S]*0 of 2 files of optional skills that are no longer named were deleted\.[\s\S]*and deletes the rest/);
+  assert.ok(exists(root, UI) && exists(root, UI_WRAPPER));
+  fs.rmSync(draft, { recursive: true });
+  assert.equal(rickshaw(root, "install").code, 0);
+  assert.equal(exists(root, UI) || exists(root, UI_WRAPPER), false);
+});

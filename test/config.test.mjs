@@ -25,6 +25,13 @@ test("columns must be a list of names", () => {
   for (const columns of [null, "Done"]) assert.throws(() => checkConfig({ ...SETTINGS, tracker: { ...SETTINGS.tracker, columns } }), /"tracker\.columns" must be/);
 });
 
+test("optional skills must be a list of names that exist, and the message says which do", () => {
+  assert.deepEqual(checkConfig(SETTINGS).skills, []);
+  assert.deepEqual(checkConfig({ ...SETTINGS, skills: ["ui-check"] }).skills, ["ui-check"]);
+  for (const skills of ["ui-check", null, { "ui-check": true }]) assert.throws(() => checkConfig({ ...SETTINGS, skills }), /"skills" must be a list such as \["ui-check"\]/);
+  for (const name of ["ui-chek", "rickshaw-ui-check", "../ui-check", 1]) assert.throws(() => checkConfig({ ...SETTINGS, skills: ["ui-check", name] }), (error) => error.message.includes(`names ${JSON.stringify(name)}`) && /It has: ui-check\./.test(error.message));
+});
+
 test("workers get safe defaults, and nothing in them can smuggle in a command", () => {
   const settings = (worker) => ({ ...SETTINGS, workers: { glm: { tool: "kilo", model: "zai/glm", ...worker } } });
   assert.deepEqual(checkConfig(settings({})).workers.glm, { tool: "kilo", model: "zai/glm", commands: [], timeout: 60, atOnce: 1 });

@@ -263,7 +263,7 @@ The first is a setting, `maxParts`, counted over all items. The others are advic
 | `rickshaw done`, `rickshaw blocked` | A worker's signals |
 | `rickshaw finish <ID>` | After the merge: marks the item Merged, removes its branches and worktrees, and updates the local main branch; refuses if work is uncommitted or not merged |
 | `rickshaw release <Staged or Live> <commit>` | Shows which items a deployment contains; changes their status with `--yes` |
-| `rickshaw install` | Puts the skills, the documentation standard and a settings file into a project |
+| `rickshaw install` | Puts the skills, the documentation standard and a settings file into a project; also adds the optional skills that the settings name, and deletes those they no longer name |
 | `rickshaw roadmap` | **Planned (GH-7).** Prints the roadmap from the item files |
 | `rickshaw doctor` | Checks a person's computer, the settings and the access to the tracker, and says how to fix what is missing. Changes nothing |
 
@@ -281,11 +281,18 @@ On Windows, projects also need fixed line endings in `.gitattributes`, short wor
 | `rickshaw-worker` | Building one part |
 | `rickshaw-review` | Reviewing a change independently: a worker's part, a risky change, or code the lead wrote itself |
 | `rickshaw-release` | Updating the tracker after a deployment |
+| `rickshaw-ui-check` | Optional: looking at changed screens in a real browser |
 | `rickshaw-pr` | Taking a branch through its pull request, with or without an item: approval, CI failures, review comments, changes from `main` |
 
-Skills about one project's code, such as how to commit, change its schema or check its screens, belong to the project layer. The review skill is in the core because its checklist is the same everywhere. What is special to a project, such as its risky areas, it reads from the project's own rules.
+Skills about one project's code, such as how to commit or change its schema, belong to the project layer. The review skill is in the core because its checklist is the same everywhere. What is special to a project, such as its risky areas, it reads from the project's own rules.
 
 **Installing the core.** Agent tools read skills from the project's own folders, so the core's files are copied into the project and stamped with their version. An upgrade replaces them, but `rickshaw install` stops first if one was edited by hand, unless it is told to overwrite them with `--force`. It also stops, even with `--force`, if a folder or a link is in the place of a file, if it may not write somewhere, or if a link makes a skill in `.claude/skills` the same file as the one in `.agents/skills`.
+
+**Optional skills.** A skill that suits only some projects lies in `optional-skills/` instead of `skills/`, and is installed only if `skills` in the settings names it. The names of the folders are the list of valid names, so there is no second list. An unknown name is refused, because a typing error would otherwise look like a skill that was taken out.
+
+`rickshaw install` deletes an optional skill that the settings no longer name. This is the only thing it deletes, so it is careful: it checks everything before the first change, deletes only the skill's own two files, and only if their stamp proves that nobody edited them. Otherwise it stops, unless `--force` is given. It deletes last, after everything was written. It never deletes through a link, even with `--force`, because another project may use what is behind it. Without a settings file it deletes nothing, because then nobody can tell what the project wants. An optional skill that a later version of Rickshaw no longer has would stay in the project.
+
+`rickshaw-ui-check` is the first. A screen counts as checked only with a screenshot that the agent took and read. Otherwise it says "not visually verified", with the reason. Addresses, widths and rules for the interface come from the project's own rules.
 
 **Documentation standard.** `standard/documentation.md` is installed as `.rickshaw/documentation.md`, in the same way as the skills. It lies beside the settings, so that it cannot meet a standard that the project wrote itself. It applies once the project's `AGENTS.md` links to it. The project's own documents and exceptions go there and come first. Rickshaw never writes to `AGENTS.md`.
 
