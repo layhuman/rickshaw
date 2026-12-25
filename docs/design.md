@@ -27,6 +27,8 @@ It has two layers:
 | Priority, status, who has claimed an item | The tracker |
 | Scope and acceptance checks, before work starts | The tracker issue |
 | Scope, acceptance checks, plan, notes, outcome, once work starts | One file per item, tracked in git |
+| How a piece of work is divided into three or more items, and what they share | `docs/plans/<name>.md` |
+| The project's rules, and its own skills | `AGENTS.md` and what it links, and `.agents/skills/` |
 | Product, UX and workflow decisions | Where the project's own rules say |
 | The roadmap | The tracker's board, and `rickshaw items --all`. **Planned (GH-7):** `rickshaw roadmap` prints it from the item files, for solo projects without a tracker |
 | How the system works now | The project's architecture docs and specs |
@@ -48,11 +50,21 @@ An item file holds:
 
 The Outcome is written on the item's branch. It reaches `main` only when the work merges, so an Outcome on `main` means the item is finished.
 
+### Plans for several items
+
+The plan of one item is in its item file. A file in `docs/plans/` is only for work that needs three or more items, a migration in phases, or work whose later items need shared context. It holds the goal, the shared decisions, the IDs of the items and what is not covered, with a `Status:` line for the plan as a whole: `active`, `carried out` or `abandoned`. The status and scope of each item stay in their own places.
+
+The intake skill offers to write it when it splits work. It reaches `main` in the first item's pull request, or before the items in a small one if several start at the same time. The lead skill reads it before planning, and marks it as carried out with the last item. The [documentation standard](../standard/documentation.md#where-a-plan-goes) says what goes in it. No command checks any of this.
+
+### Rules and skills for every agent tool
+
+`AGENTS.md` and `.agents/skills/` are the only home of a project's rules and skills, because most agent tools read them. Claude Code looks elsewhere, so `CLAUDE.md` only imports `AGENTS.md` (`@AGENTS.md`), and `.claude/skills/<name>/SKILL.md` is a thin wrapper that says to read `.agents/skills/<name>/SKILL.md`. `rickshaw install` does this for Rickshaw's own skills, and projects do the same for theirs. These are real files and never symlinks, which do not work reliably on Windows, and Claude Code needs files of its own. A rule or skill that exists only in Claude Code's files would be missing in every other tool.
+
 ### How an agent catches up
 
 The item file holds the plan, the notes and the outcome, and `rickshaw status <ID>` shows the state of the parts. This replaces reading one long work log.
 
-Before planning, and when continuing an item, the lead also reads the outcomes of the items this one depends on, and looks at recent merges that changed the same files. The lead skill says how. This is an instruction and not a command, because git and the item files already hold all of it.
+Before planning, and when continuing an item, the lead also reads the plan the item belongs to, if there is one, and the outcomes of the items this one depends on, and looks at recent merges that changed the same files. The lead skill says how. This is an instruction and not a command, because git and the item files already hold all of it.
 
 ## Statuses
 

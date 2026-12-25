@@ -125,6 +125,15 @@ Rickshaw owns the installed `rickshaw-*` skills. Do not edit them: an upgrade re
 
 Everything about your project goes in your own files, which Rickshaw never touches: checks, risky areas, approval rules, commit style and what each status means go in `AGENTS.md` or a file it links; settings go in `.rickshaw/project.json`; and your own skills go next to Rickshaw's, under any other name. The Rickshaw skills tell agents to follow those rules too.
 
+So that every agent tool sees the same, each rule and skill has one home:
+
+| | Write it here | For Claude Code, a real file that only points there |
+| :--- | :--- | :--- |
+| Rules | `AGENTS.md` | `CLAUDE.md`, with the line `@AGENTS.md` |
+| Your own skills | `.agents/skills/<name>/SKILL.md` | `.claude/skills/<name>/SKILL.md`, with the same name and description, and "Read `.agents/skills/<name>/SKILL.md` and follow it exactly." |
+
+Do not use symlinks for this: they do not work reliably on Windows, and Claude Code needs files of its own.
+
 ### Documentation standard
 
 `rickshaw install` also adds `.rickshaw/documentation.md`. It says which documents a project has, what goes in each and when it changes, so that every project does it the same way. An upgrade replaces it, like the skills.
