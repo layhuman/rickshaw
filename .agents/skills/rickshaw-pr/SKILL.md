@@ -30,7 +30,7 @@ If the user or the project wants to approve every push, do that. If the pull req
 
 1. `git status` must be clean, and the branch must not be the main branch.
 2. Fetch, and bring in the main branch if it has moved on; see step 5.
-3. Any review that the project asks for must be done. If not, do that first.
+3. Any review that the project asks for must be done. If not, do that first. For a review by an agent, use the `rickshaw-review` skill (`.agents/skills/rickshaw-review/SKILL.md`). It does not replace a review by a person.
 4. Read the whole diff once more: `git diff origin/<main branch>...HEAD`. Look for secrets, real data, large files, leftovers, and changes nobody asked for. A push publishes every commit, so read those too, with their messages: `git log -p --cc origin/<main branch>..HEAD`.
 5. Write the title and the description, for someone who has not seen this conversation: what changes and why, what to look at closely, and what was not confirmed. Do not repeat the item file; name it. With an item, end with `Refs #<number>`, or its ID in another tracker. Never put `Closes`, `Fixes` or `Resolves` before an issue number, in the title, the description or a commit message: an issue is closed when its work is live, not when it is merged.
 
@@ -93,4 +93,4 @@ Keep answers short and factual. Leave it to the reviewer to mark a comment as re
 5. If CI also runs on the main branch, watch it there in the background. Take the full merge commit from `gh pr view <number> --json mergeCommit`, find the run with `gh run list --branch <main branch> --commit <merge commit>`, then `gh run watch <run> --exit-status`. An empty list just after the merge can mean that CI has not started: wait a little and look again. If it fails, tell the user at once, and fix that before any other work. The fix is a new branch with its own approval.
 6. With an item, go on with the lead skill, which cleans up. Without one, ask whether to delete the branch, here and on origin. Before you do, check that the pull request is merged, and that its `headRefOid` is the last commit of the branch here, and on origin if it still exists there.
 
-<!-- Installed by rickshaw 0.11.0. Do not edit: changes are lost on upgrade. dd1a97c33686 -->
+<!-- Installed by rickshaw 0.14.0. Do not edit: changes are lost on upgrade. 170c08c2fc02 -->
