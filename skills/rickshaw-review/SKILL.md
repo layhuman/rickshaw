@@ -28,8 +28,8 @@ Give a fresh reviewer only this:
 - the instruction to follow `.agents/skills/rickshaw-review/SKILL.md`;
 - the folder and the branch, and the commit or branch that the change started from;
 - the item file, or the scope in a sentence or two if there is no item. For a worker's part, also its number;
-- the result of the project's checks, if you ran them yourself on exactly this commit. What a worker reported does not count;
-- for a second round, the findings of the first.
+- the result of the project's checks, if you ran them yourself on exactly this commit, or that you are running them. What a worker reported does not count;
+- for a second round, the findings of the first and the commit that they were about.
 
 Do not explain or defend the change. A reviewer who knows what you meant sees that, and not what the code does. If they need to know something, it belongs in the item file, the code or a document.
 
