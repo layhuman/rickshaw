@@ -115,7 +115,7 @@ If the board has other names, do not rename anything yet. Match them by meaning 
 **YouTrack**
 
 - The [README](../README.md#youtrack) says what the State and Assignee fields must be like. Only the states for Live and Dropped may count as resolved.
-- Every issue in the project is an item. Old issues of the team show up too, in whatever state they are.
+- Every issue in the project is an item. Old issues of the team show up too, in whatever state they are. Show the user those that appear as open or in progress, and change only the ones they name.
 
 Then run:
 
@@ -217,13 +217,14 @@ Do step 3 above. If the command hid failures, older notes that say "all checks p
 
 ### 2. Try one small item
 
-1. Do step 4 above, and connect the tracker as in step 5, by naming the board's present columns in the settings. If a column is missing, ask the user to add it. Change nothing else on the board yet.
+1. Do step 4 above, and connect the tracker as in step 5, by naming the board's present columns in the settings. If a column is missing, ask the user to add it, and write its future name in the settings. The trial needs Merged at the latest when it ends, because `rickshaw finish` sets it. Change nothing else on the board yet.
 
    A present column may hold another meaning, for example finished items in "In Review". The trial can use it all the same: its item stands among the others until the statuses are aligned. Say so in the trial's description, and do not use `rickshaw release` before that.
 2. Do not rewrite the rules yet. Agree with the user on one small item for the trial, and add one short passage to `AGENTS.md`. If the project's rules are in another file, put it there. For example:
 
-   > **Trial:** only GH-24 is built with Rickshaw, using the `rickshaw-lead` skill. For it, that skill replaces the steps for the roadmap and the work log. All other rules apply to it too, and all other work stays in the old workflow.
+   > **Trial:** only GH-24 is built with Rickshaw, using the `rickshaw-lead` skill. For it, that skill replaces the steps for the roadmap and the work log. It is built on its own branch, and merged only with the user's approval. All other rules apply to it too, and all other work stays in the old workflow. Do not take GH-24 from the roadmap.
 
+   Name every old rule that the trial suspends, such as "commit on main". This passage changes the rules, so it gets a review by a fresh session before the merge, as in step 6 above.
 3. Write down in the pull request what the trial covers and how to undo it: revert the pull request, and put the trial issue back into its old column.
 4. The trial item needs its full text in the tracker. Then do it as in step 7.
 5. Tell the user how it went, and ask whether to go on. If not, undo it.
@@ -232,7 +233,7 @@ Do step 3 above. If the command hid failures, older notes that say "all checks p
 
 Show the user a table: each old status, where it is used, and the Rickshaw status with the same meaning. Compare the meanings and not the names, as in step 5 above.
 
-After a yes, the user renames or adds the columns, or approves that you do. Then bring `tracker.columns` up to date, run `rickshaw doctor`, and try creating, claiming and moving on the real tracker: `rickshaw add` for a test issue, `rickshaw start` in a throwaway clone, then `rickshaw move <ID> Dropped`. Start leaves a branch and an item file in that clone only, so delete the clone afterwards. If old documents or skills name the statuses, they must stay true until the last step.
+After a yes, the user renames or adds the columns, or approves that you do. Then bring `tracker.columns` up to date, run `rickshaw doctor`, and try creating, claiming and moving on the real tracker: `rickshaw add` for a test issue, `rickshaw start` in a throwaway clone, then `rickshaw move <ID> Dropped`. Start leaves a branch and an item file in that clone only, so delete the clone afterwards. The old workflow is still in use, so correct in the same pull request the lines in its documents and skills that name a status you changed. Change nothing else there.
 
 ### 4. Move the open items
 
@@ -241,17 +242,17 @@ Before you change anything, count the items in the old list for each status, not
 1. Make a table of every item that is not finished: its old ID, title, status, priority, owner, and its issue, if it has one.
 2. **Copy the full text of each one into its issue.** An issue that says "see the roadmap" loses its scope once the roadmap is history. The text must make sense alone, as the `rickshaw-intake` skill describes: what and why, how to tell that it is finished, and what it depends on. Include details that stand elsewhere, such as in a table of open questions. Put an old ID at the start of the title, so that people find it again.
 3. Do not invent what is missing. An item without acceptance checks gets a question to the user, or goes to Decide with the question in its text.
-4. Show the user the table and the texts. After a yes, create the missing issues with `rickshaw add`. Change the text of an existing issue with the tracker's own tool, and keep what others wrote in it. Never change issues of other people that are not on the list.
-5. Set the priorities. On GitHub Projects this is the order of the cards, which the user arranges. In YouTrack it is the Priority field.
+4. Show the user the table and the texts. After a yes, create the missing issues with `rickshaw add`. Change the text of an existing issue with the tracker's own tool: put the new text at the top, and leave below it what others wrote. Never change issues of other people that are not on the list.
+5. Set the priorities. On GitHub Projects this is the order of the cards, which the user arranges. In YouTrack it is the Priority field, and among equals the lower issue number comes first, so agree with the user on a few groups and not on an exact order.
 6. **Items under way** are finished in the old workflow, or continued with Rickshaw if the user prefers that. To continue one: its status is Doing, its issue is assigned to that person, and its branch is named `<ID>-<words>`. On that branch, write `docs/items/<ID>.md` with the scope, the checks, and what is done and what is not. Then `rickshaw start <ID> --resume` works.
-7. **Finished items** get the status that is true: Merged if they are only on the main branch, Live if they are released. Do not write item files for them. `rickshaw release` cannot tell in which release they are, and lists them to be checked by hand. After the next release, use `rickshaw move <ID> Live`. On GitHub this also closes the issue.
-8. Count again. For each status, the numbers before and after must agree, or you can name every difference, such as two rows that share an issue. Read some issues back from the tracker, the longest ones included.
+7. **Finished items** get the status that is true, which may not be the one in the old list. If something shows that an item is not finished, or its issue was cancelled, ask. Otherwise: Merged if they are only on the main branch, Live if they are released. Do not write item files for them. `rickshaw release` cannot tell in which release they are, and lists them to be checked by hand. After the next release, use `rickshaw move <ID> Live`. On GitHub this also closes the issue.
+8. Count again. For each status, the numbers before and after must agree, or you can name every difference, such as two rows that share an issue, the trial item, or an item that went to Decide. Work the expected numbers out before you change anything. Read some issues back from the tracker, the longest ones included.
 
 ### 5. Remove the old workflow
 
 Only after a yes, and once nothing is under way in the old workflow.
 
-1. Do step 6 above. `rickshaw-setup` lists every existing rule, and the user agrees to each one that goes or changes. A rule about safety or approval stays, even if a Rickshaw skill says something similar.
+1. Do step 6 above. `rickshaw-setup` lists every existing rule, and the user agrees to each one that goes or changes. A rule about safety or approval stays, even if a Rickshaw skill says something similar. With many rules, group those that stay in the same words, and give the user a separate, numbered list of those that need an answer, with what each change would mean.
 2. Remove the old skills for planning, handing over and logging work, with their files for each agent tool, and the passage about the trial. Keep the skills that Rickshaw does not replace.
 3. Go through your list of places that describe the old workflow. Search again too, for the names of the old skills, the roadmap, the work log and the old statuses.
 4. Mark the roadmap and the work log as history, and do not delete them. At the top: "No longer used since <date>. Status and priority are in <the tracker>. Do not take work from this file or update it." If the project keeps a record of decisions, add this one.
