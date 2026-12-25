@@ -23,6 +23,19 @@ Rickshaw, the tool that this project uses to work with agents, installs this fil
 6. **No "start here" page.** The README does that.
 7. **No document has "secrets" in its name,** because rules that keep agents away from real secret files would block it.
 
+## Rules and skills for agents
+
+Agent tools look in different places. So each rule and each skill has one home that all of them can use, and the files for one tool only point there.
+
+| What | Its one home | What Claude Code reads |
+| :--- | :--- | :--- |
+| The project's rules | `AGENTS.md`, and what it links | `CLAUDE.md`, which only imports it, with the line `@AGENTS.md` |
+| A skill of the project | `.agents/skills/<name>/SKILL.md` | `.claude/skills/<name>/SKILL.md`, a thin wrapper: the same `name` and `description` at the top, then only "Read `.agents/skills/<name>/SKILL.md` and follow it exactly." |
+
+- Never put a rule only in `CLAUDE.md`, or a skill only in `.claude/skills/`: other tools would not see it.
+- Use real files, never symlinks. They do not work reliably on Windows, and Claude Code needs files of its own.
+- Do not start the name of a project's skill with `rickshaw-`. Those belong to Rickshaw, and an upgrade replaces them.
+
 ## Every project
 
 | Document | Purpose | Changes when | Does not belong in it |
@@ -44,10 +57,29 @@ Rickshaw, the tool that this project uses to work with agents, installs this fil
 | `docs/api.md` | Others call its API | How to sign in, conventions, errors, and where the list of endpoints is | A convention or a promise to callers changes | A list of endpoints written by hand, if it can be generated |
 | `docs/design-system.md` | It has a substantial user interface | Components, styles, and when to use which | A shared component or style changes | Screens that exist once |
 | `docs/specs/` | There is something to put in it | How one feature behaves. It is written on the branch that builds the feature, so it is true once that is merged | The feature changes | Features that nobody is building; tasks |
-| `docs/plans/` | There is something to put in it | How a larger piece of work is divided, and why | The plan changes. When the work is finished, it stays as history | Status, which is in the tracker |
+| `docs/plans/` | Three or more items belong together, or items share context; see [Where a plan goes](#where-a-plan-goes) | How that work is divided, and why | The plan changes. When the work is finished, it stays as history | The status of the items, which is in the tracker; their full scopes; the plan of a single item |
 | `docs/ideas/` | There is something to put in it | A proposal before there is an item, with its status on the first line | The idea is discussed or decided | Decided work, which is in the tracker |
 | `docs/decisions-archive.md` | A choice in `docs/decisions.md` no longer applies | Those choices, with their IDs and what replaced them | A row moves here | Choices that still apply |
 | A README for a service | The repository has several services | What that service does, and how to run and test it alone | The service changes | What is true for the whole project |
+
+## Where a plan goes
+
+| Plan | Where it goes |
+| :--- | :--- |
+| How one item is built, with its parts and the briefs for workers | That item's file |
+| How a piece of work is divided into three or more items, a migration in phases, or work whose later items need shared context | `docs/plans/<name>.md` |
+
+Do not leave a plan only in a chat or in a tool's own folder, where nobody else can read it.
+
+A file in `docs/plans/` holds:
+
+- directly under its title, the line `Status: active`, `Status: carried out` or `Status: abandoned`. It is about the plan as a whole;
+- the goal;
+- the decisions and constraints that its items share;
+- the IDs of its items, in order, with a few words about each;
+- what it does not cover.
+
+A new plan reaches the main branch in the pull request of its first item. If several items start at the same time, it goes first, in a small pull request of its own. The last item to finish sets it to `carried out`. If the rest of the work is dropped instead, a small pull request sets it to `carried out` or `abandoned`, whichever is true.
 
 ## Where a choice is recorded
 
@@ -78,4 +110,4 @@ Do this as a change of its own, with a review. Move a fact, do not copy it. Corr
 | A long decision log | Rows that pass the test above stay. The others go where the table above says, and those that no longer apply to the archive |
 | The project's own copy of a documentation standard | Its exceptions to `AGENTS.md`, under "Documents". Then the copy can go |
 
-<!-- Installed by rickshaw 0.11.0. Do not edit: changes are lost on upgrade. efa5c050a64e -->
+<!-- Installed by rickshaw 0.14.0. Do not edit: changes are lost on upgrade. 947c8c0879ea -->
