@@ -326,6 +326,37 @@ test("an optional skill behind a link stays, even with --force, and the rest is 
   }
 });
 
+test("something unusual in the place of a deselected skill is never deleted, and what is deleted is always said", (t) => {
+  const root = deselected(t);
+  const folder = path.dirname(UI_WRAPPER);
+  fs.rmSync(path.join(root, folder), { recursive: true });
+  write(root, folder, "mine");
+  const result = rickshaw(root, "install", "--force");
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /Deleted, because "skills"[^\n]*\n {2}\.agents\/skills\/rickshaw-ui-check\/SKILL\.md\n/);
+  assert.equal(read(root, folder), "mine");
+  assert.equal(exists(root, path.dirname(UI)), false);
+
+  // Windows allows links only to some people, and has no such permissions for folders.
+  if (process.platform === "win32") return;
+  const loop = deselected(t);
+  fs.rmSync(path.join(loop, folder), { recursive: true });
+  fs.symlinkSync("rickshaw-ui-check", path.join(loop, folder));
+  const looped = rickshaw(loop, "install");
+  assert.equal(looped.code, 0, looped.err);
+  assert.ok(fs.lstatSync(path.join(loop, folder)).isSymbolicLink());
+
+  if (process.getuid() === 0) return;
+  const closed = deselected(t);
+  fs.rmSync(path.join(closed, LEAD));
+  fs.chmodSync(path.join(closed, folder), 0);
+  const refused = rickshaw(closed, "install", "--force");
+  fs.chmodSync(path.join(closed, folder), 0o700);
+  assert.equal(refused.code, 1);
+  assert.match(refused.err, /Nothing was installed[\s\S]*rickshaw-ui-check \(you may not read or change it\)/);
+  assert.ok(exists(closed, UI) && exists(closed, UI_WRAPPER) && !exists(closed, LEAD));
+});
+
 test("a failure between the deletions says what was deleted, and the next install completes it", (t) => {
   const root = deselected(t);
   // Makes the second deletion fail, on every system.
