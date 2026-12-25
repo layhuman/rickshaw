@@ -18,7 +18,7 @@ Rickshaw, the tool that this project uses to work with agents, installs this fil
 1. **Living documents describe only what exists now.** Planned work is in the tracker. History is in Git and the item files.
 2. **Each fact has one home.** Other places link to it.
 3. **A document changes in the same pull request as the behaviour it describes.**
-4. **Rules go in `AGENTS.md`, reasons in ADRs.** There is no separate document for principles.
+4. **Rules go in `AGENTS.md` or a file it links, reasons in ADRs.** There is no separate document for principles.
 5. **No roadmap, work log or handover files.** The tracker and the item files replace them. Existing ones stay as history.
 6. **No "start here" page.** The README does that.
 7. **No document has "secrets" in its name,** because rules that keep agents away from real secret files would block it.
@@ -32,6 +32,18 @@ Agent tools look in different places. So each rule and each skill has one home t
 | The project's rules | `AGENTS.md`, and what it links | `CLAUDE.md`, which only imports it, with the line `@AGENTS.md` |
 | A skill of the project | `.agents/skills/<name>/SKILL.md` | `.claude/skills/<name>/SKILL.md`, a thin wrapper: the same `name` and `description` at the top, then only "Read `.agents/skills/<name>/SKILL.md` and follow it exactly." |
 
+What a project tells its agents has four layers. Small and medium projects usually need no scoped rules.
+
+| Layer | Holds | When |
+| :--- | :--- | :--- |
+| `AGENTS.md` | The rules that every session needs. Keep it short: about 60 to 100 lines | Always |
+| `.agents/rules/<topic>.md` | The rules for one area, such as tenancy or the user interface | Only in a large repository or one with several areas, where these rules would make `AGENTS.md` too long |
+| `.agents/skills/<name>/SKILL.md` | Procedures with steps, never rules alone | A task comes back and is easy to get wrong |
+| The project's `verify` command and CI | What must hold without exception, and rules that agents keep breaking | A program can check it |
+
+- `AGENTS.md` links every file in `.agents/rules/` and says when to read it: "When you change sign-in, read `.agents/rules/auth.md`". Do not rely on settings at the top of such a file that make one tool load it by itself (`trigger:`, `paths:`, `globs:`), because other tools ignore them.
+- Do not write rules files for the workflow, which Rickshaw's skills hold, or for general principles.
+- Hooks of one agent tool can help, but are never the only protection.
 - Never put a rule only in `CLAUDE.md`, or a skill only in `.claude/skills/`: other tools would not see it.
 - Use real files, never symlinks. They do not work reliably on Windows, and Claude Code needs files of its own.
 - Do not start the name of a project's skill with `rickshaw-`. Those belong to Rickshaw, and an upgrade replaces them.
