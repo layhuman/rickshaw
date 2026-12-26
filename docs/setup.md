@@ -87,7 +87,7 @@ Fill in `.rickshaw/project.json`. The [README](../README.md#set-up) explains eve
 - `mainBranch` is the real name, if it is not `main`.
 - Leave `workers` and `skills` out for now. They can be added at any time.
 
-Commit all of this on your branch, `.rickshaw/.gitignore` included. The command's own message says "on the main branch"; here it gets there with the merge at the end of step 6.
+Commit all of this on your branch, `.rickshaw/.gitignore` included. It is merged at the end of step 6.
 
 ## 5. Connect the tracker
 

@@ -58,6 +58,7 @@ test("only the install that creates the settings mentions rickshaw-setup", (t) =
   const first = rickshaw(root, "install");
   assert.equal(first.code, 0, first.err);
   assert.match(first.out, /Fill in \.rickshaw\/project\.json[^\n]*use the rickshaw-setup skill\.\n/);
+  assert.match(first.out, /commit these files on a small branch, and merge it into the main branch\./);
   assert.doesNotMatch(rickshaw(root, "install").out, /use the rickshaw-setup skill/);
 });
 
