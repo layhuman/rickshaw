@@ -79,7 +79,7 @@ Judge each comment against the code:
 
 - **It is right, and within the scope:** fix it, with a test if it is a bug. After the push, answer with what you changed and the commit.
 - **It is wrong, or not worth it:** answer with the reason. Do not change code to please a reviewer.
-- **It is right, but outside the scope:** suggest an item to the user, and say so in the answer.
+- **It is right, but outside the scope:** suggest an item to the user, and say so in the answer. Create it only through the `rickshaw-intake` skill, never with `gh` or a tracker's MCP server.
 - **It is unclear, asks for a decision, or contradicts the item:** the user decides.
 
 Keep answers short and factual. Leave it to the reviewer to mark a comment as resolved, unless the project does it differently.

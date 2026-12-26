@@ -23,7 +23,7 @@ An item moves through these statuses:
 
 | Status | Meaning |
 | :--- | :--- |
-| Decide | Someone has to answer a question first |
+| Decide | Someone has to answer a question, or accept the item, first |
 | Todo | Ready to start |
 | Doing | Someone is working on it |
 | In Review | Its pull request is open |
@@ -104,6 +104,8 @@ What makes the difference:
 
 You need not say how to build it. If you do not know the answer to an important question yet, add the item as Decide, with the question in it. It cannot be started yet. When you know the answer, tell the agent: it records the answer and moves the item to Todo.
 
+If your project names [maintainers](../README.md#maintainers), only they accept work. Anyone else's items start in Decide, and a maintainer moves them to Todo or drops them.
+
 The order of work is yours too. On GitHub Projects it is the order of the cards on the board. New items may land at the end, so move them where they belong. In YouTrack it is the Priority field.
 
 ### Problems found along the way
@@ -111,7 +113,7 @@ The order of work is yours too. On GitHub Projects it is the order of the cards 
 While one item is being built, you or an agent will notice other problems. They do not go into the item you are working on, because it would grow and never finish.
 
 1. **First, note it** in the item file, so that it is not forgotten when the session ends.
-2. **Then add it to the tracker,** as Todo if it is clear, or as Decide if something has to be answered first. Say "Add these to the tracker". You approve the list before anything is created.
+2. **Then add it to the tracker,** as Todo if it is clear, or as Decide if something has to be answered first. Say "Add these to the tracker". You approve the list before anything is created. The text says which item the problem was found in and why it matters. If the project has maintainers and you are not one, it goes to Decide until one of them accepts it.
 3. **Then decide its place** in the order of work. Something urgent can come next, but it is still an item of its own.
 
 There is one exception: if the current item cannot be finished without solving the problem, it belongs to that item. The lead then changes the plan, and you approve the change.

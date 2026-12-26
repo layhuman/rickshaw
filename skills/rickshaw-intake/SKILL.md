@@ -7,7 +7,11 @@ description: Turn new ideas, bug reports, feedback or issues filed by others int
 
 You turn what the user brings into items that a lead can start later. Write no code, and create nothing before the user approves the list.
 
+Create items only with `rickshaw add`, never with `gh` or a tracker's MCP server: they skip the project's rule on who accepts work.
+
 The project's own rules (`AGENTS.md` and what it links) add to this skill, for example where decisions are recorded and which areas are risky.
+
+A project can name `maintainers` in `.rickshaw/project.json`. Everyone can propose work there, but only they accept it: items that others add start in Decide, and `rickshaw move` refuses to take them out. Do not work around that with another tool. Tell the user which maintainer to ask.
 
 ## 1. Collect
 
@@ -51,18 +55,19 @@ The text must make sense to someone who has not seen this conversation:
 - what should change and why, or for a bug: what happens, what should happen, and how to see it;
 - how anyone can tell that it is finished;
 - what it depends on, and whether it touches a risky area or the database schema;
-- where in the code it probably belongs, if you know.
+- where in the code it probably belongs, if you know;
+- for a proposal, meaning work that came up during another item and that nobody asked for: which item it came from, and why it matters.
 
 The tracker may be public. Leave out passwords, customer data and anything else that must not be seen there.
 
 ## 5. Agree and add
 
 1. Show the user the list: title, status, one line about each, and the order you suggest. If there is a plan for several items, show its draft too. Wait for approval.
-2. For each item, write its text to a file outside the repository and run `rickshaw add "<title>" <file>`, with `--status Decide` where it applies. For an issue that exists but is not on the board, run `rickshaw move <ID> Todo`, or Decide.
+2. For each item, write its text to a file outside the repository and run `rickshaw add "<title>" <file>`, with `--status Decide` where it applies. For an issue that exists but is not on the board, run `rickshaw move <ID> Todo`, or Decide. If the project has maintainers and the user is not one of them, only Decide works.
 3. If a command fails, check with `rickshaw items --all` what was created before you run it again.
 4. If there is a plan, fill in the IDs of its items. If the draft is in the first item's text, correct it there with the tracker's own tool.
-5. Give the user the IDs. The order of the board is the priority, and new items may land at the end. Tell the user which ones to move, and where.
+5. Give the user the IDs, and say which items are in Decide because a maintainer has to accept them. The order of the board is the priority, and new items may land at the end. Tell the user which ones to move, and where.
 
 ## When a question is answered
 
-Record the answer where the project keeps its decisions. Add it to the item's text with the tracker's own tool, without removing what others wrote. Then run `rickshaw move <ID> Todo`, or Dropped if it will not be built.
+Record the answer where the project keeps its decisions. Add it to the item's text with the tracker's own tool, without removing what others wrote. Then run `rickshaw move <ID> Todo`, or Dropped if it will not be built. If the project has maintainers, only they can do this, and an item in Decide may hold no question: it may only wait to be accepted. Acceptance is the user's decision, so never move an item out of Decide on your own.
