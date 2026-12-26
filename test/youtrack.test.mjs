@@ -176,3 +176,60 @@ test("YouTrack: the check names what is missing, how to fix it, and only reads",
   const { fake } = make({ states: [...without("Merged"), ["Merged", true]] });
   assert.ok(!youtrack(TRACKER, fake.send).check().some(({ text }) => text.includes("has its place")));
 });
+
+test("YouTrack: get and list expose priority, due date and tags, and ignore other or unknown fields", () => {
+  const { tracker, fake } = make();
+  const midday = Date.UTC(2026, 11, 30, 12, 0, 0);
+  const dateTime = Date.UTC(2027, 0, 15, 16, 45, 0);
+  const first = fake.add({
+    title: "Urgent fix",
+    priority: "Critical",
+    due: midday,
+    tags: ["bug", "checkout"],
+    extraFields: [
+      { name: "Spent time", $type: "PeriodIssueCustomField", value: { minutes: 90, presentation: "1h 30m" } },
+      { name: "Story points", $type: "SimpleIssueCustomField", value: 5 },
+      { name: "Future", $type: "UnknownIssueCustomField", value: { nested: [1, 2] } },
+    ],
+  });
+  const second = fake.add({
+    title: "Date-time due",
+    priority: null,
+    due: dateTime,
+    dueName: "due date",
+    dueType: "SimpleIssueCustomField",
+    dueFieldType: "date and time",
+  });
+  const third = fake.add({
+    title: "No due field",
+    priority: false,
+    dueName: null,
+    extraFields: [
+      { name: "Due Date", $type: "SimpleIssueCustomField", projectCustomField: { field: { fieldType: { id: "integer" } } }, value: 42 },
+      { name: "Priority", $type: "UnknownIssueCustomField", value: { unexpected: true } },
+    ],
+  });
+
+  const gotFirst = tracker.get(first);
+  assert.equal(gotFirst.priority, "Critical");
+  assert.equal(gotFirst.due, "2026-12-30");
+  assert.deepEqual(gotFirst.labels, ["bug", "checkout"]);
+  assert.equal("fields" in gotFirst, false);
+
+  const gotSecond = tracker.get(second);
+  assert.equal("priority" in gotSecond, false);
+  assert.equal(gotSecond.due, "2027-01-15");
+  assert.equal("labels" in gotSecond, false);
+
+  const gotThird = tracker.get(third);
+  assert.equal("priority" in gotThird, false);
+  assert.equal("due" in gotThird, false);
+  assert.equal("labels" in gotThird, false);
+
+  const listed = tracker.list();
+  assert.deepEqual(listed.map(({ id, due }) => ({ id, ...(due ? { due } : {}) })), [
+    { id: first, due: "2026-12-30" },
+    { id: second, due: "2027-01-15" },
+    { id: third },
+  ]);
+});

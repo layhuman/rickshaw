@@ -8,9 +8,9 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
   const calls = [];
   const find = (number) => issues.find((issue) => issue.number === Number(number));
 
-  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN" }) {
+  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [] }) {
     const number = issues.length + 1;
-    issues.push({ number, title, body, column, onBoard, assignees: [...assignees], state, url: `https://github.com/${repo}/issues/${number}` });
+    issues.push({ number, title, body, column, onBoard, assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], url: `https://github.com/${repo}/issues/${number}` });
     return number;
   }
 
@@ -24,6 +24,14 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     id: `card${issue.number}`,
     project: { id: "board", number: project, owner: { login: owner }, field: { id: "status", options: columns.map((name) => ({ id: `option:${name}`, name })) } },
     fieldValueByName: issue.column ? { name: issue.column } : null,
+    fieldValues: {
+      nodes: [
+        {},
+        ...(issue.column ? [{ name: issue.column, field: { name: "Status" } }] : []),
+        ...(issue.priority ? [issue.priorityAsText ? { text: issue.priority, field: { name: issue.priorityName } } : { name: issue.priority, field: { name: issue.priorityName } }] : []),
+        ...(issue.due ? [{ date: issue.due, field: { name: issue.dueName } }] : []),
+      ],
+    },
   });
   const otherBoard = { id: "x", project: { id: "other", number: project, owner: { login: "someone" }, field: null }, fieldValueByName: { name: "Live" } };
 
@@ -46,7 +54,7 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
       if (!issue) throw new Error(`gh: Could not resolve to an issue or pull request with the number of ${fields.number}.`);
       if (issue.headRefName) return JSON.stringify({ data: { repository: { issueOrPullRequest: { headRefName: issue.headRefName } } } });
       return JSON.stringify({
-        data: { repository: { issueOrPullRequest: { ...issue, assignees: { nodes: issue.assignees.map((login) => ({ login })) }, projectItems: { nodes: [otherBoard, ...(issue.onBoard ? [card(issue)] : [])] } } } },
+        data: { repository: { issueOrPullRequest: { ...issue, assignees: { nodes: issue.assignees.map((login) => ({ login })) }, labels: { nodes: issue.labels.map((name) => ({ name })) }, projectItems: { nodes: [otherBoard, ...(issue.onBoard ? [card(issue)] : [])] } } } },
       });
     }
     if (command === "api graphql") {
@@ -62,6 +70,7 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
         content: { type: "Issue", number: issue.number, title: issue.title, repository: repo },
         ...(issue.column && { status: issue.column }),
         ...(issue.assignees.length > 0 && { assignees: issue.assignees }),
+        ...(issue.due && { [issue.dueKey]: issue.due }),
       }));
       return JSON.stringify({ items: [{ content: { type: "DraftIssue", title: "a note" } }, { content: { type: "Issue", number: 1, repository: "acme/other" } }, ...cards] });
     }

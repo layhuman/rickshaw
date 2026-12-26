@@ -122,3 +122,35 @@ test("GitHub's check names what is missing, how to fix it, and only reads", (t) 
   only(check({ scopes: "repo" }), /\| Give the token in GH_TOKEN the scope project/);
   only(check({ failure: "HTTP 401: Bad credentials" }), /\| Replace the token in GH_TOKEN/);
 });
+
+test("GitHub Projects: get and list expose priority, due date and labels when present", () => {
+  const { tracker, fake } = github();
+  const one = fake.add({ title: "Urgent", column: "Todo", priority: "High", due: "2026-12-30", labels: ["bug", "ui"] });
+  const two = fake.add({ title: "Camel due", column: "Doing", assignees: ["ana"], priority: "P1", priorityName: "priority", priorityAsText: true, due: "2027-01-05", dueName: "due date", dueKey: "dueDate" });
+  const three = fake.add({ title: "Bad due", column: "Todo", due: "2026-02-31", dueKey: "Due Date" });
+  const loose = fake.add({ title: "Unplaced", labels: ["triage"] });
+
+  const gotOne = tracker.get(`GH-${one}`);
+  assert.equal(gotOne.priority, "High");
+  assert.equal(gotOne.due, "2026-12-30");
+  assert.deepEqual(gotOne.labels, ["bug", "ui"]);
+
+  const gotTwo = tracker.get(`GH-${two}`);
+  assert.equal(gotTwo.priority, "P1");
+  assert.equal(gotTwo.due, "2027-01-05");
+  assert.equal("labels" in gotTwo, false);
+
+  const gotThree = tracker.get(`GH-${three}`);
+  assert.equal("priority" in gotThree, false);
+  assert.equal("due" in gotThree, false);
+
+  const gotLoose = tracker.get(`GH-${loose}`);
+  assert.equal(gotLoose.status, null);
+  assert.deepEqual(gotLoose.labels, ["triage"]);
+
+  assert.deepEqual(tracker.list(), [
+    { id: `GH-${one}`, title: "Urgent", status: "Todo", assignees: [], due: "2026-12-30" },
+    { id: `GH-${two}`, title: "Camel due", status: "Doing", assignees: ["ana"], due: "2027-01-05" },
+    { id: `GH-${three}`, title: "Bad due", status: "Todo", assignees: [] },
+  ]);
+});

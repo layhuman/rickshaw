@@ -114,6 +114,8 @@ Tokens are never stored in a repository or shared between people. The address of
 
 Priority is the order of the cards on a GitHub board. In YouTrack it is the Priority field, because a project there can have several boards, each with its own order.
 
+On both trackers, `rickshaw show` also prints `Priority`, `Due Date` (a date field named "Due Date", ignoring case) and `Labels` (GitHub issue labels or YouTrack tags) when present, and `rickshaw items` adds the due date to an item's line without changing the sort order. These fields are optional, read-only, live only in the tracker (never copied into item files), and need no settings.
+
 ## Sessions
 
 ### The lead
@@ -251,11 +253,11 @@ The first is a setting, `maxParts`, counted over all items. The others are advic
 | Command | What it does |
 | :--- | :--- |
 | `rickshaw add "<title>" <file>` | Creates an item in the tracker, as Todo or with `--status Decide` |
-| `rickshaw show <ID>` | Prints an item's text, status and assignees |
+| `rickshaw show <ID>` | Prints an item's text, status, assignees, and (when set) priority, due date and labels |
 | `rickshaw start <ID>` | Checks and claims the item, and creates its branch and item file; with `--resume`, continues it |
 | `rickshaw start <ID> --from <name>` | Starts the item from an experiment |
 | `rickshaw try <name>` | Opens an experiment; without a name, lists them |
-| `rickshaw items` | Shows your items in progress, and what is ready to start; with `--all`, every item |
+| `rickshaw items` | Shows your items in progress, and what is ready to start, with due dates; with `--all`, every item |
 | `rickshaw part <ID> <n>` | Gives a worker a branch and a worktree, and prints its prompt; with `--worker <name>`, starts that worker |
 | `rickshaw stop <part>` | Ends a worker that was started with `--worker`, and what it started. Its work stays, and the part shows as blocked |
 | `rickshaw return <part> <file>` | Sends a part back with findings or an answer; also takes `--worker` |

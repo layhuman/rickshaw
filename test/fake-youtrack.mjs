@@ -4,13 +4,33 @@
 export const STATES = [["Open"], ["In Progress"], ["In Review"], ["On hold"], ["Done", true], ["Canceled", true], ["Merged"], ["Staged"], ["Backlog"], ["Old", false, true]];
 const PRIORITIES = ["Critical", "Normal"];
 
-/** What `fields=a,b(c)` leaves of an answer, for up to three levels of brackets. "Entity" stands for the types that the adapter does not look at. */
+/** Splits top-level comma-separated field specs, keeping nested `a(b,c)` together. */
+function splitFields(fields) {
+  const parts = [];
+  let start = 0;
+  let depth = 0;
+  for (let i = 0; i < fields.length; i += 1) {
+    if (fields[i] === "(") depth += 1;
+    else if (fields[i] === ")") depth -= 1;
+    else if (fields[i] === "," && depth === 0) {
+      parts.push(fields.slice(start, i));
+      start = i + 1;
+    }
+  }
+  if (start < fields.length) parts.push(fields.slice(start));
+  return parts;
+}
+
+/** What `fields=a,b(c)` leaves of an answer, for any nesting depth. "Entity" stands for the types that the adapter does not look at. */
 function only(value, fields) {
   if (Array.isArray(value)) return value.map((one) => only(one, fields));
   if (value === null || typeof value !== "object") return value;
   const kept = { $type: value.$type ?? "Entity" };
-  for (const [, name, inner] of fields.matchAll(/([$\w]+)(?:\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\))?/g)) {
-    if (name in value) kept[name] = only(value[name], inner ?? "");
+  for (const part of splitFields(fields)) {
+    const open = part.indexOf("(");
+    const name = (open === -1 ? part : part.slice(0, open)).trim();
+    const inner = open === -1 ? "" : part.slice(open + 1, part.lastIndexOf(")"));
+    if (name && name in value) kept[name] = only(value[name], inner);
   }
   return kept;
 }
@@ -20,9 +40,9 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
   const calls = [];
   const resolves = (name) => states.some(([state, isResolved]) => state === name && isResolved);
 
-  function add({ title, body = null, state = "Open", assignee = null, priority = "Normal" }) {
+  function add({ title, body = null, state = "Open", assignee = null, priority = "Normal", due = null, dueName = "Due Date", dueType = "DateIssueCustomField", dueFieldType = "date", tags = [], extraFields = [] }) {
     const id = `${project}-${issues.length + 1}`;
-    issues.push({ id, title, body, state, assignee, priority });
+    issues.push({ id, title, body, state, assignee, priority, due, dueName, dueType, dueFieldType, tags: [...tags], extraFields: [...extraFields] });
     return id;
   }
 
@@ -31,12 +51,14 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
     summary: issue.title,
     description: issue.body,
     resolved: resolves(issue.state) ? 1 : null,
+    tags: issue.tags.map((name) => ({ $type: "Tag", name })),
     customFields: [
-      { name: "Due", $type: "DateIssueCustomField", value: null },
+      ...(issue.dueName ? [{ name: issue.dueName, $type: issue.dueType, projectCustomField: { field: { fieldType: { id: issue.dueFieldType } } }, value: issue.due }] : []),
       { name: "Reviewers", $type: "MultiUserIssueCustomField", value: [] },
-      { name: "Priority", $type: "SingleEnumIssueCustomField", value: { name: issue.priority, ordinal: PRIORITIES.indexOf(issue.priority) } },
+      ...(issue.priority === false ? [] : [{ name: "Priority", $type: "SingleEnumIssueCustomField", value: issue.priority && { name: issue.priority, ordinal: PRIORITIES.indexOf(issue.priority) } }]),
       { name: "State", $type: "StateIssueCustomField", value: { name: issue.state } },
       { name: "Assignee", $type: "SingleUserIssueCustomField", value: issue.assignee && { login: issue.assignee } },
+      ...issue.extraFields,
     ],
   });
 
