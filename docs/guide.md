@@ -54,7 +54,7 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 **Next.** Start the next item in a new session. A fresh session works better than a long one. The main branch on your computer is brought up to date when an item is finished. If that was not possible, the lead tells you why and what to do.
 
-**If you stop half-way,** first ask the lead to commit its work and write down anything the next session must know. A new session cannot continue while there are uncommitted changes. Tomorrow, say "Continue GH-24". The new lead reads the item file and the state of the parts.
+**If you stop half-way,** first ask the lead to commit its work (saying in the message that it is unfinished) and write down anything the next session must know. A new session cannot continue while there are uncommitted changes. Tomorrow, say "Continue GH-24". The new lead reads the item file and the state of the parts.
 
 ### In a team
 
@@ -99,7 +99,7 @@ What makes the difference:
 - **It says why.** The agent can then make small decisions the way you would.
 - **Someone can check it.** Each line under "Finished when" is either true or not.
 - **It says what is left out,** so the work does not grow.
-- **It fits in one pull request.** If not, ask for it to be split.
+- **It fits in one pull request.** An item is one pull request, not one commit: small related changes belong together in one item, and only work too large for one pull request is split.
 - **It says what is risky,** and what has to be done first.
 
 You need not say how to build it. If you do not know the answer to an important question yet, add the item as Decide, with the question in it. It cannot be started yet. When you know the answer, tell the agent: it records the answer and moves the item to Todo.
