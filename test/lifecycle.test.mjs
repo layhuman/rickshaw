@@ -63,6 +63,28 @@ test("items --all shows every status and what is not on the board, and show prin
   assert.match(printed(t, () => show(["1"], context())), /GH-1 {2}Fix the link\nStatus: Todo\nAssigned to: ana\nhttps:.*\n\nBroken\./);
 });
 
+test("show prints priority, due date and labels when present, and items adds due dates", (t) => {
+  const { seed, context } = setUp(t, { assignees: ["ben"], status: "Doing", due: "2026-12-30", priority: "Critical", labels: ["bug", "checkout"] });
+  seed({ title: "Due soon", status: "Todo", due: "2027-01-04" });
+  seed({ title: "No deadline", status: "Todo" });
+  assert.equal(
+    printed(t, () => items([], context())),
+    "In progress, yours:\n  GH-1  Fix the link (Doing, due 2026-12-30)\n\nReady to start, highest priority first:\n  GH-2  Due soon (due 2027-01-04)\n  GH-3  No deadline\n",
+  );
+  assert.equal(
+    printed(t, () => items(["--all"], context())),
+    "Todo:\n  GH-2  Due soon (due 2027-01-04)\n  GH-3  No deadline\n\nDoing:\n  GH-1  Fix the link (ben, due 2026-12-30)\n",
+  );
+  assert.equal(
+    printed(t, () => show(["1"], context())),
+    "GH-1  Fix the link\nStatus: Doing\nAssigned to: ben\nPriority: Critical\nDue Date: 2026-12-30\nLabels: bug, checkout\nhttps://tracker.example/GH-1\n\nBroken.\n",
+  );
+  assert.equal(
+    printed(t, () => show(["3"], context())),
+    "GH-3  No deadline\nStatus: Todo\nAssigned to: nobody\nhttps://tracker.example/GH-3\n\n(no text)\n",
+  );
+});
+
 test("release finds the items a commit contains, and changes them only with --yes", (t) => {
   const { root, tracker, seed, context } = setUp(t, { status: "Merged" });
   seed({ title: "Later", status: "Merged" });
