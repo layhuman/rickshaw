@@ -29,6 +29,8 @@ The project's own rules (`AGENTS.md` and what it links) add to this skill, for e
 | Too large for one pull request | Several items. Each leaves the main branch working. Name what an item depends on. They may need a plan: see "A plan for several items" |
 | A small change the user wants right now | No item. Say so, and suggest making it directly in the way the project allows |
 
+An item is one pull request, not one commit: keep small related changes together in one item instead of splitting each commit into its own.
+
 Ask only about what you cannot find out yourself, and never about something already decided.
 
 ### A plan for several items

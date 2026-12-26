@@ -209,6 +209,7 @@ The developer chooses for each item, and can switch part-way.
 
 ## Branches and pull requests
 
+- An item is one pull request, with as many commits as it needs, and not one commit; small related changes belong together in one item. Unless a project's own rules say otherwise, each commit is one complete step that leaves the project working, with the item's ID at the start of its message. A commit that only saves unfinished work, such as before a session ends, is still allowed and says so in its message. Rules that fit only some projects, such as a separate commit for a database migration, stay in the project layer. No command checks this.
 - Parts of one feature merge into its feature branch, which becomes one pull request.
 - Unrelated items each branch from `main` and get their own pull request, so one problem does not hold up the rest. The lead can test them together on a temporary branch.
 - An item that depends on another waits until that one has merged.
