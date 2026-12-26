@@ -18,8 +18,16 @@ This is the easiest thing to get wrong here.
 
 - `lib/cli.mjs`: the commands and the help text. `lib/lifecycle.mjs`: items. `lib/workers.mjs`, `lib/parts.mjs`, `lib/launch.mjs`, `lib/prompts.mjs`: parts and workers. `lib/experiments.mjs`: experiments. `lib/install.mjs`, `lib/version.mjs`: installing and versions.
 - `lib/trackers/`: one adapter for each tracker. Each must pass `test/tracker-contract.mjs`.
-- `docs/design.md`: how it is meant to work, and why. `docs/items/`: one file per item.
+- `skills/`, `optional-skills/`, `standard/`: core skills, optional skills, and the documentation standard installed into projects.
 - `README.md`: for people who use Rickshaw.
+
+## Documents
+
+This project follows the [documentation standard](.rickshaw/documentation.md).
+
+- Living documents: [docs/architecture.md](docs/architecture.md), [docs/development.md](docs/development.md), [docs/decisions.md](docs/decisions.md).
+- Records: [docs/adr/](docs/adr/), `docs/items/` (one file per item), `docs/plans/`.
+- **Exception:** user-facing guides ([docs/guide.md](docs/guide.md), [docs/setup.md](docs/setup.md), [docs/joining.md](docs/joining.md)) stay in `docs/` rather than a separate folder (see [D-013](docs/decisions.md)).
 
 ## Rules for changes
 
@@ -30,7 +38,7 @@ This is the easiest thing to get wrong here.
 5. **Every change to a command or a skill gets a new version** in `package.json`: the last number for a fix, the middle one for something new.
 6. **Every change in behaviour has a test** that fails without it. Tests use the stand-ins in `test/`, never a real tracker, token or worker.
 7. **Nothing project-specific in skills or commands.** What belongs to one project goes in that project's own files.
-8. **Update what describes it:** the help text, `README.md` and `docs/design.md`, in the same change.
+8. **Update what describes it:** the help text, `README.md`, and the affected documents under `docs/` (`architecture.md`, `development.md`, `decisions.md`, `adr/`, and user guides) in the same change.
 
 ## Risky areas
 
@@ -43,7 +51,7 @@ Changes here need a plan that the user approved, and a review by a fresh session
 
 ## Checks
 
-`npm test` runs everything, in about half a minute. CI also runs it on Windows. If you change how paths, processes or files are handled, say that Windows is unconfirmed until the tests have passed there, in CI or on a Windows system.
+`npm test` runs everything, in about half a minute. CI also runs it on Windows. See [docs/development.md](docs/development.md) for running individual tests and debugging. If you change how paths, processes or files are handled, say that Windows is unconfirmed until the tests have passed there, in CI or on a Windows system.
 
 A merge the user approved need not wait for CI if all tests passed on both Linux and Windows, for the exact commit being merged, and the branch contains the latest `main`. From WSL, `npm run test:windows` runs them on Windows, on a clean copy of the last commit; it takes a few minutes, so start it in the background while the review runs. Otherwise, wait until CI has passed.
 
