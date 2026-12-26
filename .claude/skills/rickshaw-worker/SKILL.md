@@ -5,4 +5,4 @@ description: Build one part of an item as a worker - read the brief, write the c
 
 Read `.agents/skills/rickshaw-worker/SKILL.md` and follow it exactly.
 
-<!-- Installed by rickshaw 0.15.2. Do not edit: changes are lost on upgrade. cfe7592a3fa8 -->
+<!-- Installed by rickshaw 0.17.0. Do not edit: changes are lost on upgrade. cfe7592a3fa8 -->

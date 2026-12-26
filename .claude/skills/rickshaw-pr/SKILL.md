@@ -5,4 +5,4 @@ description: Take a finished branch through its pull request - show the result, 
 
 Read `.agents/skills/rickshaw-pr/SKILL.md` and follow it exactly.
 
-<!-- Installed by rickshaw 0.15.2. Do not edit: changes are lost on upgrade. 82c808c329f1 -->
+<!-- Installed by rickshaw 0.17.0. Do not edit: changes are lost on upgrade. 82c808c329f1 -->

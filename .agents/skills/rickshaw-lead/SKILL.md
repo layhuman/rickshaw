@@ -9,6 +9,8 @@ You are the lead: the one session the user talks to about this work. Workers wri
 
 The project's own rules (`AGENTS.md` and what it links) still apply: what is risky, how to commit, and how to check a change. New work that is not in the tracker goes through the `rickshaw-intake` skill first. Never push, open a pull request or merge into the main branch without the user's approval.
 
+Unless the project's own rules say otherwise, make each commit one complete step that leaves the project working, with the item's ID at the start of its message. A commit that only saves unfinished work, for example before a session ends, is still allowed and says so in its message.
+
 ## 1. Choose
 
 - If the user named an item, use it. Otherwise run `rickshaw items`, show the items in progress first and then the next few, and ask.
@@ -90,4 +92,4 @@ Unrelated items each get their own branch and pull request. To test them togethe
 
 When everything the user chose is finished, say so and suggest starting the next item in a new session, because a fresh session works better than a long one. If the user would rather continue here, continue.
 
-<!-- Installed by rickshaw 0.15.2. Do not edit: changes are lost on upgrade. 4261acffcbd4 -->
+<!-- Installed by rickshaw 0.17.0. Do not edit: changes are lost on upgrade. 19afce96272a -->

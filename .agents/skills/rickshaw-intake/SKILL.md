@@ -29,6 +29,8 @@ The project's own rules (`AGENTS.md` and what it links) add to this skill, for e
 | Too large for one pull request | Several items. Each leaves the main branch working. Name what an item depends on. They may need a plan: see "A plan for several items" |
 | A small change the user wants right now | No item. Say so, and suggest making it directly in the way the project allows |
 
+An item is one pull request, not one commit: keep small related changes together in one item instead of splitting each commit into its own.
+
 Ask only about what you cannot find out yourself, and never about something already decided.
 
 ### A plan for several items
@@ -65,4 +67,4 @@ The tracker may be public. Leave out passwords, customer data and anything else 
 
 Record the answer where the project keeps its decisions. Add it to the item's text with the tracker's own tool, without removing what others wrote. Then run `rickshaw move <ID> Todo`, or Dropped if it will not be built.
 
-<!-- Installed by rickshaw 0.15.2. Do not edit: changes are lost on upgrade. bfe8cd95c157 -->
+<!-- Installed by rickshaw 0.17.0. Do not edit: changes are lost on upgrade. ae876044221f -->
