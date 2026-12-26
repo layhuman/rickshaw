@@ -32,7 +32,7 @@ node --test test/youtrack.test.mjs
 Run a single test by name:
 
 ```sh
-node --test --test-name-pattern="validates" test/config.test.mjs
+node --test --test-name-pattern="optional skills" test/config.test.mjs
 ```
 
 ### Testing on Windows
@@ -50,7 +50,7 @@ It takes a few minutes, so start it in the background while a review runs. Notic
 Platform notes:
 
 - **Windows requirements:** Projects using Rickshaw on native Windows need fixed LF line endings in `.gitattributes`, short worktree paths and no symlinks.
-- **Untested combinations:** macOS is not in CI and is untested. On native Windows, the full automated test suite passes, but no real worker CLI has been tried there (`agy` also accepts only exact commands on native Windows). Tests that depend on POSIX permissions or symlinks are skipped on Windows.
+- **Untested combinations:** macOS is not in CI and is untested. On native Windows, the full automated test suite passes, but no real worker CLI has been tried there (`agy` also accepts only exact commands on native Windows). Antigravity's CLI has been tried, while its desktop app is untried as a lead. Tests that depend on POSIX permissions or symlinks are skipped on Windows.
 
 ## Extending Rickshaw
 

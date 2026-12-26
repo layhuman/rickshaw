@@ -185,7 +185,7 @@ Starting limits: at most three parts per lead (`maxParts`, enforced by `rickshaw
 
 ## Commands
 
-Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `workers.mjs`, `parts.mjs`, `launch.mjs`, `prompts.mjs`, `experiments.mjs`, `install.mjs`, `version.mjs`, `doctor.mjs`, `config.mjs`, `git.mjs`, `items.mjs`, `run.mjs`, `trackers/`). Plain Node >= 22 with no runtime dependencies (see [ADR 0001](adr/0001-plain-node-without-dependencies.md)).
+Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `workers.mjs`, `parts.mjs`, `launch.mjs`, `progress.mjs`, `prompts.mjs`, `experiments.mjs`, `install.mjs`, `version.mjs`, `doctor.mjs`, `config.mjs`, `git.mjs`, `items.mjs`, `run.mjs`, `trackers/`). Plain Node >= 22 with no runtime dependencies (see [ADR 0001](adr/0001-plain-node-without-dependencies.md)).
 
 | Command | What it does |
 | :--- | :--- |
