@@ -178,6 +178,8 @@ test("move leaves accepting, dropping, reopening and releasing to the maintainer
         }
       }
     }
+    assert.throws(() => move([ids.none, "Todo"], given), /accept new work .* To propose it: rickshaw move GH-9 Decide$/);
+    assert.throws(() => move([ids.Decide, "Todo"], given), /Ask one of them: ann\.$/);
     given.config.maintainers = ["BEN"];
     for (const id of Object.values(ids)) for (const to of statuses) printed(t, () => move([id, to], given));
   }

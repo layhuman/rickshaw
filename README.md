@@ -96,8 +96,10 @@ Without this, anyone can put an item in Todo, where it can be picked up next. Wi
 
 ```json
 "maintainers": ["ann"],
-"releases": "everyone"
+"releases": "maintainers"
 ```
+
+`releases` may be left out: `maintainers` is what applies then. Use `everyone` if anyone may record a release.
 
 For everyone else:
 

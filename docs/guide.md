@@ -40,7 +40,7 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 > Lead the next item.
 
-**Choose.** The lead shows the items you have in progress, then the next ones by priority, and asks which to take. You pick `GH-24`, "Show the delivery cost in the basket". The lead assigns it to you, sets it to Doing and creates its branch. If you know what you want, say "Lead GH-24" instead.
+**Choose.** The lead shows the items you have in progress, then the next ones by priority, and asks which to take. You pick `GH-24`, "Show the delivery cost in the basket". The lead assigns it to you, sets it to Doing and creates its branch. It then sums up what the item changes and what it does not. If you know what you want, say "Lead GH-24" instead.
 
 **Plan.** The lead reads the code and asks what the item leaves open: "What should the basket show before the customer has entered an address?" You answer. It then shows you a plan: what will change, the acceptance checks, and who builds what. Here it suggests one worker for the calculation and one for the page. **You approve the plan, or change it.** No code is written before that.
 
@@ -52,7 +52,7 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 **Merge.** The lead follows the automatic checks in the background and tells you how they ended. It fixes what they and the reviewers find. **You merge the pull request, or tell the lead to.** Then say "GH-24 is merged". The lead asks whether to delete the branch on the server too, cleans up, and sets the item to Merged.
 
-**Next.** Start the next item in a new session. A fresh session works better than a long one. The main branch on your computer is brought up to date when an item is finished. If that was not possible, the lead tells you why and what to do.
+**Next.** Start the next item in a new session. A fresh session works better than a long one. The lead suggests only items that are already in Todo, never something it proposed itself. The main branch on your computer is brought up to date when an item is finished. If that was not possible, the lead tells you why and what to do.
 
 **If you stop half-way,** first ask the lead to commit its work (saying in the message that it is unfinished) and write down anything the next session must know. A new session cannot continue while there are uncommitted changes. Tomorrow, say "Continue GH-24". The new lead reads the item file and the state of the parts.
 
