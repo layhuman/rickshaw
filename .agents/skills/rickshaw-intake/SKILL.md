@@ -65,4 +65,4 @@ The tracker may be public. Leave out passwords, customer data and anything else 
 
 Record the answer where the project keeps its decisions. Add it to the item's text with the tracker's own tool, without removing what others wrote. Then run `rickshaw move <ID> Todo`, or Dropped if it will not be built.
 
-<!-- Installed by rickshaw 0.15.0. Do not edit: changes are lost on upgrade. bfe8cd95c157 -->
+<!-- Installed by rickshaw 0.15.2. Do not edit: changes are lost on upgrade. bfe8cd95c157 -->

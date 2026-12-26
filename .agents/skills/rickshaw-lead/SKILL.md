@@ -90,4 +90,4 @@ Unrelated items each get their own branch and pull request. To test them togethe
 
 When everything the user chose is finished, say so and suggest starting the next item in a new session, because a fresh session works better than a long one. If the user would rather continue here, continue.
 
-<!-- Installed by rickshaw 0.15.0. Do not edit: changes are lost on upgrade. 4261acffcbd4 -->
+<!-- Installed by rickshaw 0.15.2. Do not edit: changes are lost on upgrade. 4261acffcbd4 -->

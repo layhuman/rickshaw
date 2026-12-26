@@ -5,4 +5,4 @@ description: Set up or improve what a project tells its agents - write or rewrit
 
 Read `.agents/skills/rickshaw-setup/SKILL.md` and follow it exactly.
 
-<!-- Installed by rickshaw 0.15.0. Do not edit: changes are lost on upgrade. eedebfee2e37 -->
+<!-- Installed by rickshaw 0.15.2. Do not edit: changes are lost on upgrade. eedebfee2e37 -->
