@@ -144,4 +144,4 @@ The name never starts with `rickshaw-`. If a shared skill or rule exists only in
 
 For later upkeep, do only the steps that the request needs. A single new rule needs no full inspection. But whatever removes, moves or rewords a rule goes through the list under "If there are rules already", and "Check and hand over" always applies.
 
-<!-- Installed by rickshaw 0.15.2. Do not edit: changes are lost on upgrade. d2dfeae10447 -->
+<!-- Installed by rickshaw 0.17.0. Do not edit: changes are lost on upgrade. d2dfeae10447 -->
