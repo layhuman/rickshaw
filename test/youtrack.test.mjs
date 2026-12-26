@@ -209,6 +209,12 @@ test("YouTrack: get and list expose priority, due date and tags, and ignore othe
       { name: "Priority", $type: "UnknownIssueCustomField", value: { unexpected: true } },
     ],
   });
+  const fourth = fake.add({
+    title: "String priority",
+    priority: false,
+    dueName: null,
+    extraFields: [{ name: "priority", $type: "SimpleIssueCustomField", value: " P1 " }],
+  });
 
   const gotFirst = tracker.get(first);
   assert.equal(gotFirst.priority, "Critical");
@@ -226,10 +232,15 @@ test("YouTrack: get and list expose priority, due date and tags, and ignore othe
   assert.equal("due" in gotThird, false);
   assert.equal("labels" in gotThird, false);
 
+  const gotFourth = tracker.get(fourth);
+  assert.equal(gotFourth.priority, "P1");
+  assert.equal("due" in gotFourth, false);
+
   const listed = tracker.list();
   assert.deepEqual(listed.map(({ id, due }) => ({ id, ...(due ? { due } : {}) })), [
     { id: first, due: "2026-12-30" },
     { id: second, due: "2027-01-15" },
     { id: third },
+    { id: fourth },
   ]);
 });

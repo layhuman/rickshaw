@@ -128,6 +128,7 @@ test("GitHub Projects: get and list expose priority, due date and labels when pr
   const one = fake.add({ title: "Urgent", column: "Todo", priority: "High", due: "2026-12-30", labels: ["bug", "ui"] });
   const two = fake.add({ title: "Camel due", column: "Doing", assignees: ["ana"], priority: "P1", priorityName: "priority", priorityAsText: true, due: "2027-01-05", dueName: "due date", dueKey: "dueDate" });
   const three = fake.add({ title: "Bad due", column: "Todo", due: "2026-02-31", dueKey: "Due Date" });
+  const four = fake.add({ title: "Out of range due", column: "Todo", due: "2026-13-01", dueKey: "Due Date" });
   const loose = fake.add({ title: "Unplaced", labels: ["triage"] });
 
   const gotOne = tracker.get(`GH-${one}`);
@@ -144,6 +145,9 @@ test("GitHub Projects: get and list expose priority, due date and labels when pr
   assert.equal("priority" in gotThree, false);
   assert.equal("due" in gotThree, false);
 
+  const gotFour = tracker.get(`GH-${four}`);
+  assert.equal("due" in gotFour, false);
+
   const gotLoose = tracker.get(`GH-${loose}`);
   assert.equal(gotLoose.status, null);
   assert.deepEqual(gotLoose.labels, ["triage"]);
@@ -152,5 +156,6 @@ test("GitHub Projects: get and list expose priority, due date and labels when pr
     { id: `GH-${one}`, title: "Urgent", status: "Todo", assignees: [], due: "2026-12-30" },
     { id: `GH-${two}`, title: "Camel due", status: "Doing", assignees: ["ana"], due: "2027-01-05" },
     { id: `GH-${three}`, title: "Bad due", status: "Todo", assignees: [] },
+    { id: `GH-${four}`, title: "Out of range due", status: "Todo", assignees: [] },
   ]);
 });
