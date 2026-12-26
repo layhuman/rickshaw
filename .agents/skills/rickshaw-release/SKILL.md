@@ -15,10 +15,10 @@ The project's own rules (`AGENTS.md` and what it links) add to this skill, for e
    - finished items that were merged later, which stay as they are;
    - items it cannot judge, because they have no finished item file. For each one, look for its ID in `git log <commit>` and in merged pull requests, and tell the user what you found.
 3. **Ask the user to approve the list.** Say that Live also closes the issues. If something did not work after the deployment, leave its item out: use `rickshaw move <ID> <status>` for the others instead of step 4.
-4. **Apply:** run the same command with `--yes`. If it stops part-way, run it again: it skips what is done.
+4. **Apply:** run the same command with `--yes`. If it stops part-way, run it again: it skips what is done. If it says that only maintainers may do this, give the user the list and the names, and do not change the statuses with another tool.
 5. **Items it could not judge** change one at a time with `rickshaw move <ID> <status>`, and only those the user confirmed.
 6. **Tell the user** what changed, and what is merged but not deployed yet. If they want release notes, write them from the Outcomes in the item files, for the people who will read them.
 
-If a deployment was rolled back, ask the user what is running now, and move the affected items back with `rickshaw move <ID> Merged`, or Staged. An issue that was closed by Live has to be reopened in the tracker as well.
+If a deployment was rolled back, ask the user what is running now, and move the affected items back with `rickshaw move <ID> Merged`, or Staged. An issue that was closed by Live has to be reopened in the tracker as well. If the project has maintainers, only they can move an item back from Live.
 
-<!-- Installed by rickshaw 0.17.0. Do not edit: changes are lost on upgrade. c6c6c2e5d5e4 -->
+<!-- Installed by rickshaw 0.18.0. Do not edit: changes are lost on upgrade. 857d3c1d1aa1 -->
