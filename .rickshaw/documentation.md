@@ -123,4 +123,4 @@ Do this as a change of its own, with a review. Move a fact, do not copy it. Corr
 | A long decision log | Rows that pass the test above stay. The others go where the table above says, and those that no longer apply to the archive |
 | The project's own copy of a documentation standard | Its exceptions to `AGENTS.md`, under "Documents". Then the copy can go |
 
-<!-- Installed by rickshaw 0.15.0. Do not edit: changes are lost on upgrade. 260b1ed5ca12 -->
+<!-- Installed by rickshaw 0.15.2. Do not edit: changes are lost on upgrade. 260b1ed5ca12 -->
