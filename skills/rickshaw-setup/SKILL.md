@@ -105,8 +105,9 @@ This applies whenever you remove, move or reword a rule in any file, also if the
    - Never suggest dropping one because a Rickshaw skill says something similar, or because agents do it anyway. The skill's rule may be weaker: one approval in `rickshaw-pr`, for example, also covers some later pushes. If the two differ, tell the user how.
    - A new, general answer, such as "Anna approves what is risky", does not replace an older rule for one area, or its exceptions. Keep both, and ask if they do not fit together.
 5. Show the user the list as a short table, "Rule | Result | Where". Put every rule that would be dropped or replaced by a check as a question, unless the user has answered it already. Show the old and the new words of every reworded rule, and for a rule about safety or approval whose details move elsewhere, the line that stays in `AGENTS.md`. Only rules that stay in the same words may be grouped. Below it, list the new rules, and for each the answer that it comes from.
-6. Change the files only after the answer. A rule without a clear yes stays as it is. A rule that a new check will replace goes only once you saw that check fail.
-7. Compare the old files with the new ones, `git diff` included, and go through the list once more.
+6. Before you replace, shorten or delete a file, go through its old text line by line, and check for each rule there that it is in the list. Do this with the file open: a list made from memory or from headings misses rules. Look also in examples, tables, comments and half-sentences. Add every rule that is missing, with its result, and show the user the additions as in point 5, or say that there are none. An answer given before does not cover them.
+7. Change the files only after the answer. A rule without a clear yes stays as it is. A rule that a new check will replace goes only once you saw that check fail.
+8. Compare the old files with the new ones, `git diff` included, and go through the list once more.
 
 ## 5. Settings and project skills
 
