@@ -4,7 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { add, finish, items, move, release, show, start } from "../lib/lifecycle.mjs";
 import { commit, git, write } from "./helpers.mjs";
-import { FILE, branches, printed, setUp } from "./lifecycle-setup.mjs";
+import { FILE, branches, finished, printed, setUp } from "./lifecycle-setup.mjs";
 
 test("a project's hook that fails after a switch is reported, and does not stop start, --resume or finish", (t) => {
   const { root, tracker, context } = setUp(t);
@@ -119,4 +119,99 @@ test("release finds the items a commit contains, and changes them only with --ye
   const shared = context();
   shared.config.tracker.columns = { Merged: "Staged" };
   assert.throws(() => release(["Staged", deployed], shared), /same column/);
+});
+
+/** The person is ben. Each item stands in the status it is named after. */
+function withMaintainers(t, settings) {
+  const setup = setUp(t, { status: "Decide" });
+  const ids = { Decide: "GH-1" };
+  for (const status of ["Todo", "Doing", "In Review", "Merged", "Staged"]) ids[status] = setup.seed({ title: status, status });
+  for (const status of ["Live", "Dropped"]) ids[status] = setup.seed({ title: status, status, open: false });
+  ids.none = setup.seed({ title: "Not on the board", status: null });
+  const context = () => ({ ...setup.context(), config: { ...setup.context().config, ...settings } });
+  return { ...setup, ids, context };
+}
+
+test("without maintainers, anyone accepts work, and nobody is asked who they are", (t) => {
+  const { root, ids, tracker, context } = withMaintainers(t, {});
+  tracker.me = () => assert.fail("asked who this is");
+  write(root, "text.md", "It breaks.\n");
+  assert.match(printed(t, () => add(["New", path.join(root, "text.md")], context())), /is now Todo\.\n$/);
+  for (const [from, to] of [["Decide", "Todo"], ["Todo", "Dropped"], ["Live", "Doing"], ["none", "Todo"], ["Merged", "Live"]]) {
+    printed(t, () => move([ids[from], to], context()));
+    assert.equal(tracker.get(ids[from]).status, to);
+  }
+  printed(t, () => release(["Live", "HEAD", "--yes"], context()));
+});
+
+test("add puts the item of someone who is not a maintainer in Decide, and says why", (t) => {
+  const { root, tracker, context } = withMaintainers(t, { maintainers: ["ann", "cem"] });
+  const file = path.join(root, "text.md");
+  fs.writeFileSync(file, "It breaks.\n");
+  assert.match(printed(t, () => add(["New", file], context())), /GH-10 is now Decide\. Only maintainers accept work.*: ann, cem\./);
+  assert.equal(tracker.get("GH-10").status, "Decide");
+  assert.match(printed(t, () => add(["Asked for", file, "--status", "Decide"], context())), /GH-11 is now Decide\.\n$/);
+  const own = { ...context(), config: { ...context().config, maintainers: ["ann", "Ben"] } };
+  assert.match(printed(t, () => add(["Mine", file], own)), /GH-12 is now Todo\.\n$/);
+});
+
+test("move leaves accepting, dropping, reopening and releasing to the maintainers", (t) => {
+  const OPEN = ["Decide", "Todo", "Doing", "In Review", "Merged"];
+  // From -> where someone who is not a maintainer may move it. Staged and Live come on top with `releases: "everyone"`.
+  const allowed = { Decide: ["Decide"], none: ["Decide"], Todo: OPEN, Doing: OPEN, "In Review": OPEN, Merged: ["Merged"], Staged: ["Merged", "Staged"], Live: ["Live"], Dropped: ["Dropped"] };
+  const releasable = ["Todo", "Doing", "In Review", "Merged", "Staged"];
+  const statuses = [...OPEN, "Staged", "Live", "Dropped"];
+  for (const releases of [null, "maintainers", "everyone"]) {
+    const { ids, tracker, context } = withMaintainers(t, { maintainers: ["ann"], releases });
+    const given = context();
+    const setStatus = t.mock.method(tracker, "setStatus", () => {});
+    for (const [from, targets] of Object.entries(allowed)) {
+      for (const to of statuses) {
+        const label = `${from} -> ${to}, releases: ${releases}`;
+        const before = setStatus.mock.callCount();
+        if (targets.includes(to) || (releases === "everyone" && releasable.includes(from) && ["Staged", "Live"].includes(to))) {
+          printed(t, () => move([ids[from], to], given));
+          assert.equal(setStatus.mock.callCount(), before + 1, label);
+        } else {
+          assert.throws(() => move([ids[from], to], given), /Only maintainers may .* nothing was changed\. Ask one of them: ann\./, label);
+          assert.equal(setStatus.mock.callCount(), before, label);
+        }
+      }
+    }
+    assert.throws(() => move([ids.none, "Todo"], given), /accept new work .* To propose it: rickshaw move GH-9 Decide$/);
+    assert.throws(() => move([ids.Decide, "Todo"], given), /Ask one of them: ann\.$/);
+    given.config.maintainers = ["BEN"];
+    for (const id of Object.values(ids)) for (const to of statuses) printed(t, () => move([id, to], given));
+  }
+});
+
+test("a closed issue is finished, whatever its column says", (t) => {
+  const { seed, context } = withMaintainers(t, { maintainers: ["ann"], releases: "everyone" });
+  const id = seed({ title: "Closed by hand", status: "Todo", open: false });
+  assert.throws(() => move([id, "Doing"], context()), /reopen/);
+  // A tracker may wrongly count Merged as closed. That must not stop a release.
+  const merged = seed({ title: "Merged", status: "Merged", open: false });
+  printed(t, () => move([merged, "Live"], context()));
+});
+
+test("release --yes follows the setting, and looking always works", (t) => {
+  for (const [settings, may] of [[{ maintainers: ["ann"] }, false], [{ maintainers: ["ann"], releases: "maintainers" }, false], [{ maintainers: ["ann"], releases: "everyone" }, true], [{ maintainers: ["ann", "ben"] }, true]]) {
+    const { root, ids, tracker, context } = withMaintainers(t, settings);
+    write(root, `docs/items/${ids.Merged}.md`, "## Outcome\n\nFixed.\n");
+    commit(root, "merge");
+    assert.match(printed(t, () => release(["Live", "HEAD"], context())), /would become Live:\n {2}GH-5/);
+    if (may) printed(t, () => release(["Live", "HEAD", "--yes"], context()));
+    else assert.throws(() => release(["Live", "HEAD", "--yes"], context()), /Only maintainers may record a release/);
+    assert.equal(tracker.get(ids.Merged).status, may ? "Live" : "Merged");
+  }
+});
+
+test("someone who is not a maintainer takes accepted work from start to finish", (t) => {
+  const { root, tracker, context } = finished(t);
+  const given = () => ({ ...context(), config: { ...context().config, maintainers: ["ann"] } });
+  printed(t, () => move(["1", "In Review"], given()));
+  git(root, "switch", "-q", "main");
+  git(root, "merge", "-q", "--no-ff", "-m", "merge", branches(root).find((name) => name.startsWith("GH-1-")));
+  printed(t, () => finish(["1"], given()));
+  assert.equal(tracker.get("GH-1").status, "Merged");
 });

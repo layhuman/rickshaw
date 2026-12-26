@@ -42,7 +42,7 @@ Show in a few lines what you found. Then ask only what it does not answer:
 
 - Which tracker: GitHub Projects or YouTrack? Is there a board, and may you use it? For GitHub, its owner and number, and the repository; for YouTrack, its address and the project's key; for both, the names of the columns or states and what each one means here. Compare them with the table in [step 5](#5-connect-the-tracker), and ask about every status that has no place.
 - If the check command hides failures, or an area has no check: may you repair that, as step 3 says?
-- Does one person work on this, or a team? Who else needs access?
+- Does one person work on this, or a team? Who else needs access? For a team: may everyone accept new work and record releases, or only [maintainers](../README.md#maintainers)? If only they, which logins in the tracker?
 - If changes go straight to the main branch today: Rickshaw uses a branch for each item, and normally a pull request. Is that all right?
 - Is there a test environment? If not, the project does without the status Staged.
 - What does Live mean here, for example "deployed" or "published"? How can someone tell which commit was released? `rickshaw release` needs it.
@@ -85,6 +85,7 @@ Fill in `.rickshaw/project.json`. The [README](../README.md#set-up) explains eve
 - `verify` is the command from step 3.
 - `install` prepares a new worktree. Try it in a fresh worktree or clone, because files that git ignores are not there: `.env`, generated files, and sometimes source that is ignored by mistake. Leave the line out if nothing is needed.
 - `mainBranch` is the real name, if it is not `main`.
+- `maintainers` and `releases` only if the user chose them in step 2.
 - Leave `workers` and `skills` out for now. They can be added at any time.
 
 Commit all of this on your branch, `.rickshaw/.gitignore` included. It is merged at the end of step 6.
@@ -95,7 +96,7 @@ Rickshaw needs a place for each of these statuses. Staged is optional.
 
 | Status | Meaning |
 | :--- | :--- |
-| Decide | Waiting for an answer |
+| Decide | Waiting for an answer, or to be accepted |
 | Todo | Ready to start |
 | Doing | Someone works on it |
 | In Review | Its pull request is open |
@@ -135,7 +136,7 @@ rickshaw move <ID> "In Review"
 rickshaw move <ID> Dropped
 ```
 
-The first real item tests claiming.
+The first real item tests claiming. If the settings name maintainers, one of them has to do this: for anyone else, the test issue starts in Decide and these moves are refused.
 
 If the tracker cannot be reached yet, say so, go on with step 6, and list this step as open. Step 7 has to wait for it, and for the remote.
 
@@ -240,7 +241,7 @@ After a yes, the columns are renamed or added: on GitHub only by the user, on th
 
 The old workflow is still in use, so correct in the same pull request the lines in its documents and skills that name a status you changed. Change nothing else there.
 
-Once the new settings are merged, try creating, claiming and moving on the real tracker, with the user's yes: `rickshaw add` for a test issue, `rickshaw start <ID>` in a fresh clone of the main branch, then `rickshaw move <ID> Dropped`. Start leaves a branch and an item file in that clone only, so delete the clone afterwards.
+Once the new settings are merged, try creating, claiming and moving on the real tracker, with the user's yes: `rickshaw add` for a test issue, `rickshaw start <ID>` in a fresh clone of the main branch, then `rickshaw move <ID> Dropped`. Start leaves a branch and an item file in that clone only, so delete the clone afterwards. If the settings name maintainers, one of them does this, and also step 4 below.
 
 ### 4. Move the open items
 

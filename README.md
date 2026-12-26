@@ -61,6 +61,8 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 | `maxParts` | How many parts can be under way at once, in all items together: 3 unless you say otherwise |
 | `workers` | Workers the lead can start itself; see below. Optional |
 | `skills` | Optional skills to install, such as `["ui-check"]`; see [below](#optional-skills). None unless you say otherwise |
+| `maintainers` | Who accepts work, as logins in the tracker, such as `["ann"]`; see [below](#maintainers). Everyone unless you say otherwise |
+| `releases` | Who records releases once there are maintainers: `maintainers`, or `everyone`. `maintainers` unless you say otherwise |
 | `tracker.columns` | Your board's names for the statuses, where they differ. The statuses are Decide, Todo, Doing, In Review, Merged, Staged, Live and Dropped |
 
 **Staged is optional.** It is for projects with a test environment. Without one, leave the column or state out: nothing else needs to be set, and items go from Merged straight to Live. `rickshaw release Live <commit>` shows which ones, and changes them with `--yes`.
@@ -87,6 +89,27 @@ On both GitHub Projects and YouTrack, `rickshaw show` also displays `Priority`, 
 - **States.** The names in `columns` are those of the State field. Only the states for Live and Dropped may count as resolved. Every agile board needs a column for each state, or it does not show those cards.
 - **Priority** is the Priority field, then the issue number. The order of cards on a board is not used.
 - **Assignee** must be a field for one person. State must be a plain list, not run by a workflow.
+
+### Maintainers
+
+Without this, anyone can put an item in Todo, where it can be picked up next. With it, everyone can still propose work, but only maintainers accept it:
+
+```json
+"maintainers": ["ann"],
+"releases": "maintainers"
+```
+
+`releases` may be left out: `maintainers` is what applies then. Use `everyone` if anyone may record a release.
+
+For everyone else:
+
+- `rickshaw add` creates an item in Decide, even if Todo was asked for, and says why.
+- `rickshaw move` refuses to take an item out of Decide, to drop one, or to reopen a finished one. An issue that is not on the board can only go to Decide.
+- `rickshaw release` with `--yes`, and `rickshaw move` to Staged or Live, follow `releases`. Looking at what a release contains always works.
+
+Starting, reviewing and finishing accepted items stays open to everyone. Everybody needs Rickshaw 0.18.0 or newer, because older versions refuse these settings.
+
+This prevents accidents. It is not access control: Rickshaw runs under each person's own account, and anyone who can claim an item can also change the tracker by hand.
 
 ### Workers the lead can start
 

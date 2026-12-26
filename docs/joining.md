@@ -95,10 +95,11 @@ It shows your items in progress, and what is ready to start.
 2. **Take one small item** from claim to merge. Open your agent tool in the project's folder and say: "Lead the next item", or "Lead GH-24". The lead assigns it to you, shows you a plan, and asks before it pushes or merges.
 3. **Review one pull request** of a teammate.
 
-Three things to know from the start:
+Four things to know from the start:
 
 - Have one lead session at a time.
 - Leave items that are assigned to someone else alone. The guide says how to [hand one over](guide.md#in-a-team).
+- If the project names [maintainers](../README.md#maintainers), new items from anyone else start in Decide, and a maintainer accepts them.
 - Workers of your own go in `.rickshaw/local.json`, which git ignores. The [README](../README.md#workers-the-lead-can-start) shows the form.
 
 ## If something does not work
@@ -109,5 +110,6 @@ Three things to know from the start:
 | `npm install -g` cannot read the repository, or asks for a password | You have no access to `layhuman/rickshaw` yet, or `gh auth setup-git` is missing |
 | Your version is older than the project's skills | Run the `npm install -g` line again |
 | YouTrack does not accept the token | Make a new one. If doctor says that it is not set, open a new terminal |
+| Only maintainers may do something | Ask one of those it names. The project chose this |
 | An item cannot be started because someone has it | Ask that person, or take another |
 | Anything else | `rickshaw doctor`, then ask the team |

@@ -120,6 +120,8 @@ test("doctor reports what is wrong with the project, and still checks the comput
 
   write(root, ".rickshaw/project.json", JSON.stringify({ ...SETTINGS, typo: 1 }));
   assert.match(problems(), /"typo" is not a known setting.*To fix: Correct the file/);
+  write(root, ".rickshaw/project.json", JSON.stringify({ ...SETTINGS, maintainers: [], releases: "nobody" }));
+  assert.match(problems(), /"maintainers" must be a list.*"releases" must be.*To fix: Correct the file/);
   fs.rmSync(path.join(root, ".rickshaw/project.json"));
   assert.match(problems(), /has no \.rickshaw\/project\.json\. Run `rickshaw install`/);
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), "rickshaw-outside-"));

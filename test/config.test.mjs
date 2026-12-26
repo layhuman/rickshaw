@@ -32,6 +32,14 @@ test("optional skills must be a list of names that exist, and the message says w
   for (const name of ["ui-chek", "rickshaw-ui-check", "../ui-check", 1]) assert.throws(() => checkConfig({ ...SETTINGS, skills: ["ui-check", name] }), (error) => error.message.includes(`names ${JSON.stringify(name)}`) && /It has: ui-check\./.test(error.message));
 });
 
+test("maintainers must name someone, and releases must say who", () => {
+  assert.equal(checkConfig(SETTINGS).maintainers, null);
+  for (const releases of ["maintainers", "everyone"]) assert.equal(checkConfig({ ...SETTINGS, maintainers: ["ann"], releases }).releases, releases);
+  for (const maintainers of [[], "ann", { ann: true }, [""], ["<tracker login>"], ["@ann"], ["ann lee"], [1]]) assert.throws(() => checkConfig({ ...SETTINGS, maintainers }), /"maintainers" must be a list/, JSON.stringify(maintainers));
+  for (const releases of ["nobody", ["ann"], true]) assert.throws(() => checkConfig({ ...SETTINGS, maintainers: ["ann"], releases }), /"releases" must be "maintainers" or "everyone"/);
+  assert.throws(() => checkConfig({ ...SETTINGS, releases: "maintainers" }), /"maintainers" does not say who/);
+});
+
 test("workers get safe defaults, and nothing in them can smuggle in a command", () => {
   const settings = (worker) => ({ ...SETTINGS, workers: { glm: { tool: "kilo", model: "zai/glm", ...worker } } });
   assert.deepEqual(checkConfig(settings({})).workers.glm, { tool: "kilo", model: "zai/glm", commands: [], timeout: 60, atOnce: 1 });

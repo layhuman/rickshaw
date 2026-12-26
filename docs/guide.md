@@ -23,7 +23,7 @@ An item moves through these statuses:
 
 | Status | Meaning |
 | :--- | :--- |
-| Decide | Someone has to answer a question first |
+| Decide | Someone has to answer a question, or accept the item, first |
 | Todo | Ready to start |
 | Doing | Someone is working on it |
 | In Review | Its pull request is open |
@@ -40,7 +40,7 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 > Lead the next item.
 
-**Choose.** The lead shows the items you have in progress, then the next ones by priority, and asks which to take. You pick `GH-24`, "Show the delivery cost in the basket". The lead assigns it to you, sets it to Doing and creates its branch. If you know what you want, say "Lead GH-24" instead.
+**Choose.** The lead shows the items you have in progress, then the next ones by priority, and asks which to take. You pick `GH-24`, "Show the delivery cost in the basket". The lead assigns it to you, sets it to Doing and creates its branch. It then sums up what the item changes and what it does not. If you know what you want, say "Lead GH-24" instead.
 
 **Plan.** The lead reads the code and asks what the item leaves open: "What should the basket show before the customer has entered an address?" You answer. It then shows you a plan: what will change, the acceptance checks, and who builds what. Here it suggests one worker for the calculation and one for the page. **You approve the plan, or change it.** No code is written before that.
 
@@ -52,7 +52,7 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 **Merge.** The lead follows the automatic checks in the background and tells you how they ended. It fixes what they and the reviewers find. **You merge the pull request, or tell the lead to.** Then say "GH-24 is merged". The lead asks whether to delete the branch on the server too, cleans up, and sets the item to Merged.
 
-**Next.** Start the next item in a new session. A fresh session works better than a long one. The main branch on your computer is brought up to date when an item is finished. If that was not possible, the lead tells you why and what to do.
+**Next.** Start the next item in a new session. A fresh session works better than a long one. The lead suggests only items that are already in Todo, never something it proposed itself. The main branch on your computer is brought up to date when an item is finished. If that was not possible, the lead tells you why and what to do.
 
 **If you stop half-way,** first ask the lead to commit its work (saying in the message that it is unfinished) and write down anything the next session must know. A new session cannot continue while there are uncommitted changes. Tomorrow, say "Continue GH-24". The new lead reads the item file and the state of the parts.
 
@@ -104,6 +104,8 @@ What makes the difference:
 
 You need not say how to build it. If you do not know the answer to an important question yet, add the item as Decide, with the question in it. It cannot be started yet. When you know the answer, tell the agent: it records the answer and moves the item to Todo.
 
+If your project names [maintainers](../README.md#maintainers), only they accept work. Anyone else's items start in Decide, and a maintainer moves them to Todo or drops them.
+
 The order of work is yours too. On GitHub Projects it is the order of the cards on the board. New items may land at the end, so move them where they belong. In YouTrack it is the Priority field.
 
 ### Problems found along the way
@@ -111,7 +113,7 @@ The order of work is yours too. On GitHub Projects it is the order of the cards 
 While one item is being built, you or an agent will notice other problems. They do not go into the item you are working on, because it would grow and never finish.
 
 1. **First, note it** in the item file, so that it is not forgotten when the session ends.
-2. **Then add it to the tracker,** as Todo if it is clear, or as Decide if something has to be answered first. Say "Add these to the tracker". You approve the list before anything is created.
+2. **Then add it to the tracker,** as Todo if it is clear, or as Decide if something has to be answered first. Say "Add these to the tracker". You approve the list before anything is created. The text says which item the problem was found in and why it matters. If the project has maintainers and you are not one, it goes to Decide until one of them accepts it.
 3. **Then decide its place** in the order of work. Something urgent can come next, but it is still an item of its own.
 
 There is one exception: if the current item cannot be finished without solving the problem, it belongs to that item. The lead then changes the plan, and you approve the change.

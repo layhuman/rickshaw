@@ -70,7 +70,7 @@ Every project uses the same eight status names. `.rickshaw/project.json` maps th
 
 | Status | Meaning | Set by | Example YouTrack state |
 | :--- | :--- | :--- | :--- |
-| Decide | Waiting for an answer | `rickshaw add --status Decide` | On hold |
+| Decide | Waiting for an answer, or to be accepted by a maintainer | `rickshaw add --status Decide`, or `rickshaw add` by someone who is not a maintainer | On hold |
 | Todo | Ready to start | `rickshaw add` | Open |
 | Doing | Claimed, work under way | `rickshaw start` | In Progress |
 | In Review | Pull request open | `rickshaw move`, run by the lead | In Review |
@@ -79,9 +79,21 @@ Every project uses the same eight status names. `.rickshaw/project.json` maps th
 | Live | In production / released | `rickshaw release Live <commit> --yes` | Done |
 | Dropped | Will not be built | `rickshaw move` | Canceled |
 
-Rickshaw changes a status only when a command runs (`rickshaw move` can set any status). Opening or merging a pull request does not change a status automatically (see [D-002](decisions.md)).
+Rickshaw changes a status only when a command runs (`rickshaw move` can set any status, within the limits below). Opening or merging a pull request does not change a status automatically (see [D-002](decisions.md)).
 
 `Merged` and `Staged` must not count as resolved in the tracker (see [D-003](decisions.md)). Projects without a staging environment omit `Staged` and move items from `Merged` straight to `Live` (see [D-004](decisions.md)). A project without a production environment states in its own rules what `Live` means.
+
+### Who accepts work
+
+With `maintainers` in `.rickshaw/project.json`, everyone proposes work and only those logins accept it (see [D-014](decisions.md)). Without it, nothing is restricted and the tracker is not asked who the person is. For anyone else, `lib/lifecycle.mjs` enforces:
+
+| Command | Limit |
+| :--- | :--- |
+| `rickshaw add` | Creates the item in Decide, whatever was asked for, and says why |
+| `rickshaw move` | Refuses to take an item out of Decide, to drop one, or to reopen a finished one. An issue that is not on the board, or in a column without a meaning, can only go to Decide. Finished means closed, or Merged and later; going on from Merged or Staged towards Live, or from Staged back to Merged, is not a reopening |
+| `rickshaw move` to Staged or Live, `rickshaw release --yes` | Follow `releases`: `maintainers` (default) or `everyone` |
+
+`rickshaw start`, `rickshaw finish` and `rickshaw release` without `--yes` are open to everyone. Logins are compared ignoring case. An empty list, or `releases: "maintainers"` without a list, is refused as invalid. This prevents accidents and is not access control: anyone who can claim an item can change the tracker by hand.
 
 ## Ideas and experiments
 
@@ -113,7 +125,7 @@ Each developer has one lead session at a time (see [D-009](decisions.md)) in an 
 
 Typical flow (`rickshaw-lead`):
 
-1. **Choose** an item (in-progress first, then Todo by priority) and claim it with `rickshaw start`.
+1. **Choose** an item (in-progress first, then Todo by priority), claim it with `rickshaw start`, and open with a summary of what it changes and what it does not.
 2. **Catch up** on earlier outcomes, linked multi-item plans and recent merges touching the same files.
 3. **Plan** the scope, acceptance checks, document updates and optional split into parts, and get user approval before writing code.
 4. **Prepare** shared pieces (migrations, contracts) and commit them with the item file and worker briefs so worktrees inherit them.
@@ -191,10 +203,10 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | :--- | :--- |
 | `rickshaw items [--all]` | Shows your items in progress and Todo items (with due dates), or every item by status |
 | `rickshaw show <ID>` | Prints an item's text, status, assignees, and (when set) priority, due date and labels |
-| `rickshaw add "<title>" <file> [--status Decide]` | Creates an item in the tracker as Todo or Decide |
+| `rickshaw add "<title>" <file> [--status Decide]` | Creates an item in the tracker as Todo or Decide; always Decide for someone who is not a maintainer |
 | `rickshaw start <ID> [--resume \| --from <name>]` | Claims an item and creates its branch and item file, resumes it, or continues from an experiment |
 | `rickshaw try [<name>]` | Opens an experiment worktree (`try/<name>`) or lists experiments |
-| `rickshaw move <ID> <status>` | Changes an item's status in the tracker |
+| `rickshaw move <ID> <status>` | Changes an item's status in the tracker, within the limits for [maintainers](#who-accepts-work) |
 | `rickshaw part <ID> <n> [--worker <name> \| --branch-only]` | Creates a part's branch and worktree, prints its prompt, or starts a configured worker |
 | `rickshaw status <ID>` | Shows each part's state (`running`, `ready`, `blocked`, `landed`) |
 | `rickshaw wait <ID> [--any] [--timeout <m>]` | Waits for parts to signal (`0` ready, `2` blocked, `3` timeout, `1` error) |
@@ -203,7 +215,7 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw return <part> <file> [--worker <name>]` | Clears a part's signal and sends findings or an answer back |
 | `rickshaw done`, `rickshaw blocked "<question>"` | Worker signal commands run from a part's worktree |
 | `rickshaw finish <ID> [--delete-remote]` | After merge: marks `Merged`, removes worktrees/branches and fast-forwards local `main` |
-| `rickshaw release <Staged\|Live> <commit> [--yes]` | Lists items contained in a commit and updates their status with `--yes` |
+| `rickshaw release <Staged\|Live> <commit> [--yes]` | Lists items contained in a commit and updates their status with `--yes`, if `releases` allows it |
 | `rickshaw install [--force]` | Installs/updates core skills, selected optional skills, `.rickshaw/documentation.md` and `.rickshaw/project.json` |
 | `rickshaw doctor` | Checks computer tools, settings, tracker access and worker tools without changing anything |
 
