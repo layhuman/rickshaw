@@ -104,7 +104,7 @@ A goal groups items under the outcome they serve. It is an issue in the tracker,
 - `rickshaw add "<outcome>" <file> --as-goal` creates a goal, and `rickshaw add "<title>" <file> --goal <ID>` an item under one. If the project names maintainers, only they create goals.
 - `rickshaw items --all` groups by goal within each status, but only `rickshaw goals` shows a goal without items. `rickshaw show` names an item's goal.
 - `rickshaw start` refuses a goal. A goal has a status like an item, but nothing changes it by itself: use `rickshaw move`. It is open until it is Live or Dropped.
-- On GitHub, a closed sub-issue that is not on the board, for example because its card was archived, counts as Live, or as Dropped if it was closed as not planned.
+- On GitHub, a closed sub-issue that is not on the board, for example because its card was archived, counts as Live, or as Dropped if it was closed as not planned or as a duplicate.
 
 On GitHub, `--as-goal` creates the label if it is missing. In YouTrack, add the type to the project's Type field yourself. To move an existing item to a goal, use the tracker. A goal inside another goal counts as a goal of its own. `goalType` needs Rickshaw 0.19.0 or newer; older versions ignore it.
 
