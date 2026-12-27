@@ -219,7 +219,7 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw return <part> <file> [--worker <name>]` | Clears a part's signal and sends findings or an answer back |
 | `rickshaw done`, `rickshaw blocked "<question>"` | Worker signal commands run from a part's worktree |
 | `rickshaw finish <ID> [--delete-remote]` | After merge: marks `Merged`, removes worktrees/branches and fast-forwards local `main` |
-| `rickshaw release <Staged\|Live> <commit> [--yes]` | Lists items contained in a commit and updates their status with `--yes`, if `releases` allows it |
+| `rickshaw release <Staged\|Live> <commit> [--label <app:name>] [--yes]` | Lists items contained in a commit and updates their status with `--yes`, if `releases` allows it. With `--label`, only items that have that label and no other with the same prefix; the others are listed (see [D-016](decisions.md)) |
 | `rickshaw install [--force]` | Installs/updates core skills, selected optional skills, `.rickshaw/documentation.md` and `.rickshaw/project.json` |
 | `rickshaw doctor` | Checks computer tools, settings, tracker access and worker tools without changing anything |
 
