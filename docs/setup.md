@@ -68,7 +68,7 @@ If the command can compare with a commit, write `{base}` where that commit goes,
 This computer needs Node 22, git 2.27 and the [GitHub CLI](https://cli.github.com) 2.31, or newer. [Joining a project](joining.md) explains the tools, the sign-in and the tokens.
 
 ```sh
-npm install -g git+https://github.com/layhuman/rickshaw.git
+npm install -g git+https://github.com/deepblue-research/rickshaw.git
 rickshaw --version
 ```
 

@@ -6,7 +6,7 @@ You talk to one **lead** session. It claims an item from your tracker, plans it 
 
 > **Still young.** It is used on this repository and on other projects, with GitHub Projects and with YouTrack, and items have been merged with each. Parts built at the same time have not been tried on real work. `rickshaw --version` shows the version you have.
 
-What working this way is like, and what to look at when you approve something, is in the [guide for the person who steers](docs/guide.md). How Rickshaw works is in [docs/architecture.md](docs/architecture.md), enduring choices in [docs/decisions.md](docs/decisions.md), and major technical decisions in [docs/adr/](docs/adr/).
+What working this way is like, and what to look at when you approve something, is in the [guide for the person who steers](docs/guide.md).
 
 - **Your project does not use Rickshaw yet,** or has an older workflow: ask your agent to follow [Setting up a project](docs/setup.md).
 - **You start working in a project that uses it:** follow [Joining a project](docs/joining.md).
@@ -22,10 +22,10 @@ gh auth refresh -s project
 gh auth setup-git
 ```
 
-Get the `rickshaw` command. This repository is private, so you need access to it first. Run the same line again to update:
+Get the `rickshaw` command. The repository it comes from is private, so you need access to it first. Run the same line again to update:
 
 ```sh
-npm install -g git+https://github.com/layhuman/rickshaw.git
+npm install -g git+https://github.com/deepblue-research/rickshaw.git
 ```
 
 Then, in your project:
@@ -67,6 +67,8 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 | `tracker.columns` | Your board's names for the statuses, where they differ. The statuses are Decide, Todo, Doing, In Review, Merged, Staged, Live and Dropped |
 
 **Staged is optional.** It is for projects with a test environment. Without one, leave the column or state out: nothing else needs to be set, and items go from Merged straight to Live. `rickshaw release Live <commit>` shows which ones, and changes them with `--yes`.
+
+**Several apps in one repository.** If they are deployed separately, give each item a label (a tag on YouTrack) for every app it changes, such as `app:web` or `app:api`. Then `rickshaw release Live <commit> --label app:web` changes only the items of that app. The beginning, up to the colon, is yours to choose, and other labels do not matter. An item with the labels of several apps has only one status, so Rickshaw lists it and does not change it. The same goes for an item without such a label. Move these with `rickshaw move` when it is true. On YouTrack, first share every such tag with the whole team, because a new tag is visible only to the person who made it. Rickshaw cannot see a colleague's private `app:api`, and would take the item for one of `app:web` alone. An item file has to be in the deployed commit, as always.
 
 To check a computer and the settings, run `rickshaw doctor` in the project. It looks at the tools and their versions, your git name and email, the settings, your access to the tracker and the workers' tools, and says how to fix what is missing. It changes nothing.
 
@@ -262,4 +264,6 @@ These are optional. Clear work goes straight to the tracker.
 npm test
 ```
 
-Rickshaw is built with Rickshaw. Local setup, running tests (including on Windows from WSL) and extending adapters or launchers are in [docs/development.md](docs/development.md). The rules for changing this repository are in [AGENTS.md](AGENTS.md). In short: use the installed command for the work and `node bin/rickshaw.mjs` to try your changes, and give every change to a skill or a command a new version.
+This part is for people who change Rickshaw itself. The files named here are in its source repository, and are not installed with the command.
+
+Rickshaw is built with Rickshaw. The rules for changing it are in `AGENTS.md`. How it works is in `docs/architecture.md`, enduring choices are in `docs/decisions.md`, and major technical decisions in `docs/adr/`. Local setup, running tests (including on Windows from WSL) and extending adapters or launchers are in `docs/development.md`. In short: use the installed command for the work and `node bin/rickshaw.mjs` to try your changes, and give every change to a skill or a command a new version.

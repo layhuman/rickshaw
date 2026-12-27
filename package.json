@@ -1,13 +1,15 @@
 {
   "name": "rickshaw",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "private": true,
   "description": "A way of working for building software with LLM agents, for one person or a team.",
   "type": "module",
   "bin": { "rickshaw": "bin/rickshaw.mjs" },
+  "files": ["bin/", "lib/", "skills/", "optional-skills/", "standard/", "docs/guide.md", "docs/joining.md", "docs/setup.md"],
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test --test-concurrency=4 test/*.test.mjs",
-    "test:windows": "node test/on-windows.mjs"
+    "test:windows": "node test/on-windows.mjs",
+    "deliver": "node tools/deliver.mjs"
   }
 }
