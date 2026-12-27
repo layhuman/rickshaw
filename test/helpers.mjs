@@ -23,6 +23,8 @@ for (const name of ["CLAUDE_CODE_SESSION_ID", "RICKSHAW_RUN"]) delete process.en
 const ENV = {
   ...process.env,
   PATH: process.env.PATH,
+  // No test looks for a real release, or writes to the developer's own cache.
+  RICKSHAW_NO_UPDATE_CHECK: "1",
   // A file that does not exist. Git for Windows cannot read the null device.
   GIT_CONFIG_GLOBAL: path.join(os.tmpdir(), "rickshaw-no-git-config"),
   GIT_CONFIG_NOSYSTEM: "1",

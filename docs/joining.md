@@ -108,7 +108,7 @@ Four things to know from the start:
 | :--- | :--- |
 | `rickshaw: command not found` after installing | The folder of npm's global commands is not on your `PATH`. `npm prefix -g` shows where it is; on Linux the commands are in its `bin` |
 | `npm install -g` cannot read the repository, or asks for a password | You have no access to `deepblue-research/rickshaw` yet, or `gh auth setup-git` is missing |
-| Your version is older than the project's skills | Run the `npm install -g` line again |
+| Your version is older than the project's skills, or a newer one is out | Run the `npm install -g` line again |
 | YouTrack does not accept the token | Make a new one. If doctor says that it is not set, open a new terminal |
 | Only maintainers may do something | Ask one of those it names. The project chose this |
 | An item cannot be started because someone has it | Ask that person, or take another |
