@@ -70,6 +70,45 @@ test("without a connection, access or a release, there is no newest one, and wha
   assert.equal(newestRelease({ source: empty.root, env }), null);
 });
 
+/** Settings of a person, as git reads them for every repository. */
+function withSettings(root, env, text) {
+  write(root, "../gitconfig", text);
+  return { ...env, GIT_CONFIG_GLOBAL: path.join(root, "../gitconfig") };
+}
+
+test("git is told never to ask, also where a person's settings lead to ssh", (t) => {
+  const { root, env } = setUp(t);
+  const seen = path.join(root, "../asked.json");
+  write(root, "../ssh.mjs", `import fs from "node:fs";
+const { GIT_TERMINAL_PROMPT, GIT_ASKPASS, GCM_INTERACTIVE, SSH_ASKPASS_REQUIRE } = process.env;
+fs.writeFileSync(process.argv[2], JSON.stringify({ args: process.argv.slice(3), env: { GIT_TERMINAL_PROMPT, GIT_ASKPASS, GCM_INTERACTIVE, SSH_ASKPASS_REQUIRE } }));
+process.exit(1);
+`);
+  const plain = (file) => file.replaceAll("\\", "/");
+  const ssh = [process.execPath, path.join(root, "../ssh.mjs"), seen].map((one) => `'${plain(one)}'`).join(" ");
+  const settings = '[ssh]\n\tvariant = ssh\n[url "git@github.invalid:"]\n\tinsteadOf = https://github.com/\n';
+  for (const own of [withSettings(root, { ...env, GIT_SSH_COMMAND: ssh }, settings), withSettings(root, env, `${settings}[core]\n\tsshCommand = "${ssh}"\n`)]) {
+    fs.rmSync(seen, { force: true });
+    assert.equal(newestRelease({ env: own }), null);
+    const asked = JSON.parse(fs.readFileSync(seen, "utf8"));
+    assert.ok(asked.args.includes("-oBatchMode=yes"), asked.args.join(" "));
+    assert.deepEqual(asked.env, { GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "", GCM_INTERACTIVE: "never", SSH_ASKPASS_REQUIRE: "never" });
+  }
+});
+
+test("a command starts the look in the background, and the next one tells", async (t) => {
+  const { root, cache, env } = setUp(t, ["v99.0.0"]);
+  const own = withSettings(root, env, `[url "${root.replaceAll("\\", "/")}"]\n\tinsteadOf = https://github.com/deepblue-research/rickshaw.git\n`);
+  const run = () => spawnSync(process.execPath, [BIN, "try"], { cwd: root, encoding: "utf8", env: own }).stderr;
+  assert.doesNotMatch(run(), /is out/);
+  const found = path.join(cache, "rickshaw/update-newest.json");
+  for (const end = Date.now() + 20_000; !fs.existsSync(found) || fs.readFileSync(found, "utf8") === ""; ) {
+    assert.ok(Date.now() < end, "the look found nothing");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.match(run(), /version 99\.0\.0 is out/);
+});
+
 test("damaged files and a cache that cannot be written never stop a command", (t) => {
   const { cache, env, suggest, looks } = setUp(t);
   for (const name of ["update-seen.json", "update-newest.json"]) for (const text of ["", "null", "[", '{"version":7,"told":"x"}']) {

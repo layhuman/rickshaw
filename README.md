@@ -256,11 +256,11 @@ These are optional. Clear work goes straight to the tracker.
 
 ### Several sessions open
 
-The session that last ran `rickshaw start` is your lead. If another one was the lead before, the new one says so, and names what the old one had started. The old session is refused when it tries to hand out or finish work. `rickshaw lead` shows which session leads and what it has open. If you want to go on in the older session, tell it so: it runs `rickshaw lead --take`. Sessions that only read or discuss are not affected.
+The session that last ran `rickshaw start` is your lead. If another one was the lead before, the new one says so, and names the items that are still open from earlier sessions. The old session is refused when it tries to hand out or finish work. `rickshaw lead` shows which session leads and what is open. If you want to go on in the older session, tell it so: it runs `rickshaw lead --take`. Sessions that only read or discuss are not affected.
 
 ## Limits of this version
 
-- Only one session at a time may lead. `rickshaw` refuses the commands of a lead in a session that was replaced, but only in Claude Code, which gives each session an ID. In other tools it warns. Plain git, and a second clone of the project, go past this.
+- Only one session at a time may lead. `rickshaw` refuses the commands of a lead in a session that was replaced, but only in Claude Code, which gives each session an ID. A session that it cannot recognise, such as one in another tool, is only warned, and only while a recognised one leads: two such sessions cannot be told apart. Plain git, and a second clone of the project, go past this.
 - Statuses change when a command runs, not when a pull request is opened or merged.
 - The tests also pass on native Windows, but no real worker has been tried there.
 

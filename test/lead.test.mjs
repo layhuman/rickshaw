@@ -47,11 +47,29 @@ test("start makes a session the lead, and says whom it replaces and what that on
   assert.deepEqual(readLead(context().git).items, ["GH-1", "GH-2"]);
   const said = begin("bob", "3");
   assert.match(said, /now the lead\. It replaces another one[\s\S]*GH-1 {2}on GH-1-fix-the-link[\s\S]*GH-2 {2}on GH-2-second/);
-  assert.deepEqual(readLead(context().git).items, ["GH-3"]);
+  assert.deepEqual(readLead(context().git).items, ["GH-1", "GH-2", "GH-3"]);
   // Back again, with --resume. The item it continues is not named as somebody else's.
-  assert.match(begin("ann", "1", "--resume"), /replaces another one[\s\S]*GH-3/);
-  assert.deepEqual(readLead(context().git).items, ["GH-1"]);
+  const back = begin("ann", "1", "--resume");
+  assert.match(back, /replaces another one[\s\S]*GH-2 [\s\S]*GH-3/);
+  assert.doesNotMatch(back, /GH-1 /);
+  // An item whose branch was deleted by hand is not open any more.
+  git(root, "branch", "-q", "-D", "GH-2-second");
+  begin("ann", "1", "--resume");
+  assert.deepEqual(readLead(context().git).items, ["GH-1", "GH-3"]);
   assert.equal(git(root, "status", "--porcelain"), "", "the record is not part of the project");
+});
+
+test("items that sessions without an ID started are not forgotten either", (t) => {
+  const { root, seed, context } = setUp(t);
+  for (const title of ["Second", "Third"]) seed({ title });
+  const begin = (session, id) => {
+    const said = heard(t, session, () => start([id], context()));
+    commit(root, `plan ${id}`);
+    git(root, "switch", "-q", "main");
+    return said;
+  };
+  assert.equal(begin(null, "1") + begin(null, "2"), "");
+  assert.match(begin("ann", "3"), /replaces another one[\s\S]*GH-1 [\s\S]*GH-2 /);
 });
 
 test("a start that fails replaces nobody", (t) => {
@@ -83,7 +101,7 @@ test("a session that was replaced is refused by every command of a lead, in work
 test("lead --take takes over the work too, and then the first session is refused", (t) => {
   const root = led(t);
   assert.match(ann(root, "lead").out, /This session is the lead[\s\S]*GH-24 {2}on GH-24-link/);
-  assert.match(bob(root, "lead", "--take").out, /now the lead\. It replaces another one[\s\S]*takes over:\n {2}GH-24/);
+  assert.match(bob(root, "lead", "--take").out, /now the lead\. It replaces another one[\s\S]*Open here:\n {2}GH-24/);
   assert.equal(bob(root, "part", "24", "1").code, 0);
   assert.equal(ann(root, "part", "24", "2").code, 1);
   assert.match(bob(root, "lead", "--take").out, /already/);
