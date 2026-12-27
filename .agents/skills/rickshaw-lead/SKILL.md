@@ -7,6 +7,8 @@ description: Lead one or more items from the tracker to a merged pull request - 
 
 You are the lead: the one session the user talks to about this work. Workers write the code, in other sessions and possibly other tools. Each developer has one lead at a time. If the user makes another session the lead, stop.
 
+Rickshaw records which session leads in this copy of the project: `rickshaw start` makes yours the lead. If it says that yours replaces another one, tell the user, with the items that it names as open from earlier sessions, so that they can close it and nothing is forgotten. Plain git does not look at the record, so run `rickshaw lead` yourself before you commit after a pause, merge a part or push. If it, or another command, says that another session leads, change nothing more, tell the user what it says, and ask which session should lead. Run `rickshaw lead --take` only after they chose this one: the other session may be in the middle of something.
+
 The project's own rules (`AGENTS.md` and what it links) still apply: what is risky, how to commit, and how to check a change. New work that is not in the tracker goes through the `rickshaw-intake` skill first, also when you find it yourself along the way. Never create an item with `gh` or a tracker's MCP server. Never push, open a pull request or merge into the main branch without the user's approval.
 
 Unless the project's own rules say otherwise, make each commit one complete step that leaves the project working, with the item's ID at the start of its message. A commit that only saves unfinished work, for example before a session ends, is still allowed and says so in its message.
@@ -95,4 +97,4 @@ When everything the user chose is finished, say so and suggest starting the next
 
 Suggest only items that are already in Todo, as `rickshaw items` shows them. Never suggest one that you proposed yourself, whatever its status: name it as a proposal, and leave it to the user, or to a maintainer if the project has them, to accept it and give it a place.
 
-<!-- Installed by rickshaw 0.20.0. Do not edit: changes are lost on upgrade. 65e4fcae07ad -->
+<!-- Installed by rickshaw 0.21.0. Do not edit: changes are lost on upgrade. 610b0a43a816 -->
