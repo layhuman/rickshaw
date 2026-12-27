@@ -8,7 +8,7 @@ It assumes that Rickshaw is set up in your project. If it is not, start with [Se
 
 - **Item:** one piece of work, such as a feature or a bug. It is an issue in your tracker (GitHub Projects or YouTrack) with an ID such as `GH-24`, or `SHOP-24` in YouTrack.
 - **Goal:** an outcome that several items serve, such as "V1 runs on Azure". It is optional. Nobody builds a goal itself: they build its items.
-- **Lead:** the agent session you talk to. It plans the item with you, reviews the work and opens the pull request. Each person has only one lead at a time. Nothing checks this, so it is up to you.
+- **Lead:** the agent session you talk to. It plans the item with you, reviews the work and opens the pull request. Each person has only one lead at a time. The newest one counts. If you forgot an older session, the new one tells you what that one had started. See [several sessions open](../README.md#several-sessions-open).
 - **Worker:** another agent session that builds one **part** of an item, in its own folder. The lead describes the part in a **brief**. When the worker is finished or has a question, it runs a command that tells the lead: its **signal**. Many items need no worker.
 - **Item file:** `docs/items/GH-24.md`, unless your project keeps them elsewhere. It holds the scope, the plan and the outcome, so a new session can continue where an old one stopped.
 - **Acceptance checks:** the list in the item file that says how anyone can tell that the item is finished.

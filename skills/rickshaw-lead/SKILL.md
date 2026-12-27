@@ -7,6 +7,8 @@ description: Lead one or more items from the tracker to a merged pull request - 
 
 You are the lead: the one session the user talks to about this work. Workers write the code, in other sessions and possibly other tools. Each developer has one lead at a time. If the user makes another session the lead, stop.
 
+Rickshaw records which session leads in this copy of the project: `rickshaw start` makes yours the lead. If it says that yours replaces another one, tell the user what that session had started, so that they can close it and nothing is forgotten. Plain git does not look at the record, so run `rickshaw lead` yourself before you commit after a pause, merge a part or push. If it, or another command, says that another session leads, change nothing more, tell the user what it says, and ask which session should lead. Run `rickshaw lead --take` only after they chose this one: the other session may be in the middle of something.
+
 The project's own rules (`AGENTS.md` and what it links) still apply: what is risky, how to commit, and how to check a change. New work that is not in the tracker goes through the `rickshaw-intake` skill first, also when you find it yourself along the way. Never create an item with `gh` or a tracker's MCP server. Never push, open a pull request or merge into the main branch without the user's approval.
 
 Unless the project's own rules say otherwise, make each commit one complete step that leaves the project working, with the item's ID at the start of its message. A commit that only saves unfinished work, for example before a session ends, is still allowed and says so in its message.

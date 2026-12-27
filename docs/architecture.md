@@ -124,7 +124,13 @@ Commands talk to trackers only through the adapter interface in `lib/trackers/in
 
 ### The lead
 
-Each developer has one lead session at a time (see [D-009](decisions.md)) in an agent tool that reads the installed skills. Nothing in code enforces this yet. Other sessions are for reading, exploring and discussion and do not change the repository.
+Each developer has one lead session at a time (see [D-009](decisions.md)) in an agent tool that reads the installed skills. `rickshaw start` records the session in `rickshaw-lead.json`, in the `.git` folder that all worktrees share, with the time, the folder and the items it started. The newest session wins. `part`, `return`, `stop` and `finish` refuse a session that was replaced, and `rickshaw lead --take` takes the lead back (see [D-018](decisions.md)).
+
+- A session is recognised by `CLAUDE_CODE_SESSION_ID`. Subagents share it. Other tools give no ID, so there the commands only warn.
+- Workers that Rickshaw starts are marked by `RICKSHAW_RUN`, and are never the lead. The commands of a worker do not look at the record.
+- A missing or damaged record stops nobody. `git merge` and `git push` do not look at it, so the skills tell the lead to run `rickshaw lead` first.
+
+Other sessions are for reading, exploring and discussion and do not change the repository.
 
 Typical flow (`rickshaw-lead`):
 
@@ -200,7 +206,7 @@ Starting limits: at most three parts per lead (`maxParts`, enforced by `rickshaw
 
 ## Commands
 
-Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `workers.mjs`, `parts.mjs`, `launch.mjs`, `progress.mjs`, `prompts.mjs`, `experiments.mjs`, `install.mjs`, `version.mjs`, `doctor.mjs`, `config.mjs`, `git.mjs`, `items.mjs`, `run.mjs`, `trackers/`). Plain Node >= 22 with no runtime dependencies (see [ADR 0001](adr/0001-plain-node-without-dependencies.md)).
+Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `workers.mjs`, `parts.mjs`, `lead.mjs`, `launch.mjs`, `progress.mjs`, `prompts.mjs`, `experiments.mjs`, `install.mjs`, `version.mjs`, `doctor.mjs`, `config.mjs`, `git.mjs`, `items.mjs`, `run.mjs`, `trackers/`). Plain Node >= 22 with no runtime dependencies (see [ADR 0001](adr/0001-plain-node-without-dependencies.md)).
 
 | Command | What it does |
 | :--- | :--- |
@@ -209,6 +215,7 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw show <ID>` | Prints an item's text, status, assignees, and (when set) goal, priority, due date and labels |
 | `rickshaw add "<title>" <file> [--status Decide] [--goal <ID> \| --as-goal]` | Creates an item in the tracker as Todo or Decide; always Decide for someone who is not a maintainer. `--goal` puts it under a goal, and `--as-goal` creates a goal, for maintainers only |
 | `rickshaw start <ID> [--resume \| --from <name>]` | Claims an item and creates its branch and item file, resumes it, or continues from an experiment |
+| `rickshaw lead [--take]` | Shows which session leads here and what it has started (exit code `1` if it is another one), or makes this session the lead |
 | `rickshaw try [<name>]` | Opens an experiment worktree (`try/<name>`) or lists experiments |
 | `rickshaw move <ID> <status>` | Changes an item's status in the tracker, within the limits for [maintainers](#who-accepts-work) |
 | `rickshaw part <ID> <n> [--worker <name> \| --branch-only]` | Creates a part's branch and worktree, prints its prompt, or starts a configured worker |

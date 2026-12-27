@@ -97,7 +97,7 @@ It shows your items in progress, and what is ready to start.
 
 Four things to know from the start:
 
-- Have one lead session at a time.
+- Have one lead session at a time. `rickshaw lead` shows which one it is and what it has open.
 - Leave items that are assigned to someone else alone. The guide says how to [hand one over](guide.md#in-a-team).
 - If the project names [maintainers](../README.md#maintainers), new items from anyone else start in Decide, and a maintainer accepts them.
 - Workers of your own go in `.rickshaw/local.json`, which git ignores. The [README](../README.md#workers-the-lead-can-start) shows the form.
