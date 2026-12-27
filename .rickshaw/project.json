@@ -1,6 +1,7 @@
 {
   "verify": "npm test",
   "mainBranch": "main",
+  "maintainers": ["tnuocca-wen"],
   "workers": {
     "glm-flash": { "tool": "kilo", "model": "zai-coding-plan/glm-5.3-flash", "commands": ["npm test", "node --test *"], "atOnce": 2 },
     "gemini": { "tool": "agy", "model": "gemini-4-carbon-medium", "commands": ["npm test", "node --test *"] },
