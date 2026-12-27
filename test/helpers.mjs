@@ -20,6 +20,8 @@ for (const name of Object.keys(process.env)) if (/^YOUTRACK_/i.test(name)) delet
 const ENV = {
   ...process.env,
   PATH: process.env.PATH,
+  // No test looks for a real release, or writes to the developer's own cache.
+  RICKSHAW_NO_UPDATE_CHECK: "1",
   // A file that does not exist. Git for Windows cannot read the null device.
   GIT_CONFIG_GLOBAL: path.join(os.tmpdir(), "rickshaw-no-git-config"),
   GIT_CONFIG_NOSYSTEM: "1",

@@ -27,6 +27,7 @@ function setUp(t, { settings, versions = {}, gh = fakeGh(), signedIn = true, ...
     home,
     platform: "linux",
     node: "22.14.0",
+    newest: () => null,
     find: (tool) => `/bin/${tool}`,
     tracker: (config) => githubProjects(config.tracker, gh.gh),
     run(name, args, options) {
@@ -259,4 +260,21 @@ test("the command itself runs, and its result is the exit code", (t) => {
   const old = rickshaw(root, "doctor");
   assert.match(old.out, /uses Rickshaw 99\.0\.0/);
   assert.equal(old.err, "");
+});
+
+test("doctor names a newer release once, and only where somebody wants to know", (t) => {
+  const { root, check } = setUp(t);
+  const newer = { newest: () => "99.0.0" };
+  assert.deepEqual(having(check(newer).out, "warning").length, 1);
+  assert.match(having(check(newer).out, "warning")[0], /Rickshaw 99\.0\.0 is out.*To fix: npm install -g/);
+  assert.equal(check(newer).code, 0);
+  assert.doesNotMatch(check({ newest: () => "0.0.1" }).out, /is out/);
+  const asked = () => assert.fail("asked for the newest release");
+  for (const name of ["RICKSHAW_NO_UPDATE_CHECK", "CI"]) assert.doesNotMatch(check({ env: { [name]: "1" }, newest: asked }).out, /is out|could not be checked/);
+  // The project needs a newer version, and says so already.
+  const lead = fs.readFileSync(path.join(root, LEAD), "utf8");
+  write(root, LEAD, lead.replace(/Installed by rickshaw \S+\./, "Installed by rickshaw 98.0.0."));
+  const { out } = check(newer);
+  assert.match(out, /This project uses Rickshaw 98\.0\.0/);
+  assert.doesNotMatch(out, /is out/);
 });

@@ -28,6 +28,8 @@ Get the `rickshaw` command. The repository it comes from is private, so you need
 npm install -g git+https://github.com/deepblue-research/rickshaw.git
 ```
 
+When a newer version is out, a command says so, at most once a day, and `rickshaw doctor` says it too. Nothing is updated by itself. To find out, git asks the repository above for its version tags, in the background and with the access you already have. It sends nothing about you or your project, never asks for a password, and says nothing if it fails. It is off in CI and for workers that Rickshaw starts. To turn it off yourself, set `RICKSHAW_NO_UPDATE_CHECK=1`.
+
 Then, in your project:
 
 ```sh
