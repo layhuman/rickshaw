@@ -28,6 +28,8 @@ Get the `rickshaw` command. The repository it comes from is private, so you need
 npm install -g git+https://github.com/deepblue-research/rickshaw.git
 ```
 
+When a newer version is out, a command says so, at most once a day, and `rickshaw doctor` says it too. Nothing is updated by itself. To find out, git asks the repository above for its version tags, in the background and with the access you already have. It sends nothing about you or your project, never asks for a password, and says nothing if it fails. It is off in CI and for workers that Rickshaw starts. To turn it off yourself, set `RICKSHAW_NO_UPDATE_CHECK=1`.
+
 Then, in your project:
 
 ```sh
@@ -252,9 +254,13 @@ These are optional. Clear work goes straight to the tracker.
 - **Experiments** need no item. `rickshaw try pdf-reader` opens a branch `try/pdf-reader` in its own folder. Push it to share it. A teammate runs the same command to join, and `rickshaw try` lists them all.
 - **Real work:** at any time, finished or not, create an item and run `rickshaw start GH-24 --from pdf-reader`. The item continues from the experiment's commits, so nothing is built twice. It then gets the tests and the review that the experiment skipped. `rickshaw finish` removes the experiment too, unless it has gone on since.
 
+### Several sessions open
+
+The session that last ran `rickshaw start` is your lead. If another one was the lead before, the new one says so, and names the items that are still open from earlier sessions. An item leaves that list when `rickshaw finish` has run here, or when its branch is deleted here. The old session is refused when it tries to hand out or finish work. `rickshaw lead` shows which session leads and what is open. If you want to go on in the older session, tell it so: it runs `rickshaw lead --take`. Sessions that only read or discuss are not affected.
+
 ## Limits of this version
 
-- Only one session at a time may lead. Nothing checks this yet.
+- Only one session at a time may lead. `rickshaw` refuses the commands of a lead in a session that was replaced, but only in Claude Code, which gives each session an ID. A session that it cannot recognise, such as one in another tool, is only warned, and only while a recognised one leads: two such sessions cannot be told apart. Plain git, and a second clone of the project, go past this.
 - Statuses change when a command runs, not when a pull request is opened or merged.
 - The tests also pass on native Windows, but no real worker has been tried there.
 

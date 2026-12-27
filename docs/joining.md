@@ -97,7 +97,7 @@ It shows your items in progress, and what is ready to start.
 
 Four things to know from the start:
 
-- Have one lead session at a time.
+- Have one lead session at a time. `rickshaw lead` shows which one it is and what is open.
 - Leave items that are assigned to someone else alone. The guide says how to [hand one over](guide.md#in-a-team).
 - If the project names [maintainers](../README.md#maintainers), new items from anyone else start in Decide, and a maintainer accepts them.
 - Workers of your own go in `.rickshaw/local.json`, which git ignores. The [README](../README.md#workers-the-lead-can-start) shows the form.
@@ -108,7 +108,7 @@ Four things to know from the start:
 | :--- | :--- |
 | `rickshaw: command not found` after installing | The folder of npm's global commands is not on your `PATH`. `npm prefix -g` shows where it is; on Linux the commands are in its `bin` |
 | `npm install -g` cannot read the repository, or asks for a password | You have no access to `deepblue-research/rickshaw` yet, or `gh auth setup-git` is missing |
-| Your version is older than the project's skills | Run the `npm install -g` line again |
+| Your version is older than the project's skills, or a newer one is out | Run the `npm install -g` line again |
 | YouTrack does not accept the token | Make a new one. If doctor says that it is not set, open a new terminal |
 | Only maintainers may do something | Ask one of those it names. The project chose this |
 | An item cannot be started because someone has it | Ask that person, or take another |

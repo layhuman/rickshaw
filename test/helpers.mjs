@@ -16,10 +16,15 @@ export const SETTINGS = {
 // Tests must never use the developer's own access to a tracker, not even by mistake.
 for (const name of Object.keys(process.env)) if (/^YOUTRACK_/i.test(name)) delete process.env[name];
 
+// The tests may themselves run in an agent session, or in a worker.
+for (const name of ["CLAUDE_CODE_SESSION_ID", "RICKSHAW_RUN"]) delete process.env[name];
+
 // Keeps the developer's own git settings (signing, hooks, default branch) out of the tests.
 const ENV = {
   ...process.env,
   PATH: process.env.PATH,
+  // No test looks for a real release, or writes to the developer's own cache.
+  RICKSHAW_NO_UPDATE_CHECK: "1",
   // A file that does not exist. Git for Windows cannot read the null device.
   GIT_CONFIG_GLOBAL: path.join(os.tmpdir(), "rickshaw-no-git-config"),
   GIT_CONFIG_NOSYSTEM: "1",
@@ -128,8 +133,11 @@ export function commit(cwd, message) {
   git(cwd, "commit", "-q", "-m", message);
 }
 
-export function rickshaw(cwd, ...args) {
-  const result = spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: "utf8", env: ENV });
+export const rickshaw = (cwd, ...args) => rickshawWith({}, cwd, ...args);
+
+/** Runs a command with more in its environment. */
+export function rickshawWith(env, cwd, ...args) {
+  const result = spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: "utf8", env: { ...ENV, ...env } });
   return { code: result.status, out: result.stdout, err: result.stderr };
 }
 
