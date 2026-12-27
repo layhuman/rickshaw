@@ -9,7 +9,7 @@ For a person who starts working in a project that already uses Rickshaw, and for
 ## 1. What the project owner gives you
 
 - The repository, with the role Write.
-- The `layhuman/rickshaw` repository, with the role Read, because it is private.
+- The `deepblue-research/rickshaw` repository, with the role Read, because it is private.
 - The tracker: for GitHub Projects the role Write on the board, for YouTrack permission to see, create and change issues in the project.
 - The test environment, if there is one. You need no production secrets.
 
@@ -71,7 +71,7 @@ You also need the GitHub sign-in above, for pull requests. A YouTrack MCP server
 ## 4. The project
 
 ```sh
-npm install -g git+https://github.com/layhuman/rickshaw.git
+npm install -g git+https://github.com/deepblue-research/rickshaw.git
 git clone <address of the project>
 cd <its folder>
 rickshaw doctor
@@ -107,7 +107,7 @@ Four things to know from the start:
 | What you see | What to do |
 | :--- | :--- |
 | `rickshaw: command not found` after installing | The folder of npm's global commands is not on your `PATH`. `npm prefix -g` shows where it is; on Linux the commands are in its `bin` |
-| `npm install -g` cannot read the repository, or asks for a password | You have no access to `layhuman/rickshaw` yet, or `gh auth setup-git` is missing |
+| `npm install -g` cannot read the repository, or asks for a password | You have no access to `deepblue-research/rickshaw` yet, or `gh auth setup-git` is missing |
 | Your version is older than the project's skills | Run the `npm install -g` line again |
 | YouTrack does not accept the token | Make a new one. If doctor says that it is not set, open a new terminal |
 | Only maintainers may do something | Ask one of those it names. The project chose this |

@@ -4,7 +4,7 @@ Product and workflow choices that later work must respect. A choice goes here if
 
 | ID | Date | Choice | Reason |
 | :--- | :--- | :--- | :--- |
-| D-001 | 2026-12-22 | Rickshaw stays private for now and is installed directly from its GitHub repository rather than published to npm. | It is not ready for public publishing yet (GH-10 was dropped). |
+| D-001 | 2026-12-22 | Rickshaw stays private and is not published to npm. Since 2026-12-27, people install packaged releases from a separate private repository, `deepblue-research/rickshaw`. This repository stays the only source, and nothing that is delivered names its organization. | The team needs the command, but not the source, its history or its items (GH-10, GH-85). |
 | D-002 | 2026-12-22 | Only Rickshaw commands change tracker statuses; opening or merging a pull request does not update status via GitHub Actions. | Agents act under each developer's own account rather than a shared bot token so responsibility stays clear. |
 | D-003 | 2026-12-22 | GitHub pull requests use `Refs #<n>`, never `Closes #<n>`, and `Merged` / `Staged` never count as resolved in the tracker. | An issue is closed only when its work is live, not when its pull request merges. |
 | D-004 | 2026-12-22 | `Staged` is optional; projects without a test environment omit it and move items from `Merged` straight to `Live`. | Not every project has a staging environment, and leaving the column out needs no extra configuration. |

@@ -22,10 +22,10 @@ gh auth refresh -s project
 gh auth setup-git
 ```
 
-Get the `rickshaw` command. This repository is private, so you need access to it first. Run the same line again to update:
+Get the `rickshaw` command. The repository it comes from is private, so you need access to it first. Run the same line again to update:
 
 ```sh
-npm install -g git+https://github.com/layhuman/rickshaw.git
+npm install -g git+https://github.com/deepblue-research/rickshaw.git
 ```
 
 Then, in your project:
