@@ -54,7 +54,7 @@ Platform notes:
 
 ## Delivering a release
 
-People install Rickshaw from `deepblue-research/rickshaw`, which holds only the packaged files. This repository is the source, and people who install Rickshaw must not learn which organization it is in. Never edit the delivery repository by hand: the next delivery replaces everything in it.
+People install Rickshaw from `deepblue-research/rickshaw`, which holds only the packaged files, and a `.gitattributes` that keeps line endings the same on Windows. This repository is the source, and people who install Rickshaw must not learn which organization it is in. Never edit the delivery repository by hand: the next delivery replaces everything in it.
 
 On the latest `main`, once CI has passed there and the user has approved the delivery:
 
