@@ -25,7 +25,7 @@ function setUp(t) {
   };
   release("1.0.0", { "README.md": "Read me\n", "lib/a.mjs": "1\n", "lib/old.mjs": "1\n", "test/secret.txt": "x\n" });
   const there = (...args) => git(target, ...args);
-  return { source, release, there, run: (push = true) => printed(t, () => deliver({ source, target, push })) };
+  return { source, target, release, there, run: (push = true) => printed(t, () => deliver({ source, target, push })) };
 }
 
 test("a delivery holds exactly the packaged files, one commit and tag for each version", (t) => {
@@ -33,11 +33,11 @@ test("a delivery holds exactly the packaged files, one commit and tag for each v
   assert.match(run(false), /first release there[\s\S]*Nothing has been delivered/);
   assert.equal(there("for-each-ref"), "", "without --push, nothing arrives");
   run();
-  assert.deepEqual(there("ls-tree", "-r", "--name-only", "main").split("\n"), ["README.md", "lib/a.mjs", "lib/old.mjs", "package.json"]);
+  assert.deepEqual(there("ls-tree", "-r", "--name-only", "main").split("\n"), [".gitattributes", "README.md", "lib/a.mjs", "lib/old.mjs", "package.json"]);
   fs.rmSync(path.join(source, "lib/old.mjs"));
   release("1.1.0", { "lib/a.mjs": "2\n" });
   run();
-  assert.deepEqual(there("ls-tree", "-r", "--name-only", "main").split("\n"), ["README.md", "lib/a.mjs", "package.json"]);
+  assert.deepEqual(there("ls-tree", "-r", "--name-only", "main").split("\n"), [".gitattributes", "README.md", "lib/a.mjs", "package.json"]);
   assert.equal(there("show", "main:lib/a.mjs"), "2");
   assert.equal(there("log", "--format=%s", "main"), "Rickshaw 1.1.0\nRickshaw 1.0.0");
   assert.deepEqual(there("tag").split("\n"), ["v1.0.0", "v1.1.0"]);
@@ -68,4 +68,35 @@ test("a delivery is refused, and nothing arrives, when it is not a new release o
   // The organization in the settings of the test project is acme.
   release("1.3.0", { "lib/a.mjs": "// see github.com/Acme/tool\n" });
   refuses(/name "acme".*lib\/a\.mjs/);
+});
+
+test("a personal list of ignored files leaves nothing out, and Windows settings change no line endings", (t) => {
+  const { source, target, there, run } = setUp(t);
+  const base = path.dirname(source);
+  write(base, "ignore", "*.mjs\n");
+  write(base, "gitconfig", `[core]\n\texcludesFile = ${path.join(base, "ignore").replaceAll("\\", "/")}\n\tautocrlf = true\n`);
+  const before = process.env.GIT_CONFIG_GLOBAL;
+  process.env.GIT_CONFIG_GLOBAL = path.join(base, "gitconfig");
+  try {
+    run();
+  } finally {
+    process.env.GIT_CONFIG_GLOBAL = before;
+  }
+  assert.match(there("ls-tree", "-r", "--name-only", "main"), /lib\/a\.mjs/);
+  git(base, "-c", "core.autocrlf=true", "clone", "-q", target, "installed");
+  assert.equal(fs.readFileSync(path.join(base, "installed/lib/a.mjs"), "utf8"), "1\n");
+});
+
+test("when the tag is refused, the files do not arrive either", (t) => {
+  const { target, there, run } = setUp(t);
+  fs.writeFileSync(path.join(target, "hooks/update"), '#!/bin/sh\ncase "$1" in refs/tags/*) exit 1;; esac\n', { mode: 0o755 });
+  assert.throws(() => run(), /push/);
+  assert.equal(there("for-each-ref"), "");
+});
+
+test("without a name for the commit, a delivery says how to set one", (t) => {
+  const { source, there, run } = setUp(t);
+  git(source, "config", "--unset", "user.name");
+  assert.throws(() => run(), /does not know your name[\s\S]*git config --global user\.name/);
+  assert.equal(there("for-each-ref"), "");
 });

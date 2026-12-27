@@ -51,7 +51,7 @@ test("no document in the package links to a file that is not in it", () => {
 
 test("nothing in the package names the organization of the source", () => {
   const { owner } = JSON.parse(fs.readFileSync(path.join(SOURCE, ".rickshaw/project.json"), "utf8")).tracker;
-  for (const { path: file } of packed.files) assert.ok(!fs.readFileSync(path.join(installed, file), "utf8").toLowerCase().includes(owner), file);
+  for (const { path: file } of packed.files) assert.ok(!fs.readFileSync(path.join(installed, file), "utf8").toLowerCase().includes(owner.toLowerCase()), file);
 });
 
 test("the command works from the package alone", (t) => {

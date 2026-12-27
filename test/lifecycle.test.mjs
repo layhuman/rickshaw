@@ -142,6 +142,7 @@ test("release --label changes only the items of one app, and lists those it cann
   assert.equal(statuses(), unchanged);
 
   for (const label of ["web", "app:", ":web", " : web", ""]) assert.throws(() => release(["Live", deployed, "--label", label, "--yes"], context()), /does not say what the other apps are called/, label);
+  assert.throws(() => release(["Live", deployed, "--label", "app:web", "--label", "app:api", "--yes"], context()), /one label at a time/);
   const none = printed(t, () => release(["Live", deployed, "--label", "app:jobs", "--yes"], context()));
   assert.match(none, /No item with only the label app:jobs in/);
   assert.equal(statuses(), unchanged);

@@ -38,6 +38,12 @@ export function deliver({ source, target, push }) {
   const commit = git("rev-parse", "HEAD");
   if (commit !== git("rev-parse", `refs/remotes/origin/${mainBranch}`)) throw new CliError(`This is not the latest ${mainBranch} on origin. Switch to it and update it, then run this again.`);
 
+  const identity = ["name", "email"].flatMap((key) => {
+    const value = run("git", ["config", "--get", `user.${key}`], { cwd: source, allowFail: true }).out;
+    if (!value) throw new CliError(`git does not know your ${key}, which the delivery's commit needs. Set it: git config --global user.${key} "..."`);
+    return ["-c", `user.${key}=${value}`];
+  });
+
   const files = packagedFiles(source);
   checkFiles(source, files, git);
   const { version } = JSON.parse(fs.readFileSync(path.join(source, "package.json"), "utf8"));
@@ -58,12 +64,13 @@ export function deliver({ source, target, push }) {
       fs.mkdirSync(path.dirname(path.join(copy, file)), { recursive: true });
       fs.copyFileSync(path.join(source, file), path.join(copy, file));
     }
+    // Otherwise, git on Windows may change the line endings of what people install.
+    fs.writeFileSync(path.join(copy, ".gitattributes"), "* text=auto eol=lf\n");
     // Also what the person's own list of ignored files would leave out.
     there("add", "--all", "--force");
     say(`${last ? `${last} -> ${version}` : `${version}, the first release there`}, ${files.length} files, to ${target}\n\n${there("diff", "--cached", "--stat")}\n`);
     if (!push) return void say("Nothing has been delivered. To do it: npm run deliver -- --push");
 
-    const identity = ["name", "email"].flatMap((key) => ["-c", `user.${key}=${git("config", "--get", `user.${key}`)}`]);
     there(...identity, "commit", "--quiet", "-m", `Rickshaw ${version}`);
     there("tag", "--no-sign", tag);
     // All or nothing: a version is never there without its tag.
