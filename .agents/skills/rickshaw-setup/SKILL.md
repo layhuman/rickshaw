@@ -24,6 +24,7 @@ Read, and change nothing yet. Try things out in a temporary copy:
 - CI: what it runs, and on which systems;
 - services, databases, migrations, web interfaces, and how it is deployed;
 - how versions and releases were made until now: version files, tags, a changelog;
+- whether the repository holds several apps or packages, for example workspaces, or several version files or deployments. For each one: where its version is, how it is deployed, and which packages they share;
 - every place that holds rules or skills: `AGENTS.md`, `CLAUDE.md`, also in subfolders, `.agents/`, `.claude/`, the folders of other agent tools, and the documents they link.
 
 Leave out personal files, such as `CLAUDE.local.md`, `.claude/settings.local.json` and whatever git ignores: they are one person's choice, not the project's. If you would have to change or replace a file that git ignores, ask first, because git cannot bring it back. What a tool is permitted to run is not an approval rule either.
@@ -39,6 +40,7 @@ Show in a few lines what you found, with the rules that contradict each other. T
 - Who may approve and merge, and does the project have other developers?
 - Does the project bump versions? If so, when, where, and who decides on the number?
 - How does it reach its users, and what do Staged and Live mean here?
+- If it holds several apps or packages: are they versioned and deployed together or separately? If separately, ask the two questions above for each one, and when an item that touches several of them counts as Live.
 - Which mistakes do agents make here again and again?
 - Should the project follow the documentation standard in `.rickshaw/documentation.md`? It is a whole set of rules, so do not link it without a yes.
 - What do the placeholders in the settings need, such as the tracker's owner, repository and project?
@@ -73,8 +75,8 @@ Aim for about 60 to 100 lines. This is a guide, not a limit: never drop a rule t
 | Checks | The commands, and a link to `docs/development.md` for details, if it exists |
 | Risky areas and approval | What a person confirmed: the areas, who approves, and what is never done without asking |
 | Code | Rules for the code and for working on it that fit nowhere else |
-| Commits and versions | The project's commit style, and how it bumps versions, if it does |
-| Statuses | What Live means here, and Staged if the project uses it |
+| Commits and versions | The project's commit style, and how it bumps versions, if it does. With several apps: whether they share a version, and where each version is |
+| Statuses | What Live means here, and Staged if the project uses it. With several apps that are deployed separately: what they mean for each |
 | Documents | The link to `.rickshaw/documentation.md`, if the project follows that standard, with its own documents and exceptions |
 | Where to look | Only if there are any: the table of scoped rules, and the project's own skills with when to use each |
 
@@ -88,6 +90,8 @@ These do not belong in it:
 - why something was chosen: `docs/adr/`;
 - pieces of code and full lists of files, because they are soon out of date;
 - what any agent does anyway, and what a check already says clearly. This never applies to a rule about safety or approval.
+
+If several apps have long rules of their own for versions or deployment, put them in a scoped rule for each app, or in a skill if they are steps, as under "Choose the layers". `AGENTS.md` still says which apps there are, whether they are versioned and deployed together, and who approves what.
 
 If the project does not follow the documentation standard, use its own places instead of the documents named here.
 
@@ -144,4 +148,4 @@ The name never starts with `rickshaw-`. If a shared skill or rule exists only in
 
 For later upkeep, do only the steps that the request needs. A single new rule needs no full inspection. But whatever removes, moves or rewords a rule goes through the list under "If there are rules already", and "Check and hand over" always applies.
 
-<!-- Installed by rickshaw 0.19.0. Do not edit: changes are lost on upgrade. d2dfeae10447 -->
+<!-- Installed by rickshaw 0.20.0. Do not edit: changes are lost on upgrade. 6824b3070e7a -->

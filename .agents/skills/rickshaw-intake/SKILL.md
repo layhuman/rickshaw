@@ -82,4 +82,4 @@ The tracker may be public. Leave out passwords, customer data and anything else 
 
 Record the answer where the project keeps its decisions. Add it to the item's text with the tracker's own tool, without removing what others wrote. Then run `rickshaw move <ID> Todo`, or Dropped if it will not be built. If the project has maintainers, only they can do this, and an item in Decide may hold no question: it may only wait to be accepted. Acceptance is the user's decision, so never move an item out of Decide on your own.
 
-<!-- Installed by rickshaw 0.19.0. Do not edit: changes are lost on upgrade. f737888c4ab1 -->
+<!-- Installed by rickshaw 0.20.0. Do not edit: changes are lost on upgrade. f737888c4ab1 -->
