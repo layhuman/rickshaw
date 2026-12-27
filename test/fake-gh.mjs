@@ -65,7 +65,11 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
       find(fields.url.split("/").at(-1)).parent = Number(fields.goal.replace("issue", ""));
       return "{}";
     }
-    if (command === "label list") return JSON.stringify(repoLabels.filter((name) => name.toLowerCase().includes(flag("--search").toLowerCase())).map((name) => ({ name })));
+    if (command === "label list") {
+      const found = repoLabels.filter((name) => name.toLowerCase().includes(flag("--search").toLowerCase()));
+      // Seen with gh 2.45: without a match it prints nothing, where `issue list` prints [].
+      return found.length > 0 ? JSON.stringify(found.map((name) => ({ name }))) : "";
+    }
     if (command === "label create") {
       repoLabels.push(args[2]);
       return "";

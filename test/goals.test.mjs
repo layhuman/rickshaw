@@ -178,7 +178,7 @@ test("a goal that does not exist is refused before anything is created", (t) => 
 });
 
 test("GitHub: the label is created only where it is missing", () => {
-  for (const repoLabels of [["bug", "goals"], ["Goal"]]) {
+  for (const repoLabels of [["bug"], ["bug", "goals"], ["Goal"]]) {
     const fake = fakeGh({ repoLabels: [...repoLabels] });
     const tracker = githubProjects(GITHUB, fake.gh);
     assert.equal(tracker.get(tracker.create({ title: "x", body: "y", status: "Todo", isGoal: true })).isGoal, true);
