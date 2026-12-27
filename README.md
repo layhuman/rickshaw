@@ -6,7 +6,7 @@ You talk to one **lead** session. It claims an item from your tracker, plans it 
 
 > **Still young.** It is used on this repository and on other projects, with GitHub Projects and with YouTrack, and items have been merged with each. Parts built at the same time have not been tried on real work. `rickshaw --version` shows the version you have.
 
-What working this way is like, and what to look at when you approve something, is in the [guide for the person who steers](docs/guide.md). How Rickshaw works is in [docs/architecture.md](docs/architecture.md), enduring choices in [docs/decisions.md](docs/decisions.md), and major technical decisions in [docs/adr/](docs/adr/).
+What working this way is like, and what to look at when you approve something, is in the [guide for the person who steers](docs/guide.md).
 
 - **Your project does not use Rickshaw yet,** or has an older workflow: ask your agent to follow [Setting up a project](docs/setup.md).
 - **You start working in a project that uses it:** follow [Joining a project](docs/joining.md).
@@ -262,4 +262,6 @@ These are optional. Clear work goes straight to the tracker.
 npm test
 ```
 
-Rickshaw is built with Rickshaw. Local setup, running tests (including on Windows from WSL) and extending adapters or launchers are in [docs/development.md](docs/development.md). The rules for changing this repository are in [AGENTS.md](AGENTS.md). In short: use the installed command for the work and `node bin/rickshaw.mjs` to try your changes, and give every change to a skill or a command a new version.
+This part is for people who change Rickshaw itself. The files named here are in its source repository, and are not installed with the command.
+
+Rickshaw is built with Rickshaw. The rules for changing it are in `AGENTS.md`. How it works is in `docs/architecture.md`, enduring choices are in `docs/decisions.md`, and major technical decisions in `docs/adr/`. Local setup, running tests (including on Windows from WSL) and extending adapters or launchers are in `docs/development.md`. In short: use the installed command for the work and `node bin/rickshaw.mjs` to try your changes, and give every change to a skill or a command a new version.
