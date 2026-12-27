@@ -93,4 +93,4 @@ Keep answers short and factual. Leave it to the reviewer to mark a comment as re
 5. If CI also runs on the main branch, watch it there in the background. Take the full merge commit from `gh pr view <number> --json mergeCommit`, find the run with `gh run list --branch <main branch> --commit <merge commit>`, then `gh run watch <run> --exit-status`. An empty list just after the merge can mean that CI has not started: wait a little and look again. If it fails, tell the user at once, and fix that before any other work. The fix is a new branch with its own approval.
 6. With an item, go on with the lead skill, which cleans up. Without one, ask whether to delete the branch, here and on origin. Before you do, check that the pull request is merged, and that its `headRefOid` is the last commit of the branch here, and on origin if it still exists there.
 
-<!-- Installed by rickshaw 0.18.0. Do not edit: changes are lost on upgrade. b2b832a112c8 -->
+<!-- Installed by rickshaw 0.19.0. Do not edit: changes are lost on upgrade. b2b832a112c8 -->

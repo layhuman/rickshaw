@@ -31,11 +31,21 @@ A project can name `maintainers` in `.rickshaw/project.json`. Everyone can propo
 | Clear, and one pull request can finish it | An item with the status Todo |
 | Needs a product, design or technical decision first | An item with the status Decide. Its text holds the question, the choices and your recommendation |
 | Too large for one pull request | Several items. Each leaves the main branch working. Name what an item depends on. They may need a plan: see "A plan for several items" |
+| An outcome that several items serve, such as "V1 runs on Azure" | A goal, with items under it: see "Goals" |
 | A small change the user wants right now | No item. Say so, and suggest making it directly in the way the project allows |
 
 An item is one pull request, not one commit: keep small related changes together in one item instead of splitting each commit into its own.
 
 Ask only about what you cannot find out yourself, and never about something already decided.
+
+### Goals
+
+A goal is an issue that groups items under the outcome they serve. Run `rickshaw goals` to see the open ones.
+
+- Ask which goal each item belongs to, in one question for the whole list, and suggest an answer. "None" is a valid answer: never invent a goal to have one. If the project has no goals and the user mentions none, do not ask.
+- A goal names an outcome ("V1 runs on Azure"). An item starts with a verb ("Host the agent on Azure").
+- Suggest a new goal only for an outcome that needs several items. If the project has maintainers, only they create goals.
+- There are no goals inside goals. An existing item is moved to a goal in the tracker, by the user or with their yes.
 
 ### A plan for several items
 
@@ -62,9 +72,9 @@ The tracker may be public. Leave out passwords, customer data and anything else 
 
 ## 5. Agree and add
 
-1. Show the user the list: title, status, one line about each, and the order you suggest. If the project has maintainers, say that `rickshaw add` will put these items in Decide until a maintainer accepts them, unless the user is one. If there is a plan for several items, show its draft too. Wait for approval.
-2. For each item, write its text to a file outside the repository and run `rickshaw add "<title>" <file>`, with `--status Decide` where it applies. For an issue that exists but is not on the board, run `rickshaw move <ID> Todo`, or Decide. If the project has maintainers and the user is not one of them, only Decide works.
-3. If a command fails, check with `rickshaw items --all` what was created before you run it again.
+1. Show the user the list: title, status, goal if it has one, one line about each, and the order you suggest. If the project has maintainers, say that `rickshaw add` will put these items in Decide until a maintainer accepts them, unless the user is one. If there is a plan for several items, show its draft too. Wait for approval.
+2. For each item, write its text to a file outside the repository and run `rickshaw add "<title>" <file>`, with `--status Decide` and `--goal <ID>` where they apply. Create a new goal first, with `--as-goal`, because its items need its ID. For an issue that exists but is not on the board, run `rickshaw move <ID> Todo`, or Decide. If the project has maintainers and the user is not one of them, only Decide works.
+3. If a command fails, check with `rickshaw items --all` what was created before you run it again, and for a goal with `rickshaw goals`.
 4. If there is a plan, fill in the IDs of its items. If the draft is in the first item's text, correct it there with the tracker's own tool.
 5. Give the user the IDs, and say which items are in Decide because a maintainer has to accept them. The order of the board is the priority, and new items may land at the end. Tell the user which ones to move, and where.
 
@@ -72,4 +82,4 @@ The tracker may be public. Leave out passwords, customer data and anything else 
 
 Record the answer where the project keeps its decisions. Add it to the item's text with the tracker's own tool, without removing what others wrote. Then run `rickshaw move <ID> Todo`, or Dropped if it will not be built. If the project has maintainers, only they can do this, and an item in Decide may hold no question: it may only wait to be accepted. Acceptance is the user's decision, so never move an item out of Decide on your own.
 
-<!-- Installed by rickshaw 0.18.0. Do not edit: changes are lost on upgrade. 606e7008b3fb -->
+<!-- Installed by rickshaw 0.19.0. Do not edit: changes are lost on upgrade. f737888c4ab1 -->
