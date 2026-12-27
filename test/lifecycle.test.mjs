@@ -121,6 +121,38 @@ test("release finds the items a commit contains, and changes them only with --ye
   assert.throws(() => release(["Staged", deployed], shared), /same column/);
 });
 
+test("release --label changes only the items of one app, and lists those it cannot decide", (t) => {
+  const { root, tracker, seed, context } = setUp(t, { status: "Merged", labels: ["bug", "App:Web "] });
+  seed({ title: "Api", status: "Merged", labels: ["app:api"] });
+  seed({ title: "Both", status: "Merged", labels: ["app:web", "app:api"] });
+  seed({ title: "Bug", status: "Merged", labels: ["bug", "apple"] });
+  seed({ title: "Bare", status: "Merged" });
+  seed({ title: "Later", status: "Merged", labels: ["app:web"] });
+  const done = (number) => write(root, `docs/items/GH-${number}.md`, "## Outcome\n\nFixed.\n");
+  for (const number of [1, 2, 3, 4, 5]) done(number);
+  commit(root, "first");
+  const deployed = git(root, "rev-parse", "HEAD");
+  done(6);
+  commit(root, "second");
+  const statuses = () => tracker.list().map((item) => item.status).join(" ");
+  const unchanged = statuses();
+
+  const plan = printed(t, () => release(["Live", deployed, "--label", "app:web"], context()));
+  assert.match(plan, /would become Live:\n {2}GH-1 .*\n\n.*also part of other apps.*\n {2}GH-3 .*\n\n.*without a label that starts with "app:".*\n {2}GH-4 .*\n {2}GH-5 .*\n\n.*only part of other apps.*\n {2}GH-2 .*\n\nMerged later.*\n {2}GH-6 .*\n\nNothing has been changed/);
+  assert.equal(statuses(), unchanged);
+
+  for (const label of ["web", "app:", ":web", " : web", ""]) assert.throws(() => release(["Live", deployed, "--label", label, "--yes"], context()), /does not say what the other apps are called/, label);
+  const none = printed(t, () => release(["Live", deployed, "--label", "app:jobs", "--yes"], context()));
+  assert.match(none, /No item with only the label app:jobs in/);
+  assert.equal(statuses(), unchanged);
+
+  printed(t, () => release(["Live", deployed, "--label", "APP:web", "--yes"], context()));
+  assert.equal(statuses(), "Live Merged Merged Merged Merged Merged");
+  // Without the label, nothing is different from a repository with one app.
+  printed(t, () => release(["Live", deployed, "--yes"], context()));
+  assert.equal(statuses(), "Live Live Live Live Live Merged");
+});
+
 /** The person is ben. Each item stands in the status it is named after. */
 function withMaintainers(t, settings) {
   const setup = setUp(t, { status: "Decide" });
