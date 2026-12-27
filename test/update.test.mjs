@@ -70,6 +70,17 @@ test("without a connection, access or a release, there is no newest one, and wha
   assert.equal(newestRelease({ source: empty.root, env }), null);
 });
 
+test("the ssh program in GIT_SSH is used too, and plink is told in its own way", { skip: process.platform === "win32" && "a script cannot be a program there" }, (t) => {
+  const { root, env } = setUp(t);
+  const own = withSettings(root, env, '[url "git@github.invalid:"]\n\tinsteadOf = https://github.com/\n');
+  for (const [name, expected] of [["my ssh", "-oBatchMode=yes"], ["plink", "-batch"]]) {
+    const program = path.join(root, "..", name);
+    fs.writeFileSync(program, `#!/bin/sh\necho "$@" >> "${program}.log"\nexit 1\n`, { mode: 0o755 });
+    assert.equal(newestRelease({ env: { ...own, GIT_SSH: program } }), null);
+    assert.ok(fs.readFileSync(`${program}.log`, "utf8").includes(expected), name);
+  }
+});
+
 /** Settings of a person, as git reads them for every repository. */
 function withSettings(root, env, text) {
   write(root, "../gitconfig", text);

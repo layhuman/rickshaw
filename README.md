@@ -256,7 +256,7 @@ These are optional. Clear work goes straight to the tracker.
 
 ### Several sessions open
 
-The session that last ran `rickshaw start` is your lead. If another one was the lead before, the new one says so, and names the items that are still open from earlier sessions. The old session is refused when it tries to hand out or finish work. `rickshaw lead` shows which session leads and what is open. If you want to go on in the older session, tell it so: it runs `rickshaw lead --take`. Sessions that only read or discuss are not affected.
+The session that last ran `rickshaw start` is your lead. If another one was the lead before, the new one says so, and names the items that are still open from earlier sessions. An item leaves that list when `rickshaw finish` has run here, or when its branch is deleted here. The old session is refused when it tries to hand out or finish work. `rickshaw lead` shows which session leads and what is open. If you want to go on in the older session, tell it so: it runs `rickshaw lead --take`. Sessions that only read or discuss are not affected.
 
 ## Limits of this version
 
