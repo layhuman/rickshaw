@@ -1,23 +1,30 @@
 /** A tracker in memory. */
 export function fakeTracker(me = "ben") {
   const items = new Map();
-  const seed = ({ title, body = "", status = "Todo", assignees = [], open = true, priority, due, labels }) => {
+  const seed = ({ title, body = "", status = "Todo", assignees = [], open = true, priority, due, labels, goal, isGoal }) => {
     const id = `GH-${items.size + 1}`;
     items.set(id, {
       id, title, body, url: `https://tracker.example/${id}`, open, status, assignees: [...assignees],
       ...(priority ? { priority } : {}),
       ...(due ? { due } : {}),
       ...(labels?.length > 0 ? { labels: [...labels] } : {}),
+      ...(isGoal ? { isGoal } : {}),
+      ...(goal ? { goal } : {}),
     });
     return id;
   };
+  const about = ({ isGoal, goal }) => (isGoal ? { isGoal } : items.get(goal)?.isGoal ? { goal } : {});
   const tracker = {
     check: () => [{ level: "ok", text: "in memory" }],
     me: () => me,
-    get: (id) => structuredClone(items.get(id)),
-    list: () => [...items.values()].filter((item) => item.status !== null).map(({ id, title, status, assignees, due }) => ({ id, title, status, assignees: [...assignees], ...(due ? { due } : {}) })),
-    unplaced: () => [...items.values()].filter((item) => item.status === null && item.open).map(({ id, title }) => ({ id, title })),
-    create: ({ title, body, status }) => seed({ title, body, status }),
+    get(id) {
+      const { goal, ...item } = structuredClone(items.get(id));
+      const parent = about(items.get(id)).goal;
+      return { ...item, ...(parent ? { goal: { id: parent, title: items.get(parent).title } } : {}) };
+    },
+    list: () => [...items.values()].filter((item) => item.status !== null).map(({ id, title, status, assignees, due, open, ...rest }) => ({ id, title, status, assignees: [...assignees], ...(due ? { due } : {}), ...about(rest), ...(rest.isGoal ? { open } : {}) })),
+    unplaced: () => [...items.values()].filter((item) => item.status === null && item.open).map(({ id, title, ...rest }) => ({ id, title, ...about(rest) })),
+    create: ({ title, body, status, goal, isGoal }) => seed({ title, body, status, goal, isGoal }),
     claim: (id) => void (items.get(id).assignees.includes(me) || items.get(id).assignees.push(me)),
     release: (id) => void (items.get(id).assignees = items.get(id).assignees.filter((login) => login !== me)),
     setStatus(id, status) {

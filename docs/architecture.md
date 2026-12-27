@@ -20,7 +20,7 @@ The core skills tell agents to follow the project's own rules first, so a projec
 
 | What | Where |
 | :--- | :--- |
-| Priority, status, who has claimed an item, due date and labels | The tracker |
+| Priority, status, who has claimed an item, due date, labels and goals | The tracker |
 | Scope and acceptance checks, before work starts | The tracker issue |
 | Scope, acceptance checks, plan, notes and outcome, once work starts | One file per item (`docs/items/<ID>.md` by default), tracked in git |
 | How work split into three or more items fits together, and what they share | `docs/plans/<name>.md` |
@@ -89,7 +89,7 @@ With `maintainers` in `.rickshaw/project.json`, everyone proposes work and only 
 
 | Command | Limit |
 | :--- | :--- |
-| `rickshaw add` | Creates the item in Decide, whatever was asked for, and says why |
+| `rickshaw add` | Creates the item in Decide, whatever was asked for, and says why. With `--as-goal`, refuses |
 | `rickshaw move` | Refuses to take an item out of Decide, to drop one, or to reopen a finished one. An issue that is not on the board, or in a column without a meaning, can only go to Decide. Finished means closed, or Merged and later; going on from Merged or Staged towards Live, or from Staged back to Merged, is not a reopening |
 | `rickshaw move` to Staged or Live, `rickshaw release --yes` | Follow `releases`: `maintainers` (default) or `everyone` |
 
@@ -111,11 +111,14 @@ Commands talk to trackers only through the adapter interface in `lib/trackers/in
 | :--- | :--- | :--- |
 | Claim | Single-user `Assignee` field and `State` field | Issue assignee and board `Status` column |
 | Access | Personal token in `YOUTRACK_TOKEN` | GitHub CLI (`gh`) with `project` and `repo` scopes |
+| Goal | Issue of the type `Goal`, or `tracker.goalType`; its items are subtasks | Issue with the label `goal`; its items are sub-issues |
 | Priority order | `Priority` field (`ordinal`), then issue number | Order of cards on the GitHub board |
 
 - On GitHub, pull requests end with `Refs #<number>`, never `Closes #<number>`, so merging does not close an issue before it is live (see [D-003](decisions.md)).
 - YouTrack tokens are never committed or sent to untrusted hosts (see [ADR 0006](adr/0006-youtrack-token-trust-boundary.md)).
 - On both trackers, `rickshaw show` also prints optional `Priority`, `Due Date` (a date field named "Due Date", ignoring case) and `Labels` (GitHub issue labels or YouTrack tags) when present, and `rickshaw items` adds due dates without changing sort order. All three are read-only, never copied into item files, and require no settings (see [D-006](decisions.md)).
+- A goal is an issue that groups items (see [D-015](decisions.md)). It has a status like an item, but `items`, `start` and `release` leave it out. A parent that is not a goal is ignored, and so is the parent of a goal. Rickshaw links only when it creates an item: it checks the goal first, and if only the link fails, it names the item that exists.
+- On GitHub, `list` and `unplaced` read the goals and their sub-issues with a query of their own, because `gh project item-list` does not return parents. It leaves out archived cards too, so a goal's closed sub-issues that are not on the board come from that query, with their status taken from why they were closed. In YouTrack, each issue is read with its parent.
 
 ## Sessions, leads and workers
 
@@ -201,9 +204,10 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 
 | Command | What it does |
 | :--- | :--- |
-| `rickshaw items [--all]` | Shows your items in progress and Todo items (with due dates), or every item by status |
-| `rickshaw show <ID>` | Prints an item's text, status, assignees, and (when set) priority, due date and labels |
-| `rickshaw add "<title>" <file> [--status Decide]` | Creates an item in the tracker as Todo or Decide; always Decide for someone who is not a maintainer |
+| `rickshaw items [--all]` | Shows your items in progress and Todo items (with due dates), or every item by status and goal |
+| `rickshaw goals` | Shows the open goals, nearest due date first, with their progress and items |
+| `rickshaw show <ID>` | Prints an item's text, status, assignees, and (when set) goal, priority, due date and labels |
+| `rickshaw add "<title>" <file> [--status Decide] [--goal <ID> \| --as-goal]` | Creates an item in the tracker as Todo or Decide; always Decide for someone who is not a maintainer. `--goal` puts it under a goal, and `--as-goal` creates a goal, for maintainers only |
 | `rickshaw start <ID> [--resume \| --from <name>]` | Claims an item and creates its branch and item file, resumes it, or continues from an experiment |
 | `rickshaw try [<name>]` | Opens an experiment worktree (`try/<name>`) or lists experiments |
 | `rickshaw move <ID> <status>` | Changes an item's status in the tracker, within the limits for [maintainers](#who-accepts-work) |

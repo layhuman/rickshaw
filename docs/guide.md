@@ -7,6 +7,7 @@ It assumes that Rickshaw is set up in your project. If it is not, start with [Se
 ## The words you need
 
 - **Item:** one piece of work, such as a feature or a bug. It is an issue in your tracker (GitHub Projects or YouTrack) with an ID such as `GH-24`, or `SHOP-24` in YouTrack.
+- **Goal:** an outcome that several items serve, such as "V1 runs on Azure". It is optional. Nobody builds a goal itself: they build its items.
 - **Lead:** the agent session you talk to. It plans the item with you, reviews the work and opens the pull request. Each person has only one lead at a time. Nothing checks this, so it is up to you.
 - **Worker:** another agent session that builds one **part** of an item, in its own folder. The lead describes the part in a **brief**. When the worker is finished or has a question, it runs a command that tells the lead: its **signal**. Many items need no worker.
 - **Item file:** `docs/items/GH-24.md`, unless your project keeps them elsewhere. It holds the scope, the plan and the outcome, so a new session can continue where an old one stopped.
@@ -107,6 +108,17 @@ You need not say how to build it. If you do not know the answer to an important 
 If your project names [maintainers](../README.md#maintainers), only they accept work. Anyone else's items start in Decide, and a maintainer moves them to Todo or drops them.
 
 The order of work is yours too. On GitHub Projects it is the order of the cards on the board. New items may land at the end, so move them where they belong. In YouTrack it is the Priority field.
+
+### Group items under a goal
+
+When several items serve one outcome, a goal shows how far along it is. Ask the agent to create one, or to add an item under it. `rickshaw goals` shows the open goals with their progress.
+
+Name them differently, so that nobody mixes them up:
+
+- a goal names an outcome: "V1 runs on Azure";
+- an item starts with a verb: "Host the agent on Azure".
+
+An item without a goal is fine. Do not invent a goal only to have one. When the outcome is reached, tell the agent to set the goal to Live, because that does not happen by itself.
 
 ### Problems found along the way
 

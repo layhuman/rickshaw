@@ -3,14 +3,16 @@ import { CliError } from "../lib/run.mjs";
 
 export const COLUMNS = ["Decide", "Todo", "Doing", "Done (not deployed)", "Staged", "Live", "Dropped", "In Review", "Merged"];
 
-export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, columns = COLUMNS, scopes = "gist, project, repo", permission = "WRITE", canUpdate = true, failure = null } = {}) {
+export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, columns = COLUMNS, scopes = "gist, project, repo", permission = "WRITE", canUpdate = true, failure = null, repoLabels = ["bug", "goal"], linkFailure = null, page = 50 } = {}) {
   const issues = [];
   const calls = [];
+  // GitHub does not tell capitals apart in labels.
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   const find = (number) => issues.find((issue) => issue.number === Number(number));
 
-  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [] }) {
+  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [], parent = null, stateReason = null }) {
     const number = issues.length + 1;
-    issues.push({ number, title, body, column, onBoard, assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], url: `https://github.com/${repo}/issues/${number}` });
+    issues.push({ number, title, body, column, onBoard, assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], parent, stateReason, url: `https://github.com/${repo}/issues/${number}` });
     return number;
   }
 
@@ -49,12 +51,33 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
       const board = { viewerCanUpdate: canUpdate, field: columns && { options: columns.map((name) => ({ name })) } };
       return JSON.stringify({ data: { repository: { viewerPermission: permission }, repositoryOwner: fields.owner === owner ? { projectV2: board } : null } });
     }
+    if (command === "api graphql" && fields.query.includes("subIssues(")) {
+      const from = Number(fields.cursor ?? 0);
+      const goals = issues.filter((issue) => issue.labels?.some((name) => same(name, fields.label)));
+      const nodes = goals.slice(from, from + page).map(({ number, state }) => ({
+        number, state,
+        subIssues: { nodes: [null, { number: 1, title: "Theirs", state: "CLOSED", stateReason: "COMPLETED", repository: { nameWithOwner: "acme/other" } }, ...issues.filter((issue) => issue.parent === number).map((issue) => ({ number: issue.number, title: issue.title, state: issue.state, stateReason: issue.stateReason ?? null, repository: { nameWithOwner: repo } }))] },
+      }));
+      return JSON.stringify({ data: { repository: { issues: { pageInfo: { hasNextPage: from + page < goals.length, endCursor: String(from + page) }, nodes } } } });
+    }
+    if (command === "api graphql" && fields.query.includes("addSubIssue")) {
+      if (linkFailure) throw new CliError(linkFailure);
+      find(fields.url.split("/").at(-1)).parent = Number(fields.goal.replace("issue", ""));
+      return "{}";
+    }
+    if (command === "label list") return JSON.stringify(repoLabels.filter((name) => name.toLowerCase().includes(flag("--search").toLowerCase())).map((name) => ({ name })));
+    if (command === "label create") {
+      repoLabels.push(args[2]);
+      return "";
+    }
     if (command === "api graphql" && fields.query.startsWith("query")) {
       const issue = find(fields.number);
       if (!issue) throw new Error(`gh: Could not resolve to an issue or pull request with the number of ${fields.number}.`);
       if (issue.headRefName) return JSON.stringify({ data: { repository: { issueOrPullRequest: { headRefName: issue.headRefName } } } });
+      const above = issue.parent && find(issue.parent);
+      const parent = above ? { number: above.number, title: above.title, repository: { nameWithOwner: repo }, labels: { nodes: above.labels.map((name) => ({ name })) } } : null;
       return JSON.stringify({
-        data: { repository: { issueOrPullRequest: { ...issue, assignees: { nodes: issue.assignees.map((login) => ({ login })) }, labels: { nodes: issue.labels.map((name) => ({ name })) }, projectItems: { nodes: [otherBoard, ...(issue.onBoard ? [card(issue)] : [])] } } } },
+        data: { repository: { issueOrPullRequest: { ...issue, id: `issue${issue.number}`, parent, assignees: { nodes: issue.assignees.map((login) => ({ login })) }, labels: { nodes: issue.labels.map((name) => ({ name })) }, projectItems: { nodes: [otherBoard, ...(issue.onBoard ? [card(issue)] : [])] } } } },
       });
     }
     if (command === "api graphql") {
@@ -75,7 +98,12 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
       return JSON.stringify({ items: [{ content: { type: "DraftIssue", title: "a note" } }, { content: { type: "Issue", number: 1, repository: "acme/other" } }, ...cards] });
     }
     if (command === "issue list") return JSON.stringify(issues.filter((issue) => issue.state === "OPEN").map(({ number, title }) => ({ number, title })));
-    if (command === "issue create") return `Creating issue in ${repo}\n${issues[add({ title: flag("--title"), body: input }) - 1].url}`.split("\n").at(-1);
+    if (command === "issue create") {
+      const wanted = args.includes("--label") ? [flag("--label")] : [];
+      const labels = repoLabels.filter((name) => wanted.some((label) => same(name, label)));
+      if (labels.length < wanted.length) throw new CliError(`could not add label: '${wanted}' not found`);
+      return `Creating issue in ${repo}\n${issues[add({ title: flag("--title"), body: input, labels }) - 1].url}`.split("\n").at(-1);
+    }
     if (command === "issue edit") {
       const issue = find(args[2]);
       if (args.includes("--add-assignee")) issue.assignees = [...new Set([...issue.assignees, "ben"])];
@@ -88,5 +116,5 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     }
     throw new Error(`Unexpected call: gh ${args.join(" ")}`);
   }
-  return { gh, add, addPullRequest, calls, issues };
+  return { gh, add, addPullRequest, calls, issues, repoLabels };
 }

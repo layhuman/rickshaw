@@ -67,6 +67,37 @@ export function trackerContract(name, make, { hasLoose = true } = {}) {
     }
   });
 
+  test(`${name}: creates a goal and an item under it, and reads both back`, () => {
+    const { tracker } = make();
+    const goal = tracker.create({ title: "V1 is out", body: "Why.", status: "Todo", isGoal: true });
+    const item = tracker.create({ title: "Build", body: "Text", status: "Decide", goal });
+    const other = tracker.create({ title: "Alone", body: "Text", status: "Todo" });
+    assert.equal(tracker.get(goal).isGoal, true);
+    assert.equal("goal" in tracker.get(goal), false);
+    assert.deepEqual(tracker.get(item).goal, { id: goal, title: "V1 is out" });
+    assert.equal("isGoal" in tracker.get(item), false);
+    for (const key of ["goal", "isGoal"]) assert.equal(key in tracker.get(other), false);
+    assert.deepEqual(tracker.list(), [
+      { id: goal, title: "V1 is out", status: "Todo", assignees: [], isGoal: true, open: true },
+      { id: item, title: "Build", status: "Decide", assignees: [], goal },
+      { id: other, title: "Alone", status: "Todo", assignees: [] },
+    ]);
+    tracker.setStatus(goal, "Live");
+    assert.equal(tracker.list()[0].open, false);
+  });
+
+  test(`${name}: a parent that is not a goal does not count, and neither does the parent of a goal`, () => {
+    const { tracker } = make();
+    const plain = tracker.create({ title: "Plain", body: "x", status: "Todo" });
+    const under = tracker.create({ title: "Under", body: "x", status: "Todo", goal: plain });
+    const goal = tracker.create({ title: "Goal", body: "x", status: "Todo", isGoal: true });
+    const nested = tracker.create({ title: "Nested", body: "x", status: "Todo", isGoal: true, goal });
+    for (const id of [under, nested]) {
+      assert.equal("goal" in tracker.get(id), false);
+      assert.equal("goal" in tracker.list().find((item) => item.id === id), false);
+    }
+  });
+
   test(`${name}: a check of a good tracker finds nothing wrong, and changes nothing`, () => {
     const { tracker, seed } = make();
     seed({ title: "One", status: "Todo", assignees: ["ana"] });

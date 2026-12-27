@@ -35,18 +35,21 @@ function only(value, fields) {
   return kept;
 }
 
-export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]", hasBundle = true } = {}) {
+export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]", hasBundle = true, types = ["Task", "Goal"], linkFails = false } = {}) {
   const issues = [];
   const calls = [];
   const resolves = (name) => states.some(([state, isResolved]) => state === name && isResolved);
 
-  function add({ title, body = null, state = "Open", assignee = null, priority = "Normal", due = null, dueName = "Due Date", dueType = "DateIssueCustomField", dueFieldType = "date", tags = [], extraFields = [] }) {
+  function add({ title, body = null, state = "Open", assignee = null, priority = "Normal", due = null, dueName = "Due Date", dueType = "DateIssueCustomField", dueFieldType = "date", tags = [], extraFields = [], type = "Task", parent = null }) {
     const id = `${project}-${issues.length + 1}`;
-    issues.push({ id, title, body, state, assignee, priority, due, dueName, dueType, dueFieldType, tags: [...tags], extraFields: [...extraFields] });
+    issues.push({ id, title, body, state, assignee, priority, due, dueName, dueType, dueFieldType, tags: [...tags], extraFields: [...extraFields], type, parent });
     return id;
   }
 
-  const show = (issue) => ({
+  // Compared with a real server on 2026-12-27: `parent` and `subtasks` are one object each, also when nothing is linked.
+  const show = (issue) => ({ ...plain(issue), parent: { id: "165-3t", direction: "INWARD", issues: issues.filter(({ id }) => id === issue.parent).map(plain) }, subtasks: { id: "165-3s", direction: "OUTWARD", issues: issues.filter(({ parent }) => parent === issue.id).map(plain) } });
+  const plain = (issue) => ({
+    id: `3-${issue.id}`,
     idReadable: issue.id,
     summary: issue.title,
     description: issue.body,
@@ -56,6 +59,7 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
       ...(issue.dueName ? [{ name: issue.dueName, $type: issue.dueType, projectCustomField: { field: { fieldType: { id: issue.dueFieldType } } }, value: issue.due }] : []),
       { name: "Reviewers", $type: "MultiUserIssueCustomField", value: [] },
       ...(issue.priority === false ? [] : [{ name: "Priority", $type: "SingleEnumIssueCustomField", value: issue.priority && { name: issue.priority, ordinal: PRIORITIES.indexOf(issue.priority) } }]),
+      { name: "Type", $type: "SingleEnumIssueCustomField", value: issue.type && { name: issue.type } },
       { name: "State", $type: "StateIssueCustomField", value: { name: issue.state } },
       { name: "Assignee", $type: "SingleUserIssueCustomField", value: issue.assignee && { login: issue.assignee } },
       ...issue.extraFields,
@@ -67,13 +71,20 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
     if (pathname === "/users/me") return { login };
     if (pathname === `/admin/projects/${project}`) return { id: "0-1" };
     if (pathname === `/admin/projects/${project}/customFields`) {
-      return [{ $type: "SimpleProjectCustomField", field: { name: "Due" } }, { $type: stateType, field: { name: "State" }, bundle: hasBundle ? { values: states.map(([name, isResolved = false, archived = false]) => ({ name, isResolved, archived })) } : null }, ...(assigneeType ? [{ $type: "UserProjectCustomField", field: { name: "Assignee", fieldType: { id: assigneeType } }, bundle: { values: [{ $type: "ProjectTeam", name: "Team" }] } }] : [])];
+      return [{ $type: "SimpleProjectCustomField", field: { name: "Due" } }, ...(types ? [{ $type: "EnumProjectCustomField", field: { name: "Type" }, bundle: { values: types.map((name) => ({ name, archived: false })) } }] : []), { $type: stateType, field: { name: "State" }, bundle: hasBundle ? { values: states.map(([name, isResolved = false, archived = false]) => ({ name, isResolved, archived })) } : null }, ...(assigneeType ? [{ $type: "UserProjectCustomField", field: { name: "Assignee", fieldType: { id: assigneeType } }, bundle: { values: [{ $type: "ProjectTeam", name: "Team" }] } }] : [])];
     }
     if (pathname === "/issues" && method === "POST") {
       if (body.project.id !== "0-1") return null;
-      return { idReadable: add({ title: body.summary, body: body.description, state: body.customFields.find((field) => field.name === "State").value.name }) };
+      return { idReadable: add({ title: body.summary, body: body.description, state: body.customFields.find((field) => field.name === "State").value.name, type: body.customFields.find((field) => field.name === "Type")?.value.name }), id: `3-${project}-${issues.length}` };
     }
     if (pathname === "/issues") return issues.slice(Number(searchParams.get("$skip")), Number(searchParams.get("$skip")) + Number(searchParams.get("$top"))).map(show);
+    const link = /^\/issues\/([^/]+)\/links\/165-3s\/issues$/.exec(pathname);
+    if (link && method === "POST") {
+      const child = !linkFails && issues.find(({ id }) => body.id === `3-${id}`);
+      if (!child) return null;
+      child.parent = link[1];
+      return show(child);
+    }
     const issue = issues.find((one) => pathname === `/issues/${one.id}`);
     if (!issue) return null;
     for (const field of body?.customFields ?? []) {
