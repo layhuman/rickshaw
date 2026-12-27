@@ -10,9 +10,9 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   const find = (number) => issues.find((issue) => issue.number === Number(number));
 
-  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [], parent = null }) {
+  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [], parent = null, stateReason = null }) {
     const number = issues.length + 1;
-    issues.push({ number, title, body, column, onBoard, assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], parent, url: `https://github.com/${repo}/issues/${number}` });
+    issues.push({ number, title, body, column, onBoard, assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], parent, stateReason, url: `https://github.com/${repo}/issues/${number}` });
     return number;
   }
 
@@ -56,7 +56,7 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
       const goals = issues.filter((issue) => issue.labels?.some((name) => same(name, fields.label)));
       const nodes = goals.slice(from, from + page).map(({ number, state }) => ({
         number, state,
-        subIssues: { nodes: [{ number: 1, repository: { nameWithOwner: "acme/other" } }, ...issues.filter((issue) => issue.parent === number).map((issue) => ({ number: issue.number, repository: { nameWithOwner: repo } }))] },
+        subIssues: { nodes: [null, { number: 1, title: "Theirs", state: "CLOSED", stateReason: "COMPLETED", repository: { nameWithOwner: "acme/other" } }, ...issues.filter((issue) => issue.parent === number).map((issue) => ({ number: issue.number, title: issue.title, state: issue.state, stateReason: issue.stateReason ?? null, repository: { nameWithOwner: repo } }))] },
       }));
       return JSON.stringify({ data: { repository: { issues: { pageInfo: { hasNextPage: from + page < goals.length, endCursor: String(from + page) }, nodes } } } });
     }

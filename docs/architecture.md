@@ -118,7 +118,7 @@ Commands talk to trackers only through the adapter interface in `lib/trackers/in
 - YouTrack tokens are never committed or sent to untrusted hosts (see [ADR 0006](adr/0006-youtrack-token-trust-boundary.md)).
 - On both trackers, `rickshaw show` also prints optional `Priority`, `Due Date` (a date field named "Due Date", ignoring case) and `Labels` (GitHub issue labels or YouTrack tags) when present, and `rickshaw items` adds due dates without changing sort order. All three are read-only, never copied into item files, and require no settings (see [D-006](decisions.md)).
 - A goal is an issue that groups items (see [D-015](decisions.md)). It has a status like an item, but `items`, `start` and `release` leave it out. A parent that is not a goal is ignored, and so is the parent of a goal. Rickshaw links only when it creates an item: it checks the goal first, and if only the link fails, it names the item that exists.
-- On GitHub, `list` and `unplaced` read the goals and their sub-issues with a query of their own, because `gh project item-list` does not return parents. In YouTrack, each issue is read with its parent.
+- On GitHub, `list` and `unplaced` read the goals and their sub-issues with a query of their own, because `gh project item-list` does not return parents. It leaves out archived cards too, so a goal's closed sub-issues that are not on the board come from that query, with their status taken from why they were closed. In YouTrack, each issue is read with its parent.
 
 ## Sessions, leads and workers
 

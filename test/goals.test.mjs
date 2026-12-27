@@ -141,6 +141,42 @@ test("GitHub: goals are read page by page, and issues of other repositories are 
   assert.equal(list.at(-1).goal, "GH-6");
 });
 
+test("GitHub: closed items count towards a goal when their cards are gone", (t) => {
+  const fake = fakeGh();
+  const tracker = githubProjects(GITHUB, fake.gh);
+  const goal = fake.add({ title: "V1", column: "Todo", labels: ["goal"] });
+  fake.add({ title: "On the board", column: "Live", state: "CLOSED", stateReason: "COMPLETED", parent: goal });
+  fake.add({ title: "Archived", state: "CLOSED", stateReason: "COMPLETED", parent: goal });
+  fake.add({ title: "Given up", state: "CLOSED", stateReason: "NOT_PLANNED", parent: goal });
+  fake.add({ title: "Open", column: "Todo", parent: goal });
+  assert.equal(printed(t, () => goals([], { tracker })), "GH-1  V1 (Todo, 2 of 3 Live)\n  GH-2  On the board (Live)\n  GH-5  Open (Todo)\n  GH-3  Archived (Live)\n  GH-4  Given up (Dropped)\n");
+  // The same for a goal that is not on the board itself.
+  fake.issues[0].onBoard = false;
+  assert.match(printed(t, () => goals([], { tracker })), /^GH-1 {2}V1 \(not on the board, 2 of 3 Live\)/);
+  const before = fake.calls.length;
+  tracker.unplaced();
+  assert.equal(fake.calls.length - before, 3);
+});
+
+test("a goal without a place is not listed as an item without a goal", (t) => {
+  const { seed, context } = setUp(t);
+  const goal = seed({ title: "V1", isGoal: true, status: null });
+  seed({ title: "Child", goal, status: null });
+  seed({ title: "Alone", status: null });
+  assert.match(printed(t, () => items(["--all"], context())), /Not on the board:\n {2}Goal GH-2 V1:\n {4}GH-3 {2}Child\n {2}GH-2 {2}V1 \(goal\)\n {2}No goal:\n {4}GH-4 {2}Alone\n$/);
+});
+
+test("a goal that does not exist is refused before anything is created", (t) => {
+  const { file, context } = withGoals(t);
+  const gh = fakeGh();
+  assert.throws(() => add(["New", file, "--goal", "GH-9"], { ...context(), tracker: githubProjects(GITHUB, gh.gh) }), /could not resolve|does not exist/i);
+  assert.equal(gh.issues.length, 0);
+  const yt = fakeYoutrack();
+  const given = { config: { ...context().config, tracker: YOUTRACK }, tracker: youtrack(YOUTRACK, yt.send) };
+  assert.throws(() => add(["New", file, "--goal", "WEB-9"], given), /WEB-9 does not exist/);
+  assert.equal(yt.issues.length, 0);
+});
+
 test("GitHub: the label is created only where it is missing", () => {
   for (const repoLabels of [["bug", "goals"], ["Goal"]]) {
     const fake = fakeGh({ repoLabels: [...repoLabels] });

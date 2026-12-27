@@ -74,7 +74,7 @@ The tracker may be public. Leave out passwords, customer data and anything else 
 
 1. Show the user the list: title, status, goal if it has one, one line about each, and the order you suggest. If the project has maintainers, say that `rickshaw add` will put these items in Decide until a maintainer accepts them, unless the user is one. If there is a plan for several items, show its draft too. Wait for approval.
 2. For each item, write its text to a file outside the repository and run `rickshaw add "<title>" <file>`, with `--status Decide` and `--goal <ID>` where they apply. Create a new goal first, with `--as-goal`, because its items need its ID. For an issue that exists but is not on the board, run `rickshaw move <ID> Todo`, or Decide. If the project has maintainers and the user is not one of them, only Decide works.
-3. If a command fails, check with `rickshaw items --all` what was created before you run it again.
+3. If a command fails, check with `rickshaw items --all` what was created before you run it again, and for a goal with `rickshaw goals`.
 4. If there is a plan, fill in the IDs of its items. If the draft is in the first item's text, correct it there with the tracker's own tool.
 5. Give the user the IDs, and say which items are in Decide because a maintainer has to accept them. The order of the board is the priority, and new items may land at the end. Tell the user which ones to move, and where.
 
