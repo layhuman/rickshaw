@@ -63,6 +63,7 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 | `skills` | Optional skills to install, such as `["ui-check"]`; see [below](#optional-skills). None unless you say otherwise |
 | `maintainers` | Who accepts work, as logins in the tracker, such as `["ann"]`; see [below](#maintainers). Everyone unless you say otherwise |
 | `releases` | Who records releases once there are maintainers: `maintainers`, or `everyone`. `maintainers` unless you say otherwise |
+| `tracker.goalType` | For YouTrack only: the type that marks a [goal](#goals), such as `Epic`. `Goal` unless you say otherwise |
 | `tracker.columns` | Your board's names for the statuses, where they differ. The statuses are Decide, Todo, Doing, In Review, Merged, Staged, Live and Dropped |
 
 **Staged is optional.** It is for projects with a test environment. Without one, leave the column or state out: nothing else needs to be set, and items go from Merged straight to Live. `rickshaw release Live <commit>` shows which ones, and changes them with `--yes`.
@@ -89,6 +90,22 @@ On both GitHub Projects and YouTrack, `rickshaw show` also displays `Priority`, 
 - **States.** The names in `columns` are those of the State field. Only the states for Live and Dropped may count as resolved. Every agile board needs a column for each state, or it does not show those cards.
 - **Priority** is the Priority field, then the issue number. The order of cards on a board is not used.
 - **Assignee** must be a field for one person. State must be a plain list, not run by a workflow.
+
+### Goals
+
+A goal groups items under the outcome they serve. It is an issue in the tracker, and its items are linked to it. Goals are optional: without them, nothing changes.
+
+| | GitHub | YouTrack |
+| :--- | :--- | :--- |
+| A goal is | an issue with the label `goal` | an issue of the type `Goal`, or the one that `tracker.goalType` names |
+| Its items are | its sub-issues | its subtasks |
+
+- `rickshaw goals` shows the open goals, nearest due date first, with their progress and items. Items that were dropped do not count.
+- `rickshaw add "<outcome>" <file> --as-goal` creates a goal, and `rickshaw add "<title>" <file> --goal <ID>` an item under one. If the project names maintainers, only they create goals.
+- `rickshaw items --all` groups by goal within each status, and `rickshaw show` names an item's goal.
+- `rickshaw start` refuses a goal. A goal has a status like an item, but nothing changes it by itself: use `rickshaw move`. It is open until it is Live or Dropped.
+
+On GitHub, `--as-goal` creates the label if it is missing. In YouTrack, add the type to the project's Type field yourself. To move an existing item to a goal, use the tracker. A goal inside another goal counts as a goal of its own. `goalType` needs Rickshaw 0.19.0 or newer; older versions ignore it.
 
 ### Maintainers
 

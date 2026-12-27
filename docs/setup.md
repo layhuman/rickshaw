@@ -113,11 +113,13 @@ If the board has other names, do not rename anything yet. Match them by meaning 
 - The columns are the choices of the board's field "Status". The user edits them in the board's settings on the website, because you have no safe command for it. Do not replace the list through the API: cards can lose their status.
 - Ask the user to look at "Workflows" in the menu of the board, on the website. Some move a card or close an issue by themselves, for example when a pull request is merged or a card reaches Done. With Rickshaw, an issue stays open until it is Live, and only commands change a status. They should switch off those that do not fit.
 - An issue is an item only once it is on the board.
+- An issue with the label `goal` is a [goal](../README.md#goals), which groups its sub-issues. If the team already uses that label for something else, tell the user.
 
 **YouTrack**
 
 - The [README](../README.md#youtrack) says what the State and Assignee fields must be like. Only the states for Live and Dropped may count as resolved.
 - Every issue in the project is an item. Old issues of the team show up too, in whatever state they are. Show the user those that appear as open or in progress, and change only the ones they name.
+- An issue of the type `Goal` is a [goal](../README.md#goals), which groups its subtasks. If the project uses another type for this, such as Epic, ask the user whether to name it under `tracker.goalType`. If it has none, goals can wait until the user adds the type.
 
 Then run:
 
