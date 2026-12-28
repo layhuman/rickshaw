@@ -1,15 +1,22 @@
 {
-  "name": "rickshaw",
-  "version": "0.21.0",
-  "private": true,
+  "name": "rickshaw-cli",
+  "version": "0.22.0",
   "description": "A way of working for building software with LLM agents, for one person or a team.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/layhuman/rickshaw.git"
+  },
+  "homepage": "https://github.com/layhuman/rickshaw#readme",
+  "bugs": {
+    "url": "https://github.com/layhuman/rickshaw/issues"
+  },
   "type": "module",
   "bin": { "rickshaw": "bin/rickshaw.mjs" },
-  "files": ["bin/", "lib/", "skills/", "optional-skills/", "standard/", "docs/guide.md", "docs/joining.md", "docs/setup.md"],
+  "files": ["bin/", "lib/", "skills/", "optional-skills/", "standard/", "docs/guide.md", "docs/joining.md", "docs/setup.md", "LICENSE"],
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test --test-concurrency=4 test/*.test.mjs",
-    "test:windows": "node test/on-windows.mjs",
-    "deliver": "node tools/deliver.mjs"
+    "test:windows": "node test/on-windows.mjs"
   }
 }

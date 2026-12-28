@@ -1,23 +1,43 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { isQuiet, look, newestRelease, suggestUpdate } from "../lib/update.mjs";
-import { commit, git, project, rickshaw, write } from "./helpers.mjs";
+import { commit, project, rickshaw, write } from "./helpers.mjs";
 
 const HOUR = 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
 const BIN = fileURLToPath(new URL("../bin/rickshaw.mjs", import.meta.url));
 
-/** A cache folder of its own, and a repository with releases. */
-function setUp(t, tags = ["v0.9.0", "v0.10.0", "v0.10.0-beta", "later", "v7"]) {
+/** A local HTTP stand-in for the npm registry. */
+async function registry(t, respond) {
+  const requests = [];
+  const server = http.createServer((req, res) => {
+    requests.push({ method: req.method, url: req.url, headers: req.headers });
+    const { status = 200, body = JSON.stringify({ version: "0.10.0" }) } = respond(req) ?? {};
+    res.writeHead(status, { "Content-Type": "application/json", Connection: "close" });
+    res.end(body);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => server.close(() => resolve())));
+  const { port } = server.address();
+  return { url: `http://127.0.0.1:${port}`, requests };
+}
+
+/** A cache folder of its own, and a local stand-in registry. */
+async function setUp(t, version = "0.10.0") {
   const root = project(t);
   const cache = path.join(root, "../cache");
-  for (const tag of tags) git(root, "tag", tag);
-  const { RICKSHAW_NO_UPDATE_CHECK: _, CI: __, ...rest } = process.env;
-  const env = { ...rest, XDG_CACHE_HOME: cache, LOCALAPPDATA: cache };
+  const server = await registry(t, (req) =>
+    req.url === "/rickshaw-cli/latest"
+      ? { body: JSON.stringify(version === null ? {} : { version }) }
+      : { status: 404, body: "{}" },
+  );
+  const { RICKSHAW_NO_UPDATE_CHECK: _, CI: __, npm_config_registry: ___, ...rest } = process.env;
+  const env = { ...rest, XDG_CACHE_HOME: cache, LOCALAPPDATA: cache, npm_config_registry: server.url };
   let looks = 0;
   const suggest = (now, more = {}) => {
     const mock = t.mock.method(process.stderr, "write", () => true);
@@ -28,15 +48,15 @@ function setUp(t, tags = ["v0.9.0", "v0.10.0", "v0.10.0-beta", "later", "v7"]) {
       mock.mock.restore();
     }
   };
-  return { root, cache, env, suggest, looks: () => looks };
+  return { root, cache, env, server, suggest, looks: () => looks };
 }
 
-test("a newer release is named once a day, and looked for once a day", (t) => {
-  const { root, env, suggest, looks } = setUp(t);
+test("a newer release is named once a day, and looked for once a day", async (t) => {
+  const { env, suggest, looks } = await setUp(t);
   assert.equal(suggest(NOW), "", "nothing is known yet");
   assert.equal(looks(), 1);
-  look({ env, source: root });
-  assert.match(suggest(NOW + HOUR), /^rickshaw: version 0\.10\.0 is out, and yours is 0\.9\.0\. To update: npm install -g \S+\n$/);
+  await look({ env });
+  assert.equal(suggest(NOW + HOUR), "rickshaw: version 0.10.0 is out, and yours is 0.9.0. To update: npm install -g rickshaw-cli\n");
   assert.equal(suggest(NOW + 2 * HOUR), "");
   assert.equal(looks(), 1);
   assert.match(suggest(NOW + 26 * HOUR), /0\.10\.0 is out/);
@@ -45,83 +65,61 @@ test("a newer release is named once a day, and looked for once a day", (t) => {
   assert.match(suggest(NOW - 100 * HOUR), /0\.10\.0 is out/);
 });
 
-test("nothing is said with the newest release, or a newer one", (t) => {
-  const { root, env, suggest } = setUp(t);
-  look({ env, source: root });
+test("nothing is said with the newest release, or a newer one", async (t) => {
+  const { env, suggest } = await setUp(t);
+  await look({ env });
   for (const own of ["0.10.0", "0.11.0", "1.0.0"]) assert.equal(suggest(NOW, { own }), "");
 });
 
-test("nothing is said or looked for where nobody wants to know", (t) => {
-  const { root, cache, env, suggest, looks } = setUp(t);
-  look({ env, source: root });
+test("nothing is said or looked for where nobody wants to know", async (t) => {
+  const { cache, env, suggest, looks } = await setUp(t);
+  await look({ env });
   for (const name of ["RICKSHAW_NO_UPDATE_CHECK", "CI", "RICKSHAW_RUN"]) assert.equal(suggest(NOW, { env: { ...env, [name]: "true" } }), "", name);
   assert.equal(looks(), 0);
   assert.deepEqual(fs.readdirSync(path.join(cache, "rickshaw")), ["update-newest.json"]);
   assert.equal(isQuiet({ CI: "false", RICKSHAW_NO_UPDATE_CHECK: "0" }), false);
 });
 
-test("without a connection, access or a release, there is no newest one, and what was found before stays", (t) => {
-  const { root, env, suggest } = setUp(t);
-  look({ env, source: root });
-  assert.equal(newestRelease({ source: path.join(root, "nowhere"), env }), null);
-  look({ env, source: path.join(root, "nowhere") });
+test("without a connection, a valid answer or a plain release, there is no newest one, and what was found before stays", async (t) => {
+  const { env, server, suggest } = await setUp(t);
+  await look({ env });
+  assert.equal(server.requests.length, 1);
+  assert.equal(server.requests[0].headers.authorization, undefined);
+  assert.equal(await newestRelease({ source: "http://127.0.0.1:1/rickshaw-cli/latest", env }), null);
+  await look({ env, source: "http://127.0.0.1:1/rickshaw-cli/latest" });
   assert.match(suggest(NOW), /0\.10\.0 is out/);
-  const empty = setUp(t, []);
-  assert.equal(newestRelease({ source: empty.root, env }), null);
-});
 
-test("the ssh program in GIT_SSH is used too, and plink is told in its own way", { skip: process.platform === "win32" && "a script cannot be a program there" }, (t) => {
-  const { root, env } = setUp(t);
-  const own = withSettings(root, env, '[url "git@github.invalid:"]\n\tinsteadOf = https://github.com/\n');
-  for (const [name, expected] of [["my ssh", "-oBatchMode=yes"], ["plink", "-batch"]]) {
-    const program = path.join(root, "..", name);
-    fs.writeFileSync(program, `#!/bin/sh\necho "$@" >> "${program}.log"\nexit 1\n`, { mode: 0o755 });
-    assert.equal(newestRelease({ env: { ...own, GIT_SSH: program } }), null);
-    assert.ok(fs.readFileSync(`${program}.log`, "utf8").includes(expected), name);
+  for (const bad of [
+    { status: 404, body: "{}" },
+    { status: 500, body: "boom" },
+    { status: 200, body: "not json" },
+    { status: 200, body: "null" },
+    { status: 200, body: JSON.stringify({ version: "0.10.0-beta.1" }) },
+    { status: 200, body: JSON.stringify({ version: "latest" }) },
+    { status: 200, body: JSON.stringify({ version: 7 }) },
+  ]) {
+    const broken = await registry(t, () => bad);
+    assert.equal(await newestRelease({ env: { ...env, npm_config_registry: broken.url } }), null);
   }
-});
-
-/** Settings of a person, as git reads them for every repository. */
-function withSettings(root, env, text) {
-  write(root, "../gitconfig", text);
-  return { ...env, GIT_CONFIG_GLOBAL: path.join(root, "../gitconfig") };
-}
-
-test("git is told never to ask, also where a person's settings lead to ssh", (t) => {
-  const { root, env } = setUp(t);
-  const seen = path.join(root, "../asked.json");
-  write(root, "../ssh.mjs", `import fs from "node:fs";
-const { GIT_TERMINAL_PROMPT, GIT_ASKPASS, GCM_INTERACTIVE, SSH_ASKPASS_REQUIRE } = process.env;
-fs.writeFileSync(process.argv[2], JSON.stringify({ args: process.argv.slice(3), env: { GIT_TERMINAL_PROMPT, GIT_ASKPASS, GCM_INTERACTIVE, SSH_ASKPASS_REQUIRE } }));
-process.exit(1);
-`);
-  const plain = (file) => file.replaceAll("\\", "/");
-  const ssh = [process.execPath, path.join(root, "../ssh.mjs"), seen].map((one) => `'${plain(one)}'`).join(" ");
-  const settings = '[ssh]\n\tvariant = ssh\n[url "git@github.invalid:"]\n\tinsteadOf = https://github.com/\n';
-  for (const own of [withSettings(root, { ...env, GIT_SSH_COMMAND: ssh }, settings), withSettings(root, env, `${settings}[core]\n\tsshCommand = "${ssh}"\n`)]) {
-    fs.rmSync(seen, { force: true });
-    assert.equal(newestRelease({ env: own }), null);
-    const asked = JSON.parse(fs.readFileSync(seen, "utf8"));
-    assert.ok(asked.args.includes("-oBatchMode=yes"), asked.args.join(" "));
-    assert.deepEqual(asked.env, { GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "", GCM_INTERACTIVE: "never", SSH_ASKPASS_REQUIRE: "never" });
+  for (const invalid of ["not-a-url", "file:///etc/passwd"]) {
+    assert.equal(await newestRelease({ env: { ...env, npm_config_registry: invalid } }), null);
   }
 });
 
 test("a command starts the look in the background, and the next one tells", async (t) => {
-  const { root, cache, env } = setUp(t, ["v99.0.0"]);
-  const own = withSettings(root, env, `[url "${root.replaceAll("\\", "/")}"]\n\tinsteadOf = https://github.com/deepblue-research/rickshaw.git\n`);
-  const run = () => spawnSync(process.execPath, [BIN, "try"], { cwd: root, encoding: "utf8", env: own }).stderr;
+  const { root, cache, env } = await setUp(t, "99.0.0");
+  const run = () => spawnSync(process.execPath, [BIN, "try"], { cwd: root, encoding: "utf8", env }).stderr;
   assert.doesNotMatch(run(), /is out/);
   const found = path.join(cache, "rickshaw/update-newest.json");
   for (const end = Date.now() + 20_000; !fs.existsSync(found) || fs.readFileSync(found, "utf8") === ""; ) {
     assert.ok(Date.now() < end, "the look found nothing");
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  assert.match(run(), /version 99\.0\.0 is out/);
+  assert.match(run(), /version 99\.0\.0 is out.*npm install -g rickshaw-cli/);
 });
 
-test("damaged files and a cache that cannot be written never stop a command", (t) => {
-  const { cache, env, suggest, looks } = setUp(t);
+test("damaged files and a cache that cannot be written never stop a command", async (t) => {
+  const { cache, env, suggest, looks } = await setUp(t);
   for (const name of ["update-seen.json", "update-newest.json"]) for (const text of ["", "null", "[", '{"version":7,"told":"x"}']) {
     write(cache, `rickshaw/${name}`, text);
     assert.equal(suggest(NOW), "");
@@ -133,8 +131,8 @@ test("damaged files and a cache that cannot be written never stop a command", (t
   assert.equal(looks(), before, "otherwise every command would look");
 });
 
-test("a command prints the notice on standard error only, and not beside the warning about the project", (t) => {
-  const { root, cache, env } = setUp(t);
+test("a command prints the notice on standard error only, and not beside the warning about the project", async (t) => {
+  const { root, cache, env } = await setUp(t);
   rickshaw(root, "install");
   commit(root, "skills");
   write(cache, "rickshaw/update-newest.json", '{"version":"99.0.0"}');

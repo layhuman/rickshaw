@@ -230,7 +230,7 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw install [--force]` | Installs/updates core skills, selected optional skills, `.rickshaw/documentation.md` and `.rickshaw/project.json` |
 | `rickshaw doctor` | Checks computer tools, settings, tracker access and worker tools without changing anything |
 
-**Newer releases.** `lib/update.mjs` reads the version tags of the delivery repository with `git ls-remote`, at most once a day, in a detached process (the hidden command `look-for-update`), so no command waits for it. The next command prints what it found, on standard error. Both times are kept in the person's cache folder, outside the project (see [D-017](decisions.md)).
+**Newer releases.** `lib/update.mjs` fetches the latest version of `rickshaw-cli` from the npm registry (`https://registry.npmjs.org/rickshaw-cli/latest`, honoring `npm_config_registry`), at most once a day, in a detached process (the hidden command `look-for-update`), so no command waits for it. The next command prints what it found, on standard error. Both times are kept in the person's cache folder, outside the project (see [D-017](decisions.md)).
 
 Run `rickshaw help` for the complete option list.
 
