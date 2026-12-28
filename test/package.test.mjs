@@ -30,12 +30,12 @@ before(() => {
   base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "rickshaw-package-")));
   [packed] = JSON.parse(npm(SOURCE, "pack", "--json", "--pack-destination", base));
   npm(base, "install", "--prefix", base, "--no-audit", "--no-fund", "--offline", path.join(base, packed.filename));
-  installed = path.join(base, "node_modules", "rickshaw");
+  installed = path.join(base, "node_modules", "rickshaw-cli");
 });
 after(() => remove(base));
 
 test("the package holds what the command needs and what a user reads, and nothing else", () => {
-  const wanted = [...["bin", "lib", "skills", "optional-skills", "standard"].flatMap(filesIn), ...DOCS, "README.md", "package.json"];
+  const wanted = [...["bin", "lib", "skills", "optional-skills", "standard"].flatMap(filesIn), ...DOCS, "LICENSE", "README.md", "package.json"];
   assert.deepEqual(packed.files.map((file) => file.path).sort(), wanted.sort());
 });
 
@@ -47,11 +47,6 @@ test("no document in the package links to a file that is not in it", () => {
       assert.ok(fs.existsSync(path.join(installed, path.dirname(file), link)), `${file} links to ${link}`);
     }
   }
-});
-
-test("nothing in the package names the organization of the source", () => {
-  const { owner } = JSON.parse(fs.readFileSync(path.join(SOURCE, ".rickshaw/project.json"), "utf8")).tracker;
-  for (const { path: file } of packed.files) assert.ok(!fs.readFileSync(path.join(installed, file), "utf8").toLowerCase().includes(owner.toLowerCase()), file);
 });
 
 test("the command works from the package alone", (t) => {

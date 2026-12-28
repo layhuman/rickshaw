@@ -9,7 +9,7 @@ This is the easiest thing to get wrong here.
 | | Source: what you change | Installed copy: what you use |
 | :--- | :--- | :--- |
 | Skills | `skills/rickshaw-*/SKILL.md`, and `optional-skills/rickshaw-*/SKILL.md` for those a project has to choose | `.agents/skills/` and `.claude/skills/`. Never edit them |
-| Command | `bin/`, `lib/` | `rickshaw`, installed from the delivery repository |
+| Command | `bin/`, `lib/` | `rickshaw`, installed globally from npm (`rickshaw-cli`) |
 
 - Follow the installed skills and run the installed `rickshaw`, even while you change the source. A half-finished change must not affect the work, here or in other projects. Do not use `npm link`.
 - To try a change, run `node bin/rickshaw.mjs` from this checkout, in a throwaway project outside this repository.
@@ -19,7 +19,6 @@ This is the easiest thing to get wrong here.
 - `lib/cli.mjs`: the commands and the help text. `lib/lifecycle.mjs`: items. `lib/lead.mjs`: which session leads. `lib/workers.mjs`, `lib/parts.mjs`, `lib/launch.mjs`, `lib/prompts.mjs`: parts and workers. `lib/experiments.mjs`: experiments. `lib/install.mjs`, `lib/version.mjs`, `lib/update.mjs`: installing, versions and the notice about a newer one.
 - `lib/trackers/`: one adapter for each tracker. Each must pass `test/tracker-contract.mjs`.
 - `skills/`, `optional-skills/`, `standard/`: core skills, optional skills, and the documentation standard installed into projects.
-- `tools/deliver.mjs`: copies the packaged files of a release to `deepblue-research/rickshaw`, where people install from. This repository stays the source.
 - `README.md`: for people who use Rickshaw.
 
 ## Documents
@@ -64,12 +63,11 @@ If CI fails after a merge, fix that before any other work. A release always wait
 - Never push, open a pull request or merge without the user's approval.
 - Messages say what changed and why. No lines that credit an AI, such as `Co-Authored-By` or "Generated with", even if your tools ask for them.
 - Never commit tokens, `.env` files, or details of the private projects that use Rickshaw.
-- Nothing that is packaged may name the organization of this repository. A test checks this.
 
 ## What the statuses mean here
 
 - **Merged:** on `main`.
-- **Live:** delivered to `deepblue-research/rickshaw`. Once CI has passed on `main`, ask the user, then run `npm run deliver -- --push`; see [docs/development.md](docs/development.md). Install it from there, check that `rickshaw --version` shows the new version, and use the `rickshaw-release` skill.
+- **Live:** published on npm as `rickshaw-cli`. Once CI has passed on `main`, ask the user, tag `v<version>` on `main` and push it, then run `npm publish` manually; see [docs/development.md](docs/development.md). Install it globally with `npm install -g rickshaw-cli`, check that `rickshaw --version` shows the new version, and use the `rickshaw-release` skill.
 - **Staged** is not used, and the board has no column for it.
 
 After a release that changed the skills, run `rickshaw install` here too and commit the result.

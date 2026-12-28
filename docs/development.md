@@ -12,7 +12,7 @@ Local setup, running and debugging tests, Windows testing, and extending Ricksha
 
 This repository builds Rickshaw and also uses Rickshaw to manage its own items:
 
-- **Installed copy (`rickshaw`, `.agents/skills/`, `.claude/skills/`):** Used for leading work on this repository. Install/update it after a release was delivered (`npm install -g git+https://github.com/deepblue-research/rickshaw.git`), and run `rickshaw install` in this repo after a release that changed skills. Never use `npm link` and never hand-edit `.agents/skills/` or `.claude/skills/`.
+- **Installed copy (`rickshaw`, `.agents/skills/`, `.claude/skills/`):** Used for leading work on this repository. Install/update it globally after a release is published (`npm install -g rickshaw-cli`), and run `rickshaw install` in this repo after a release that changed skills. Never use `npm link` and never hand-edit `.agents/skills/` or `.claude/skills/`.
 - **Source copy (`bin/`, `lib/`, `skills/`, `optional-skills/`, `standard/`):** What you change on your branch. To try a change manually, run `node bin/rickshaw.mjs <command>` from this checkout inside a throwaway git repository outside this repository so a half-finished change cannot affect real work.
 
 ## Running and debugging tests
@@ -52,18 +52,20 @@ Platform notes:
 - **Windows requirements:** Projects using Rickshaw on native Windows need fixed LF line endings in `.gitattributes`, short worktree paths and no symlinks.
 - **Untested combinations:** macOS is not in CI and is untested. On native Windows, the full automated test suite passes, but no real worker CLI has been tried there (`agy` also accepts only exact commands on native Windows). Antigravity's CLI has been tried, while its desktop app is untried as a lead. Tests that depend on POSIX permissions or symlinks are skipped on Windows.
 
-## Delivering a release
+## Publishing a release
 
-People install Rickshaw from `deepblue-research/rickshaw`, which holds only the packaged files, and a `.gitattributes` that keeps line endings the same on Windows. This repository is the source, and people who install Rickshaw must not learn which organization it is in. Never edit the delivery repository by hand: the next delivery replaces everything in it.
+People install Rickshaw globally from npm (`npm install -g rickshaw-cli`). `files` in `package.json` defines what goes into the package, and `test/package.test.mjs` checks its contents and links.
 
-On the latest `main`, once CI has passed there and the user has approved the delivery:
+On the latest `main`, once CI has passed there and the user has approved the release:
 
 ```sh
-npm run deliver             # shows what would change
-npm run deliver -- --push   # commits it there, with a tag such as v0.20.0
+npm pack --dry-run          # check the exact files that will be published
+git tag v<version>          # tag the released commit on main
+git push origin v<version>
+npm publish                 # run manually by the maintainer
 ```
 
-It refuses changes that are not committed, a commit other than the latest `main`, a version that is not newer than the last one, and files that name this repository's organization. `files` in `package.json` says what is in the package, and `test/package.test.mjs` checks it.
+After publishing, install the release globally (`npm install -g rickshaw-cli`), check `rickshaw --version`, and record the release with the `rickshaw-release` skill.
 
 ## Extending Rickshaw
 

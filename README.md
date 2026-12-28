@@ -15,20 +15,19 @@ What working this way is like, and what to look at when you approve something, i
 
 This is the short form, with all settings. The [setup guide](docs/setup.md) goes through it step by step, and the [joining guide](docs/joining.md) covers the tools and tokens that each person needs.
 
-You need Node 22 or newer, git 2.27 or newer, and the [GitHub CLI](https://cli.github.com) 2.31 or newer, signed in. Leave out the first line if your tracker is not GitHub Projects:
+You need Node 22 or newer, git 2.27 or newer, and the [GitHub CLI](https://cli.github.com) 2.31 or newer, signed in. If your tracker is GitHub Projects, also grant the `project` scope:
 
 ```sh
 gh auth refresh -s project
-gh auth setup-git
 ```
 
-Get the `rickshaw` command. The repository it comes from is private, so you need access to it first. Run the same line again to update:
+Get the `rickshaw` command by installing `rickshaw-cli` globally (not as a dependency of your project, so it stays out of `node_modules`). Run the same line again to update:
 
 ```sh
-npm install -g git+https://github.com/deepblue-research/rickshaw.git
+npm install -g rickshaw-cli
 ```
 
-When a newer version is out, a command says so, at most once a day, and `rickshaw doctor` says it too. Nothing is updated by itself. To find out, git asks the repository above for its version tags, in the background and with the access you already have. It sends nothing about you or your project, never asks for a password, and says nothing if it fails. It is off in CI and for workers that Rickshaw starts. To turn it off yourself, set `RICKSHAW_NO_UPDATE_CHECK=1`.
+When a newer version is out, a command says so, at most once a day, and `rickshaw doctor` says it too. Nothing is updated by itself. To find out, it asks the npm registry for the latest version of `rickshaw-cli`, in the background. It sends no tokens and nothing about you or your project, and says nothing if it fails. It is off in CI and for workers that Rickshaw starts. To turn it off yourself, set `RICKSHAW_NO_UPDATE_CHECK=1`.
 
 Then, in your project:
 
