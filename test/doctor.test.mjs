@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -14,7 +15,7 @@ const YOUTRACK = { type: "youtrack", url: "https://acme.youtrack.cloud", project
 const LEAD = ".agents/skills/rickshaw-lead/SKILL.md";
 
 /** A project with the skills installed, and a computer that has everything. `given` changes what the checks see. */
-function setUp(t, { settings, versions = {}, gh = fakeGh(), signedIn = true, ...given } = {}) {
+function setUp(t, { settings, versions = {}, gh = fakeGh(), signedIn = true, realNewest = false, ...given } = {}) {
   const root = project(t, settings);
   rickshaw(root, "install");
   const home = path.join(root, "../home");
@@ -39,16 +40,13 @@ function setUp(t, { settings, versions = {}, gh = fakeGh(), signedIn = true, ...
     },
     ...given,
   };
+  if (realNewest) delete system.newest;
   git(root, "config", "user.name", "Ben");
   git(root, "config", "user.email", "ben@example.com");
   const check = async (more = {}) => {
-    const mock = t.mock.method(process.stdout, "write", () => true);
-    try {
-      const code = await doctor([], { ...system, ...more });
-      return { code, out: mock.mock.calls.map((call) => call.arguments[0]).join("") };
-    } finally {
-      mock.mock.restore();
-    }
+    let out = "";
+    const code = await doctor([], { ...system, ...more, write: (text) => (out += text) });
+    return { code, out };
   };
   return { root, home, calls, check };
 }
@@ -281,4 +279,29 @@ test("doctor names a newer release once, and only where somebody wants to know",
   const { out } = await check(newer);
   assert.match(out, /This project uses Rickshaw 98\.0\.0/);
   assert.doesNotMatch(out, /is out/);
+});
+
+test("doctor queries the npm registry through a local stand-in server", async (t) => {
+  let reply = { status: 200, body: JSON.stringify({ version: "99.0.0" }) };
+  const server = http.createServer((req, res) => {
+    const chosen = req.url === "/rickshaw-cli/latest" ? reply : { status: 404, body: "{}" };
+    res.writeHead(chosen.status, { "Content-Type": "application/json", Connection: "close" });
+    res.end(chosen.body);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => server.close(() => resolve())));
+  const env = { npm_config_registry: `http://127.0.0.1:${server.address().port}` };
+  const { check } = setUp(t, { realNewest: true, env });
+
+  const newer = await check();
+  assert.equal(newer.code, 0, newer.out);
+  assert.match(having(newer.out, "warning").join("\n"), /Rickshaw 99\.0\.0 is out.*To fix: npm install -g rickshaw-cli/);
+
+  reply = { status: 200, body: JSON.stringify({ version: "0.0.1" }) };
+  assert.doesNotMatch((await check()).out, /is out/);
+
+  reply = { status: 500, body: "boom" };
+  const failed = await check();
+  assert.equal(failed.code, 0, failed.out);
+  assert.doesNotMatch(failed.out, /is out|could not be checked/);
 });

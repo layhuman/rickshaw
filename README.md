@@ -15,11 +15,10 @@ What working this way is like, and what to look at when you approve something, i
 
 This is the short form, with all settings. The [setup guide](docs/setup.md) goes through it step by step, and the [joining guide](docs/joining.md) covers the tools and tokens that each person needs.
 
-You need Node 22 or newer, git 2.27 or newer, and the [GitHub CLI](https://cli.github.com) 2.31 or newer, signed in. Leave out the first line if your tracker is not GitHub Projects:
+You need Node 22 or newer, git 2.27 or newer, and the [GitHub CLI](https://cli.github.com) 2.31 or newer, signed in. If your tracker is GitHub Projects, also grant the `project` scope:
 
 ```sh
 gh auth refresh -s project
-gh auth setup-git
 ```
 
 Get the `rickshaw` command by installing `rickshaw-cli` globally (not as a dependency of your project, so it stays out of `node_modules`). Run the same line again to update:

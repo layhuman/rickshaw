@@ -106,6 +106,28 @@ test("without a connection, a valid answer or a plain release, there is no newes
   }
 });
 
+test("a custom registry path without a trailing slash works, and a stalled server times out quietly", async (t) => {
+  const { env } = await setUp(t);
+  const prefixed = await registry(t, (req) =>
+    req.url === "/npm/rickshaw-cli/latest" ? { body: JSON.stringify({ version: "0.11.0" }) } : { status: 404, body: "{}" },
+  );
+  assert.equal(await newestRelease({ env: { ...env, npm_config_registry: `${prefixed.url}/npm` } }), "0.11.0");
+
+  const stalled = http.createServer(() => {});
+  await new Promise((resolve) => stalled.listen(0, "127.0.0.1", resolve));
+  t.after(
+    () =>
+      new Promise((resolve) => {
+        stalled.close(() => resolve());
+        stalled.closeAllConnections?.();
+      }),
+  );
+  const { port } = stalled.address();
+  const started = Date.now();
+  assert.equal(await newestRelease({ env: { ...env, npm_config_registry: `http://127.0.0.1:${port}` }, seconds: 0.1 }), null);
+  assert.ok(Date.now() - started < 5_000, "stalled request did not time out promptly");
+});
+
 test("a command starts the look in the background, and the next one tells", async (t) => {
   const { root, cache, env } = await setUp(t, "99.0.0");
   const run = () => spawnSync(process.execPath, [BIN, "try"], { cwd: root, encoding: "utf8", env }).stderr;
