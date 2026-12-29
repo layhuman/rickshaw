@@ -130,6 +130,10 @@ While one item is being built, you or an agent will notice other problems. They 
 
 There is one exception: if the current item cannot be finished without solving the problem, it belongs to that item. The lead then changes the plan, and you approve the change.
 
+### Does it need an item at all?
+
+Not if it is small, clear and not risky, such as a wrong label or a simple bug. Say "Change this directly, without an item". The agent makes the change on a small branch, checks it, shows it to you, and asks before it commits, unless your project's rules let it commit without asking. A change in behaviour also gets a fresh review. You approve the push and the merge as always. If the change turns out to be larger than it looked, the agent says so and suggests an item.
+
 ### Does it need an idea stage first?
 
 Usually not. It depends on what is still unclear:

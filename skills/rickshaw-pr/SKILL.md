@@ -9,7 +9,7 @@ You start with a branch whose work is committed, checked and reviewed, and end w
 
 The project's own rules (`AGENTS.md` and what it links) add to this skill and come before it: who must review, what must pass before a merge, how to write descriptions, and when approval is needed. The commands below are for GitHub. On another host, do the same with its own tool.
 
-A small change without an item works in the same way. Leave out what is about items, the tracker and `Refs`. If the change turns out to be large or risky, tell the user and suggest an item.
+A small change without an item, made with the `rickshaw-edit` skill, works in the same way. Leave out what is about items, the tracker and `Refs`. If the change turns out to be large or risky, tell the user and suggest an item.
 
 ## What needs approval
 

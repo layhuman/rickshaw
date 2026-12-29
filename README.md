@@ -230,6 +230,8 @@ Open a session in your project and say what you want:
 
 > Version 1.4 is live. Update the tracker.
 
+> Change the button text to "Save", without an item.
+
 > Review this branch.
 
 > Check the screens I changed.
@@ -243,6 +245,8 @@ Open a session in your project and say what you want:
 > Let's try whether we can read scanned PDFs.
 
 The lead takes it from there, and asks when it needs a decision or your approval. Risky changes, and code that the lead wrote itself, are reviewed by a fresh session or subagent with the `rickshaw-review` skill. You can ask for such a review of any change; do it in a session that did not write it. For a worker in another tool, the lead gives you a prompt to paste.
+
+A small change needs no item: the `rickshaw-edit` skill makes it on a small branch, checks it and shows it to you, and asks before it commits unless your project's rules say otherwise. If it is risky, unclear or large, it suggests an item.
 
 `rickshaw help` lists the commands. You rarely need them yourself. The [guide](docs/guide.md) goes through a whole day, and says what to do when a worker is stuck.
 

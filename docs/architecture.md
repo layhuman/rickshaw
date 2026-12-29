@@ -179,7 +179,7 @@ The developer chooses for each item and can switch at any time:
 | Item file | Filled in before coding | Completed from the diff at the end |
 | Before merging | Verify and independent review | Verify and independent review |
 
-- **Small routine fixes** need no item: use a small branch and `rickshaw-pr`.
+- **Small routine fixes** need no item: use a small branch with `rickshaw-edit`, then `rickshaw-pr`. A change in behaviour still gets a fresh review.
 - **Risky areas** can be built in live mode; the fresh review still applies.
 - **Hotfixes** branch from the deployed commit with git, get the fastest available review, and merge back to `main`.
 
@@ -242,6 +242,7 @@ Core skills live in `skills/`; optional skills live in `optional-skills/` and ar
 | :--- | :--- | :--- |
 | `rickshaw-idea` | Core | Explore ideas and run experiments |
 | `rickshaw-intake` | Core | Turn new work into well-scoped tracker items and multi-item plans |
+| `rickshaw-edit` | Core | Make a small change without an item, up to a branch that is ready for its pull request |
 | `rickshaw-lead` | Core | Lead items from claim and plan through workers, review and finish |
 | `rickshaw-worker` | Core | Build, test, commit and signal one part in its worktree |
 | `rickshaw-review` | Core | Independent diff review against scope and project rules without editing |

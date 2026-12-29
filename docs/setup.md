@@ -245,7 +245,7 @@ Do steps 1 and 2 above first. Look also for:
 
 - **every place that describes the old workflow:** rules, skills, `README.md`, contribution guides, templates, scripts and CI jobs that read the roadmap. Keep the list for the last step;
 - **what is under way now:** items in progress, open branches, uncommitted work, other sessions;
-- **what the old workflow has and Rickshaw does not,** such as a rule for small edits without an item. It stays as it is until step 5 of the move, where the user decides about it.
+- **what the old workflow has and Rickshaw does not,** such as a skill for deployments. For small edits without an item, Rickshaw has `rickshaw-edit`. What is missing stays as it is until step 5 of the move, where the user decides about it.
 
 ### 1. Fix the check command
 
