@@ -5,6 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { Git } from "../lib/git.mjs";
 import { familyOf, readRun, stopRun } from "../lib/launch.mjs";
+import { blockedBranch, readState, readyBranch } from "../lib/parts.mjs";
 import { fakeTool, git, planSecond, planned, rickshaw, rickshawLater, treeOf, untilWorkersEnded, write } from "./helpers.mjs";
 
 const GLM = { tool: "kilo", model: "zai/glm-flash", commands: ["pnpm *"] };
@@ -263,6 +264,43 @@ test("a worker that ends while its state is read is reported with the real reaso
   // Nobody wrote an end, so the process that watched the worker was ended itself.
   const interrupted = readWhile(() => {});
   assert.deepEqual([interrupted.alive, interrupted.reason], [false, "it was interrupted"]);
+});
+
+test("a signal that a worker gives just before it ends is noticed", (t) => {
+  const root = planned(t);
+  const project = Git.open(root);
+  const state = { pid: 2 ** 30, worker: "glm", started: "now" };
+  const branchCommit = project.branchCommit;
+  // The worker signals and ends after both signals were looked for, and before its run is read.
+  const readWhile = (signal) => {
+    write(root, ".git/rickshaw/GH-24-p1.json", JSON.stringify({ ...state, pid: process.pid }));
+    let isEnded = false;
+    const mock = t.mock.method(project, "branchCommit", (name) => {
+      const found = branchCommit.call(project, name);
+      if (name === readyBranch("GH-24-p1") && !isEnded) {
+        isEnded = true;
+        signal();
+        write(root, ".git/rickshaw/GH-24-p1.json", JSON.stringify({ ...state, ended: "now", reason: "it ended with exit code 0", left: [] }));
+      }
+      return found;
+    });
+    const read = readState(project, "GH-24-link", "GH-24-p1");
+    mock.mock.restore();
+    assert.ok(isEnded);
+    return read;
+  };
+
+  const silent = readWhile(() => {});
+  assert.equal(silent.state, "blocked");
+  assert.match(silent.question, /^The glm worker stopped without a signal: it ended with exit code 0\. Its log: .*GH-24-p1\.log$/);
+
+  const question = git(root, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "blocked: GH-24-p1", "-m", "Which colour?");
+  assert.deepEqual(readWhile(() => git(root, "branch", blockedBranch("GH-24-p1"), question)), { state: "blocked", question: "Which colour?" });
+  git(root, "branch", "-D", blockedBranch("GH-24-p1"));
+
+  // A commit that the item does not have yet, so that the part is ready and not landed.
+  const work = git(root, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "work");
+  assert.deepEqual(readWhile(() => git(root, "branch", readyBranch("GH-24-p1"), work)), { state: "ready", commit: work });
 });
 
 test("a worker that another session started during the install is noticed, and the part can be started later", (t) => {
