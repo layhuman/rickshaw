@@ -1,6 +1,6 @@
 {
   "name": "rickshaw-cli",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "description": "A way of working for building software with LLM agents, for one person or a team.",
   "license": "MIT",
   "repository": {
