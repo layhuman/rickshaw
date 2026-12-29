@@ -32,7 +32,8 @@ A proposal is an idea that others should decide on. It lives in the same place, 
    - **Parked:** with the date or event that would reopen it.
    - **Rejected:** with the reason.
 4. Write it down when the discussion has settled, or earlier if others should comment. Keep it short: the status on the first line, then the problem, the options, and the decision with its reason. For several ideas at once, group them and ask which to explore; do not write a page for each.
-5. Record a decision that matters to later work where the project keeps its decisions, because agents look there.
+5. When you have written down a new idea, look at the others in the same place. List those that have been open for more than 14 days, which means that they are neither accepted, parked nor rejected, and ask the user once what to do with them: decide now, park, or leave open. For a file, the last date that `git log --follow --format=%as -- <file>` prints says when it was added. If it prints nothing, the file was never committed: use its own date. Change none of them without an answer, and go on with the new idea meanwhile.
+6. Record a decision that matters to later work where the project keeps its decisions, because agents look there.
 
 ## Experiment
 
@@ -65,4 +66,4 @@ Others can go on with the experiment meanwhile. Their later commits reach the it
 
 Record what was learned first. Then show the user what would be lost, and ask before deleting the worktree and the branch: `git worktree remove <folder>`, `git branch -D try/<name>`, and its copy on origin if it was pushed.
 
-<!-- Installed by rickshaw 0.21.0. Do not edit: changes are lost on upgrade. d1ba835e7e49 -->
+<!-- Installed by rickshaw 0.26.0. Do not edit: changes are lost on upgrade. f4d5c92b7c7a -->
