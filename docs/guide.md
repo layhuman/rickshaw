@@ -130,6 +130,10 @@ While one item is being built, you or an agent will notice other problems. They 
 
 There is one exception: if the current item cannot be finished without solving the problem, it belongs to that item. The lead then changes the plan, and you approve the change.
 
+### Does it need an item at all?
+
+Not if it is small, clear and not risky, such as a wrong label or a simple bug. Say "Change this directly, without an item". The agent makes the change on a small branch, checks it, shows it to you, and asks before it commits, unless your project's rules let it commit without asking. A change in behaviour also gets a fresh review. You approve the push and the merge as always. If the change turns out to be larger than it looked, the agent says so and suggests an item.
+
 ### Does it need an idea stage first?
 
 Usually not. It depends on what is still unclear:
@@ -158,7 +162,7 @@ You choose for each item, and you can switch at any time.
 
 The lead may not be the only one to review code it wrote itself, in live or in planned work. A fresh session, or a helper that the lead starts for this, reviews it before the push, with the `rickshaw-review` skill. The same goes for every risky change. Do not skip it.
 
-For a change of a few lines you may need no item at all. Your project's rules say how such changes are made. When it is finished, say "Open a pull request for this branch": the same questions and approvals follow as for an item.
+A small, clear change [may need no item at all](#does-it-need-an-item-at-all). When it is finished, say "Open a pull request for this branch": the same questions and approvals follow as for an item.
 
 ### Which worker
 
@@ -233,7 +237,7 @@ If the lead itself seems lost, ask it to commit its work and note where it is, a
 
 ## Ideas, experiments and releases
 
-**Ideas.** If you are not sure that something is worth building, say "I have an idea: ... What do you think?" The agent looks for reasons against it as well as for it, and recommends one of four things: build it, try it out, wait, or drop it. You decide, and it writes the decision down.
+**Ideas.** If you are not sure that something is worth building, say "I have an idea: ... What do you think?" The agent looks for reasons against it as well as for it, and recommends one of four things: build it, try it out, wait, or drop it. You decide, and it writes the decision down. When it adds a new idea, it also asks about those that have been open for more than 14 days, so that none is forgotten.
 
 **Experiments.** If you have to see something to judge it, say "Let's try whether we can read scanned PDFs." An experiment needs no item, no plan and no full tests, and it is never merged itself. If it is good, an item can continue from its code, and that item adds the tests and the review that were skipped. If it is not, you have learned that cheaply.
 

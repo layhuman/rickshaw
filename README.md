@@ -55,6 +55,7 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 | Setting | Meaning |
 | :--- | :--- |
 | `verify` | The command that checks a worker's changes. `{base}` becomes the commit the part started from; a command that checks everything does not need it |
+| `skipped` | A text that `verify` prints for a check it skipped, such as `SKIPPED`. A worker's part with such a line is still accepted, and the lead sees the line and runs that check. Upper and lower case count. Optional |
 | `install` | Prepares a new worktree. Optional |
 | `mainBranch` | `main` unless you say otherwise |
 | `itemsDir` | Where item files go: `docs/items` unless you say otherwise |
@@ -71,7 +72,7 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 
 **Several apps in one repository.** If they are deployed separately, give each item a label (a tag on YouTrack) for every app it changes, such as `app:web` or `app:api`. Then `rickshaw release Live <commit> --label app:web` changes only the items of that app. The beginning, up to the colon, is yours to choose, and other labels do not matter. An item with the labels of several apps has only one status, so Rickshaw lists it and does not change it. The same goes for an item without such a label. Move these with `rickshaw move` when it is true. On YouTrack, first share every such tag with the whole team, because a new tag is visible only to the person who made it. Rickshaw cannot see a colleague's private `app:api`, and would take the item for one of `app:web` alone. An item file has to be in the deployed commit, as always.
 
-To check a computer and the settings, run `rickshaw doctor` in the project. It looks at the tools and their versions, your git name and email, the settings, your access to the tracker and the workers' tools, and says how to fix what is missing. It changes nothing.
+To check a computer and the settings, run `rickshaw doctor` in the project. It looks at the tools and their versions, your git name and email, the settings, your access to the tracker and the workers' tools, and says how to fix what is missing. It also says when the project's skills are older than your command, and when skills of the project's own seem to repeat Rickshaw's. It changes nothing.
 
 On GitHub Projects, the order of the cards on the board is their priority.
 
@@ -229,6 +230,8 @@ Open a session in your project and say what you want:
 
 > Version 1.4 is live. Update the tracker.
 
+> Change the button text to "Save", without an item.
+
 > Review this branch.
 
 > Check the screens I changed.
@@ -242,6 +245,8 @@ Open a session in your project and say what you want:
 > Let's try whether we can read scanned PDFs.
 
 The lead takes it from there, and asks when it needs a decision or your approval. Risky changes, and code that the lead wrote itself, are reviewed by a fresh session or subagent with the `rickshaw-review` skill. You can ask for such a review of any change; do it in a session that did not write it. For a worker in another tool, the lead gives you a prompt to paste.
+
+A small change needs no item: the `rickshaw-edit` skill makes it on a small branch, checks it and shows it to you, and asks before it commits unless your project's rules say otherwise. If it is risky, unclear or large, it suggests an item.
 
 `rickshaw help` lists the commands. You rarely need them yourself. The [guide](docs/guide.md) goes through a whole day, and says what to do when a worker is stuck.
 

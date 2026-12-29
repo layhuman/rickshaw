@@ -208,6 +208,34 @@ test("skills that cannot be read do not stop the other checks", async (t) => {
   assert.match(out, /The settings can be used/);
 });
 
+test("doctor suggests an install when the project's skills are older than the command, and only then", async (t) => {
+  const { root, check } = setUp(t);
+  const lead = fs.readFileSync(path.join(root, LEAD), "utf8");
+  assert.deepEqual(having((await check()).out, "warning"), []);
+  write(root, LEAD, lead.replace(/Installed by rickshaw \S+\. Do/, "Installed by rickshaw 0.1.0. Do"));
+  const older = await check();
+  assert.equal(older.code, 0);
+  assert.equal(having(older.out, "warning").length, 1);
+  assert.match(having(older.out, "warning")[0], /skills are from Rickshaw 0\.1\.0, and yours is \d.*To fix: .*`rickshaw install` on a small branch/);
+  write(root, LEAD, lead.replace(/Installed by rickshaw \S+\. Do/, "Installed by rickshaw 99.0.0. Do"));
+  const newer = await check();
+  assert.equal(newer.code, 1);
+  assert.deepEqual(having(newer.out, "warning"), []);
+});
+
+test("doctor names the project's skills that seem to repeat Rickshaw's, and no others", async (t) => {
+  const { root, check } = setUp(t);
+  for (const name of ["add-module", "security-review", "floor-plan", "git-pull", "edit-invoice", "verify", "setup", "release"]) write(root, `.agents/skills/${name}/SKILL.md`, "mine");
+  write(root, ".agents/skills/plan/notes.md", "not a skill");
+  assert.deepEqual(having((await check()).out, "warning"), []);
+  for (const name of ["commit", "create-pull-requests", "roadmap-plan", "small-edit"]) write(root, `.agents/skills/${name}/SKILL.md`, "mine");
+  for (const name of ["commit", "Code_Review"]) write(root, `.claude/skills/${name}/SKILL.md`, "mine");
+  const { code, out } = await check();
+  assert.equal(code, 0);
+  assert.equal(having(out, "warning").length, 1);
+  assert.match(having(out, "warning")[0], /Rickshaw's: Code_Review, commit, create-pull-requests, roadmap-plan, small-edit\. .*To fix: .*rickshaw-setup/);
+});
+
 test("without usable settings, the sign-in to GitHub is still checked", async (t) => {
   const { root, check } = setUp(t, { signedIn: false });
   write(root, ".rickshaw/project.json", "{");

@@ -32,7 +32,7 @@ A project can name `maintainers` in `.rickshaw/project.json`. Everyone can propo
 | Needs a product, design or technical decision first | An item with the status Decide. Its text holds the question, the choices and your recommendation |
 | Too large for one pull request | Several items. Each leaves the main branch working. Name what an item depends on. They may need a plan: see "A plan for several items" |
 | An outcome that several items serve, such as "V1 runs on Azure" | A goal, with items under it: see "Goals" |
-| A small change the user wants right now | No item. Say so, and suggest making it directly in the way the project allows |
+| A small change the user wants right now | No item. Say so, and suggest the `rickshaw-edit` skill, which also says when a change is not small enough |
 
 An item is one pull request, not one commit: keep small related changes together in one item instead of splitting each commit into its own.
 

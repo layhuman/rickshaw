@@ -17,7 +17,7 @@ test("install adds the skills, a Claude Code wrapper for each, and leaves settin
   const result = rickshaw(root, "install");
   assert.equal(result.code, 0, result.err);
   assert.equal(fs.readFileSync(path.join(root, ".rickshaw/.gitignore"), "utf8"), "local.json\n");
-  for (const name of ["rickshaw-intake", "rickshaw-lead", "rickshaw-pr", "rickshaw-release", "rickshaw-review", "rickshaw-setup", "rickshaw-worker"]) {
+  for (const name of ["rickshaw-edit", "rickshaw-intake", "rickshaw-lead", "rickshaw-pr", "rickshaw-release", "rickshaw-review", "rickshaw-setup", "rickshaw-worker"]) {
     assert.match(fs.readFileSync(path.join(root, `.agents/skills/${name}/SKILL.md`), "utf8"), new RegExp(`^---\nname: ${name}\n`));
     assert.match(fs.readFileSync(path.join(root, `.claude/skills/${name}/SKILL.md`), "utf8"), new RegExp(`^---\nname: ${name}\n[\\s\\S]*\\.agents/skills/${name}/SKILL\\.md`));
   }
@@ -198,7 +198,7 @@ test("a failure part-way leaves whole files only, names what was written, and th
   fs.mkdirSync(draft);
   const failed = rickshaw(root, "install");
   assert.equal(failed.code, 1);
-  assert.match(failed.err, /stopped part-way[\s\S]*\d+ of 17 files were written:\n- \.agents[\s\S]*The others are as they were/);
+  assert.match(failed.err, /stopped part-way[\s\S]*\d+ of 19 files were written:\n- \.agents[\s\S]*The others are as they were/);
   assert.equal(read(root, LEAD), lead);
   assert.match(rickshaw(root, "install", "--force").err, /run `rickshaw install --force` again/);
   fs.rmSync(draft, { recursive: true });
@@ -378,7 +378,7 @@ test("a failure between the deletions says what was deleted, and the next instal
   fs.writeFileSync(hook, 'import fs from "node:fs";\nconst rm = fs.rmSync;\nfs.rmSync = (file, ...rest) => {\n  if (String(file).includes(".claude")) throw new Error("it is in use");\n  return rm(file, ...rest);\n};\n');
   const failed = spawnSync(process.execPath, ["--import", pathToFileURL(hook).href, fileURLToPath(new URL("../bin/rickshaw.mjs", import.meta.url)), "install"], { cwd: root, encoding: "utf8" });
   assert.equal(failed.status, 1);
-  assert.match(failed.stderr, /it is in use\n17 of 17 files were written[\s\S]*1 of 2 files of optional skills[^\n]*deleted:\n- \.agents\/skills\/rickshaw-ui-check\/SKILL\.md\n/);
+  assert.match(failed.stderr, /it is in use\n19 of 19 files were written[\s\S]*1 of 2 files of optional skills[^\n]*deleted:\n- \.agents\/skills\/rickshaw-ui-check\/SKILL\.md\n/);
   assert.ok(!exists(root, UI) && exists(root, UI_WRAPPER));
   assert.equal(rickshaw(root, "install").code, 0);
   assert.equal(exists(root, path.dirname(UI)) || exists(root, path.dirname(UI_WRAPPER)), false);
@@ -390,7 +390,7 @@ test("a failure before the deletions says that nothing was deleted, and the next
   fs.mkdirSync(draft);
   const failed = rickshaw(root, "install");
   assert.equal(failed.code, 1);
-  assert.match(failed.err, /\d+ of 17 files were written[\s\S]*0 of 2 files of optional skills that are no longer named were deleted\.[\s\S]*and deletes the rest/);
+  assert.match(failed.err, /\d+ of 19 files were written[\s\S]*0 of 2 files of optional skills that are no longer named were deleted\.[\s\S]*and deletes the rest/);
   assert.ok(exists(root, UI) && exists(root, UI_WRAPPER));
   fs.rmSync(draft, { recursive: true });
   assert.equal(rickshaw(root, "install").code, 0);

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { ITEM, commit, git, planSecond, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
 
 function work(root, part, file = `${part}.txt`) {
@@ -136,6 +137,142 @@ test("done refuses unfinished work and failing checks, then signals", (t) => {
   commit(tree, "fix");
   assert.equal(rickshaw(tree, "done").code, 0);
   assert.equal(git(root, "rev-parse", "ready/GH-24-p1"), git(tree, "rev-parse", "HEAD"));
+});
+
+/** A check that prints what the file `says` holds, and fails when `broken` exists. */
+const TALKING = "import fs from 'node:fs';\nif (fs.existsSync('says')) process.stdout.write(fs.readFileSync('says', 'utf8'));\nconsole.error('stderr SKIPPED too'.slice(fs.existsSync('says') ? 0 : 14));\nprocess.exitCode = fs.existsSync('broken') ? 1 : 0;\n";
+
+test("checks that were skipped are shown to the lead, and the part is still ready", (t) => {
+  const root = planned(t, { verify: "node talk.mjs", skipped: "SKIPPED" });
+  write(root, "talk.mjs", TALKING);
+  commit(root, "a check that talks");
+  rickshaw(root, "part", "24", "1");
+  const tree = treeOf(root, "GH-24-p1");
+  write(tree, "says", "ok 1\n\u001b[33mSKIPPED\u001b[0m browser\u0000 tests\nskipped in small letters\nSKIPPED at the end");
+  write(tree, "broken", "");
+  commit(tree, "work");
+  const refused = rickshaw(tree, "done");
+  assert.match(refused.err, /failed/);
+  assert.equal(refused.code, 1);
+  assert.doesNotMatch(rickshaw(root, "status", "24").out, /SKIPPED/);
+
+  git(tree, "rm", "-q", "broken");
+  commit(tree, "repair");
+  const done = rickshaw(tree, "done");
+  assert.equal(done.code, 0, done.err);
+  assert.match(done.err, /ok 1/);
+  assert.match(done.out, /skipped here[\s\S]*SKIPPED browser tests[\s\S]*is ready/);
+  assert.equal(git(root, "rev-parse", "ready/GH-24-p1"), git(tree, "rev-parse", "HEAD"));
+  for (const command of ["status", "wait"]) {
+    const { code, out } = rickshaw(root, command, "24");
+    assert.equal(code, 0);
+    assert.match(out, /GH-24-p1 {2}ready at \w{7}, but some checks were skipped/);
+    for (const line of ["SKIPPED browser tests", "SKIPPED at the end", "stderr SKIPPED too"]) assert.ok(out.split("\n").includes(`    ${line}`), line);
+    assert.doesNotMatch(out, /ok 1|small letters/);
+  }
+
+  // The next round starts without them, and a check that skips nothing leaves nothing behind.
+  const findings = path.join(path.dirname(root), "findings.md");
+  fs.writeFileSync(findings, "1. Again.");
+  assert.equal(rickshaw(root, "return", "GH-24-p1", findings).code, 0);
+  assert.doesNotMatch(rickshaw(root, "status", "24").out, /SKIPPED/);
+  git(root, "config", "branch.ready/GH-24-p1.description", "SKIPPED long ago");
+  git(tree, "rm", "-q", "says");
+  commit(tree, "no more skipping");
+  assert.equal(rickshaw(tree, "done").code, 0);
+  assert.match(rickshaw(root, "status", "24").out, /ready at \w{7}$/m);
+  assert.doesNotMatch(rickshaw(root, "status", "24").out, /SKIPPED/);
+});
+
+test("spaces in the mark of a skipped check count", (t) => {
+  const root = planned(t, { verify: "node talk.mjs", skipped: "  SKIPPED" });
+  write(root, "talk.mjs", TALKING);
+  commit(root, "a check that talks");
+  rickshaw(root, "part", "24", "1");
+  const tree = treeOf(root, "GH-24-p1");
+  write(tree, "says", "  SKIPPED browser\nNOT SKIPPED\n");
+  commit(tree, "work");
+  const { code, out } = rickshaw(tree, "done");
+  assert.equal(code, 0);
+  assert.match(out, /^ {4}SKIPPED browser$/m);
+  assert.doesNotMatch(out, /NOT SKIPPED/);
+});
+
+test("skipped checks are not shown any more once the part has landed", (t) => {
+  const root = planned(t, { verify: "node talk.mjs", skipped: "SKIPPED" });
+  write(root, "talk.mjs", TALKING);
+  commit(root, "a check that talks");
+  rickshaw(root, "part", "24", "1");
+  assert.equal(rickshaw(work(root, "GH-24-p1", "says"), "done").code, 0);
+  assert.match(rickshaw(root, "status", "24").out, /SKIPPED/);
+  git(root, "merge", "-q", "--no-ff", "ready/GH-24-p1");
+  assert.match(rickshaw(root, "status", "24").out, /landed at \w{7}$/m);
+  assert.doesNotMatch(rickshaw(root, "status", "24").out, /SKIPPED/);
+});
+
+test("if the skipped checks cannot be noted, done says that the part is not ready", (t) => {
+  const root = planned(t, { verify: "node talk.mjs", skipped: "SKIPPED" });
+  write(root, "talk.mjs", TALKING);
+  commit(root, "a check that talks");
+  rickshaw(root, "part", "24", "1");
+  const tree = work(root, "GH-24-p1", "says");
+  const lock = path.join(root, ".git/config.lock");
+  fs.writeFileSync(lock, "");
+  const failed = rickshaw(tree, "done");
+  assert.equal(failed.code, 1);
+  assert.match(failed.err, /checks passed, but GH-24-p1 is not marked as ready[\s\S]*could not lock[\s\S]*run `rickshaw done` again/);
+  assert.match(rickshaw(root, "status", "24").out, /running/);
+  fs.rmSync(lock);
+  assert.equal(rickshaw(tree, "done").code, 0);
+});
+
+test("the output of the check appears while it still runs", async (t) => {
+  const root = planned(t, { verify: "node slow.mjs", skipped: "SKIPPED" });
+  // It ends well only if somebody who saw its first line answers.
+  write(root, "slow.mjs", "import fs from 'node:fs';\nconsole.log('it has begun');\nfor (let i = 0; i < 200 && !fs.existsSync('../go'); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));\nprocess.exitCode = fs.existsSync('../go') ? 0 : 1;\n");
+  commit(root, "a slow check");
+  rickshaw(root, "part", "24", "1");
+  const tree = work(root, "GH-24-p1");
+  const child = spawn(process.execPath, [fileURLToPath(new URL("../bin/rickshaw.mjs", import.meta.url)), "done"], { cwd: tree });
+  let err = "";
+  child.stderr.on("data", (chunk) => {
+    err += chunk;
+    if (err.includes("it has begun")) fs.writeFileSync(path.join(path.dirname(tree), "go"), "");
+  });
+  assert.equal(await new Promise((resolve) => child.on("close", resolve)), 0, err);
+});
+
+test("many skipped checks are shortened, and without the setting nobody looks for them", (t) => {
+  const root = planned(t, { verify: "node talk.mjs", skipped: "SKIPPED" });
+  write(root, "talk.mjs", TALKING);
+  commit(root, "a check that talks");
+  rickshaw(root, "part", "24", "1");
+  const tree = treeOf(root, "GH-24-p1");
+  write(tree, "says", `${Array.from({ length: 30 }, (_, i) => `SKIPPED ${i} ${"x".repeat(300)}`).join("\n")}\n`);
+  commit(tree, "work");
+  assert.equal(rickshaw(tree, "done").code, 0);
+  const { out } = rickshaw(root, "status", "24");
+  assert.match(out, /\(and 11 more\)/);
+  assert.ok(out.split("\n").every((line) => line.length < 220));
+
+  const settings = path.join(tree, ".rickshaw/project.json");
+  const { skipped, ...others } = JSON.parse(fs.readFileSync(settings, "utf8"));
+  fs.writeFileSync(settings, JSON.stringify(others));
+  commit(tree, "without the setting");
+  assert.equal(rickshaw(tree, "done").code, 0);
+  assert.doesNotMatch(rickshaw(root, "status", "24").out, /SKIPPED/);
+});
+
+test("a program that the check leaves running does not hold up done", (t) => {
+  const root = planned(t, { verify: "node leave.mjs", skipped: "SKIPPED" });
+  write(root, "leave.mjs", "import { spawn } from 'node:child_process';\nspawn(process.execPath, ['-e', 'setTimeout(() => {}, 15000)'], { stdio: 'inherit', detached: true }).unref();\nconsole.log('SKIPPED one');\n");
+  commit(root, "a check that leaves something running");
+  rickshaw(root, "part", "24", "1");
+  const started = Date.now();
+  const done = rickshaw(work(root, "GH-24-p1"), "done");
+  assert.equal(done.code, 0, done.err);
+  assert.match(done.out, /SKIPPED one/);
+  assert.ok(Date.now() - started < 13_000);
 });
 
 test("the check is told where the part started", (t) => {

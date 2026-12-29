@@ -99,7 +99,7 @@ With `maintainers` in `.rickshaw/project.json`, everyone proposes work and only 
 
 An optional stage before there is an item; clear work skips it.
 
-- **An idea or proposal** is not committed work yet and is not in the tracker's list of items. It lives in `docs/ideas/` for one person, or in YouTrack articles or GitHub Discussions for a team, with its status on the first line.
+- **An idea or proposal** is not committed work yet and is not in the tracker's list of items. It lives in `docs/ideas/` for one person, or in YouTrack articles or GitHub Discussions for a team, with its status on the first line. Adding one is also when `rickshaw-idea` asks about ideas left open for more than 14 days.
 - **An experiment** is a branch `try/<name>` with its own worktree (`rickshaw try <name>`). It needs no plan, full tests or review because it is never merged directly.
 - **Turning an experiment into work:** `rickshaw start <ID> --from <name>` branches the item from the experiment's commits so good code is not rebuilt, and the item adds the missing tests, error handling and review. The item file records the experiment so `rickshaw finish` cleans it up unless it moved on.
 
@@ -154,7 +154,7 @@ A worker's brief gives the goal, allowed files, documents to update, an example 
 
 | Signal branch | Created by | Meaning |
 | :--- | :--- | :--- |
-| `ready/<part>` | `rickshaw done` (after running `verify`) | Finished and ready for review |
+| `ready/<part>` | `rickshaw done` (after running `verify`) | Finished and ready for review. If `verify` printed the text named by `skipped` in the settings, those lines are the branch's git description, and `status` and `wait` show them |
 | `blocked/<part>` | `rickshaw blocked "<question>"` | Needs an answer (stored in an empty commit's message) |
 
 `rickshaw wait` waits until all parts are ready, one is blocked, or `--timeout` expires (`--any` returns on the first ready part). If a lead session ends, a new session runs `rickshaw status <ID>` and continues.
@@ -179,7 +179,7 @@ The developer chooses for each item and can switch at any time:
 | Item file | Filled in before coding | Completed from the diff at the end |
 | Before merging | Verify and independent review | Verify and independent review |
 
-- **Small routine fixes** need no item: use a small branch and `rickshaw-pr`.
+- **Small routine fixes** need no item: use a small branch with `rickshaw-edit`, then `rickshaw-pr`. A change in behaviour still gets a fresh review.
 - **Risky areas** can be built in live mode; the fresh review still applies.
 - **Hotfixes** branch from the deployed commit with git, get the fastest available review, and merge back to `main`.
 
@@ -228,7 +228,7 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw finish <ID> [--delete-remote]` | After merge: marks `Merged`, removes worktrees/branches and fast-forwards local `main` |
 | `rickshaw release <Staged\|Live> <commit> [--label <app:name>] [--yes]` | Lists items contained in a commit and updates their status with `--yes`, if `releases` allows it. With `--label`, only items that have that label and no other with the same prefix; the others are listed (see [D-016](decisions.md)) |
 | `rickshaw install [--force]` | Installs/updates core skills, selected optional skills, `.rickshaw/documentation.md` and `.rickshaw/project.json` |
-| `rickshaw doctor` | Checks computer tools, settings, tracker access and worker tools without changing anything |
+| `rickshaw doctor` | Checks computer tools, settings, tracker access and worker tools, and warns of outdated skills and of project skills that seem to repeat Rickshaw's, without changing anything |
 
 **Newer releases.** `lib/update.mjs` fetches the latest version of `rickshaw-cli` from the npm registry (`https://registry.npmjs.org/rickshaw-cli/latest`, honoring `npm_config_registry`), at most once a day, in a detached process (the hidden command `look-for-update`), so no command waits for it. The next command prints what it found, on standard error. Both times are kept in the person's cache folder, outside the project (see [D-017](decisions.md)).
 
@@ -242,6 +242,7 @@ Core skills live in `skills/`; optional skills live in `optional-skills/` and ar
 | :--- | :--- | :--- |
 | `rickshaw-idea` | Core | Explore ideas and run experiments |
 | `rickshaw-intake` | Core | Turn new work into well-scoped tracker items and multi-item plans |
+| `rickshaw-edit` | Core | Make a small change without an item, up to a branch that is ready for its pull request |
 | `rickshaw-lead` | Core | Lead items from claim and plan through workers, review and finish |
 | `rickshaw-worker` | Core | Build, test, commit and signal one part in its worktree |
 | `rickshaw-review` | Core | Independent diff review against scope and project rules without editing |
