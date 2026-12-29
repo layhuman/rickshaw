@@ -154,7 +154,7 @@ A worker's brief gives the goal, allowed files, documents to update, an example 
 
 | Signal branch | Created by | Meaning |
 | :--- | :--- | :--- |
-| `ready/<part>` | `rickshaw done` (after running `verify`) | Finished and ready for review |
+| `ready/<part>` | `rickshaw done` (after running `verify`) | Finished and ready for review. If `verify` printed the text named by `skipped` in the settings, those lines are the branch's git description, and `status` and `wait` show them |
 | `blocked/<part>` | `rickshaw blocked "<question>"` | Needs an answer (stored in an empty commit's message) |
 
 `rickshaw wait` waits until all parts are ready, one is blocked, or `--timeout` expires (`--any` returns on the first ready part). If a lead session ends, a new session runs `rickshaw status <ID>` and continues.

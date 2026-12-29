@@ -25,6 +25,12 @@ test("columns must be a list of names", () => {
   for (const columns of [null, "Done"]) assert.throws(() => checkConfig({ ...SETTINGS, tracker: { ...SETTINGS.tracker, columns } }), /"tracker\.columns" must be/);
 });
 
+test("the mark of a skipped check must be a text", () => {
+  assert.equal(checkConfig(SETTINGS).skipped, null);
+  assert.equal(checkConfig({ ...SETTINGS, skipped: "SKIPPED" }).skipped, "SKIPPED");
+  for (const skipped of ["", " ", true, ["SKIPPED"], "<text>"]) assert.throws(() => checkConfig({ ...SETTINGS, skipped }), /"skipped" must be a text/, JSON.stringify(skipped));
+});
+
 test("optional skills must be a list of names that exist, and the message says which do", () => {
   assert.deepEqual(checkConfig(SETTINGS).skills, []);
   assert.deepEqual(checkConfig({ ...SETTINGS, skills: ["ui-check"] }).skills, ["ui-check"]);

@@ -63,6 +63,8 @@ A new project without tests needs one first. A `verify` command that checks noth
 
 If the command can compare with a commit, write `{base}` where that commit goes, as in `pnpm verify --base {base}`. A command that checks everything does not need it.
 
+If it skips checks where something is missing, such as a browser, and still passes, set `skipped` to a text that it prints for each of them and for nothing else, such as `SKIPPED`. A total such as "0 skipped" must not contain it. `rickshaw done` then shows those lines to the lead.
+
 ## 4. Install
 
 This computer needs Node 22, git 2.27 and the [GitHub CLI](https://cli.github.com) 2.31, or newer. [Joining a project](joining.md) explains the tools, the sign-in and the tokens. Install `rickshaw-cli` globally, not as a dependency of the project:

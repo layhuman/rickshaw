@@ -55,6 +55,7 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 | Setting | Meaning |
 | :--- | :--- |
 | `verify` | The command that checks a worker's changes. `{base}` becomes the commit the part started from; a command that checks everything does not need it |
+| `skipped` | A text that `verify` prints for a check it skipped, such as `SKIPPED`. A worker's part with such a line is still accepted, and the lead sees the line and runs that check. Upper and lower case count. Optional |
 | `install` | Prepares a new worktree. Optional |
 | `mainBranch` | `main` unless you say otherwise |
 | `itemsDir` | Where item files go: `docs/items` unless you say otherwise |
