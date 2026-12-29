@@ -71,7 +71,7 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 
 **Several apps in one repository.** If they are deployed separately, give each item a label (a tag on YouTrack) for every app it changes, such as `app:web` or `app:api`. Then `rickshaw release Live <commit> --label app:web` changes only the items of that app. The beginning, up to the colon, is yours to choose, and other labels do not matter. An item with the labels of several apps has only one status, so Rickshaw lists it and does not change it. The same goes for an item without such a label. Move these with `rickshaw move` when it is true. On YouTrack, first share every such tag with the whole team, because a new tag is visible only to the person who made it. Rickshaw cannot see a colleague's private `app:api`, and would take the item for one of `app:web` alone. An item file has to be in the deployed commit, as always.
 
-To check a computer and the settings, run `rickshaw doctor` in the project. It looks at the tools and their versions, your git name and email, the settings, your access to the tracker and the workers' tools, and says how to fix what is missing. It changes nothing.
+To check a computer and the settings, run `rickshaw doctor` in the project. It looks at the tools and their versions, your git name and email, the settings, your access to the tracker and the workers' tools, and says how to fix what is missing. It also says when the project's skills are older than your command, and when skills of the project's own seem to repeat Rickshaw's. It changes nothing.
 
 On GitHub Projects, the order of the cards on the board is their priority.
 

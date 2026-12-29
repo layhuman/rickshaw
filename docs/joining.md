@@ -78,7 +78,7 @@ cd <its folder>
 rickshaw doctor
 ```
 
-`rickshaw doctor` checks the tools, your sign-in, the settings and your access to the tracker. It changes nothing, and says how to fix what is missing. Repeat it until it reports no problem. A warning names something that you may not need. Do not run `rickshaw install`: the project has the skills already.
+`rickshaw doctor` checks the tools, your sign-in, the settings and your access to the tracker. It changes nothing, and says how to fix what is missing. Repeat it until it reports no problem. A warning names something that you may not need. Do not run `rickshaw install`: the project has the skills already. If doctor says that they are older than your command, tell the team; you can work with them as they are.
 
 Then follow the project's README to start the application, and run its checks once before you change anything. `verify` in `.rickshaw/project.json` names the command. If it contains `{base}`, it may check only what changed, and on a fresh clone it then runs nothing and passes. Use its option for everything, or put an older commit there, and look at what really ran. If the checks fail on a fresh clone, tell the team.
 

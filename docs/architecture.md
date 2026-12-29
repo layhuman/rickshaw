@@ -228,7 +228,7 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw finish <ID> [--delete-remote]` | After merge: marks `Merged`, removes worktrees/branches and fast-forwards local `main` |
 | `rickshaw release <Staged\|Live> <commit> [--label <app:name>] [--yes]` | Lists items contained in a commit and updates their status with `--yes`, if `releases` allows it. With `--label`, only items that have that label and no other with the same prefix; the others are listed (see [D-016](decisions.md)) |
 | `rickshaw install [--force]` | Installs/updates core skills, selected optional skills, `.rickshaw/documentation.md` and `.rickshaw/project.json` |
-| `rickshaw doctor` | Checks computer tools, settings, tracker access and worker tools without changing anything |
+| `rickshaw doctor` | Checks computer tools, settings, tracker access and worker tools, and warns of outdated skills and of project skills that seem to repeat Rickshaw's, without changing anything |
 
 **Newer releases.** `lib/update.mjs` fetches the latest version of `rickshaw-cli` from the npm registry (`https://registry.npmjs.org/rickshaw-cli/latest`, honoring `npm_config_registry`), at most once a day, in a detached process (the hidden command `look-for-update`), so no command waits for it. The next command prints what it found, on standard error. Both times are kept in the person's cache folder, outside the project (see [D-017](decisions.md)).
 
