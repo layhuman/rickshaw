@@ -162,7 +162,7 @@ You choose for each item, and you can switch at any time.
 
 The lead may not be the only one to review code it wrote itself, in live or in planned work. A fresh session, or a helper that the lead starts for this, reviews it before the push, with the `rickshaw-review` skill. The same goes for every risky change. Do not skip it.
 
-For a change of a few lines you may need no item at all. Your project's rules say how such changes are made. When it is finished, say "Open a pull request for this branch": the same questions and approvals follow as for an item.
+A small, clear change [may need no item at all](#does-it-need-an-item-at-all). When it is finished, say "Open a pull request for this branch": the same questions and approvals follow as for an item.
 
 ### Which worker
 

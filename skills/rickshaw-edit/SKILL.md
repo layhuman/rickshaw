@@ -11,7 +11,7 @@ The project's own rules (`AGENTS.md` and what it links) add to this skill and co
 
 ## 1. Is it small enough?
 
-Look at the code that the change touches, and run `rickshaw items`. Suggest an item instead, through the `rickshaw-intake` skill, if one of these is true:
+Look at the code that the change touches, and compare the change with `rickshaw items --all`, which also shows the work of others. Read likely matches with `rickshaw show <ID>`. Suggest an item instead, through the `rickshaw-intake` skill, if one of these is true:
 
 - it touches an area that the project's rules call risky, or the database schema;
 - it is not clear what the result should be, and a short question does not settle it;
@@ -33,6 +33,7 @@ If the user is already on a small branch for changes like this one, go on there.
 1. Make this change and nothing else. If you notice something else on the way, tell the user, and do not add it.
 2. If behaviour changes, add a test that fails without the change. Update the documents that the change makes untrue.
 3. Run the `verify` command from `.rickshaw/project.json`, with the commit that the branch started from in place of `{base}`. Some commands compare only what is committed: if yours does, run it again after the commit. Never weaken a check or a test to get past it.
+4. If a screen changed and `.agents/skills/rickshaw-ui-check/SKILL.md` exists, follow it too.
 
 ## 4. Show, and commit after a yes
 
@@ -44,7 +45,7 @@ If the user is already on a small branch for changes like this one, go on there.
 
 A change in behaviour, and whatever the project's rules say, needs a review by a fresh session or subagent with the `rickshaw-review` skill (`.agents/skills/rickshaw-review/SKILL.md`), because you wrote it yourself. Configuration counts as behaviour. So do rules and skills for agents. For several changes on one branch, one review at the end is enough.
 
-A correction of wording, spelling or formatting that changes no meaning needs none, unless the project's rules say otherwise. If you are not sure which it is, have it reviewed.
+A correction of wording, spelling or formatting that changes no meaning needs none, unless the project's rules say otherwise. That includes a text on a screen, such as the label of a button. A change of style, such as a colour or a spacing, needs none either if the user has seen the result. If you are not sure which it is, have it reviewed.
 
 ## 6. Several changes, and undoing one
 
