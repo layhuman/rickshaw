@@ -110,10 +110,40 @@ If the board has other names, do not rename anything yet. Match them by meaning 
 **GitHub Projects**
 
 - `owner` and `project` are in the address of the board: `github.com/orgs/<owner>/projects/<number>`, or `github.com/users/<owner>/projects/<number>`. For a new board: `gh project create --owner <owner> --title "<title>"`. That changes the tracker, so ask first.
-- The columns are the choices of the board's field "Status". The user edits them in the board's settings on the website, because you have no safe command for it. Do not replace the list through the API: cards can lose their status.
+- The columns are the choices of the board's field "Status". To rename or add some, either the user does it in the board's settings on the website, or you do it as described in [Rename or add columns on GitHub](#rename-or-add-columns-on-github), after a yes.
 - Ask the user to look at "Workflows" in the menu of the board, on the website. Some move a card or close an issue by themselves, for example when a pull request is merged or a card reaches Done. With Rickshaw, an issue stays open until it is Live, and only commands change a status. They should switch off those that do not fit.
 - An issue is an item only once it is on the board.
 - An issue with the label `goal` is a [goal](../README.md#goals), which groups its sub-issues. If the team already uses that label for something else, tell the user.
+
+#### Rename or add columns on GitHub
+
+GitHub replaces the whole list of columns with the one you send. A column sent with its ID keeps its cards, also under a new name. One that is sent without its ID, or left out, is deleted, and its cards lose their status. So:
+
+1. Show the user the old and the new names, and wait for a yes. Ask that nobody changes the board until you are finished.
+2. Save the board outside the repository: `gh project item-list <number> --owner <owner> --limit 1000 --format json`. Compare the number of items with its `totalCount`, and raise the limit if some are missing.
+3. Read the field's ID and the columns, and save them too. For a board of a user, write `user` in place of `organization`:
+
+   ```sh
+   gh api graphql -f query='{ organization(login: "<owner>") { projectV2(number: <number>) { field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name color description } } } } } }'
+   ```
+
+4. Write the request to a file outside the repository, such as `columns.json`. List **every** column in its order, with the `id`, `color` and `description` that you read, and change only names. Only a new column has no `id`:
+
+   ```json
+   {
+     "query": "mutation($field: ID!, $options: [ProjectV2SingleSelectFieldOptionInput!]!) { updateProjectV2Field(input: { fieldId: $field, singleSelectOptions: $options }) { projectV2Field { ... on ProjectV2SingleSelectField { options { id name } } } } }",
+     "variables": {
+       "field": "<ID of the field>",
+       "options": [
+         { "id": "<ID of Backlog>", "name": "Todo", "color": "GRAY", "description": "" },
+         { "name": "Merged", "color": "PURPLE", "description": "On the main branch, not released" }
+       ]
+     }
+   }
+   ```
+
+   Before you send it, check that every ID from step 3 is in it exactly once. Then run `gh api graphql --input columns.json`.
+5. Read the columns again: every old ID must still be there. Save the board again as in step 2, and compare each card by its `id`: its status must be the same as before, or the new name of it. If a card lost its status, tell the user, and set it again from the saved board.
 
 **YouTrack**
 
@@ -221,7 +251,7 @@ Do step 3 above. If the command hid failures, older notes that say "all checks p
 
 ### 2. Try one small item
 
-1. Do step 4 above, and connect the tracker as in step 5, by naming the board's present columns in the settings. If a column is missing, ask the user to add it, and write its future name in the settings. The trial needs Merged at the latest when it ends, because `rickshaw finish` sets it. Change nothing else on the board yet.
+1. Do step 4 above, and connect the tracker as in step 5, by naming the board's present columns in the settings. If a column is missing, ask the user to add it, or to let you [add it](#rename-or-add-columns-on-github), and write its future name in the settings. The trial needs Merged at the latest when it ends, because `rickshaw finish` sets it. Change nothing else on the board yet.
 
    A present column may hold another meaning, for example finished items in "In Review". The trial can use it all the same: its item stands among the others until the statuses are aligned. Say so in the trial's description, and do not use `rickshaw release` before that.
 2. Do not rewrite the rules yet. Agree with the user on one small item for the trial, and add one short passage to `AGENTS.md`. If the project's rules are in another file, put it there. For example:
@@ -239,7 +269,7 @@ Show the user a table: each old status, where it is used, and the Rickshaw statu
 
 **Save the tracker first,** outside the repository, with its own export or tool. `rickshaw items --all` is not enough: it shows no texts, and not the names of columns that Rickshaw does not know. For GitHub, `gh project item-list <number> --owner <owner> --limit 1000 --format json` has both. Compare the number of items with the board, and raise the limit if some are missing. Issues that are not on the board are not in it, so also save `gh issue list -R <owner/name> --state all --limit 1000 --json number,title,body,state,assignees`. For YouTrack, export the issues with their descriptions and states.
 
-After a yes, the columns are renamed or added: on GitHub only by the user, on the website, as in step 5 above; in YouTrack by the user, or by you if they approve that. In YouTrack, first check whether other projects use the same set of states: a change could affect them too. If so, only map the names in `tracker.columns`, or ask the user. On GitHub, the user now also looks at the board's "Workflows", if they have not yet. Bring `tracker.columns` up to date at the same time, and run `rickshaw doctor`.
+After a yes, the columns are renamed or added: on GitHub by the user on the website, or by you as in [step 5 above](#rename-or-add-columns-on-github); in YouTrack by the user, or by you if they approve that. In YouTrack, first check whether other projects use the same set of states: a change could affect them too. If so, only map the names in `tracker.columns`, or ask the user. On GitHub, the user now also looks at the board's "Workflows", if they have not yet. Bring `tracker.columns` up to date at the same time, and run `rickshaw doctor`.
 
 The old workflow is still in use, so correct in the same pull request the lines in its documents and skills that name a status you changed. Change nothing else there.
 
