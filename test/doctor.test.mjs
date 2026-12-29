@@ -225,15 +225,15 @@ test("doctor suggests an install when the project's skills are older than the co
 
 test("doctor names the project's skills that seem to repeat Rickshaw's, and no others", async (t) => {
   const { root, check } = setUp(t);
-  for (const name of ["add-module", "security-review", "floor-plan", "verify", "setup", "release"]) write(root, `.agents/skills/${name}/SKILL.md`, "mine");
+  for (const name of ["add-module", "security-review", "floor-plan", "git-pull", "verify", "setup", "release"]) write(root, `.agents/skills/${name}/SKILL.md`, "mine");
   write(root, ".agents/skills/plan/notes.md", "not a skill");
   assert.deepEqual(having((await check()).out, "warning"), []);
-  for (const name of ["commit", "roadmap-plan"]) write(root, `.agents/skills/${name}/SKILL.md`, "mine");
+  for (const name of ["commit", "create-pull-requests", "roadmap-plan"]) write(root, `.agents/skills/${name}/SKILL.md`, "mine");
   for (const name of ["commit", "Code_Review"]) write(root, `.claude/skills/${name}/SKILL.md`, "mine");
   const { code, out } = await check();
   assert.equal(code, 0);
   assert.equal(having(out, "warning").length, 1);
-  assert.match(having(out, "warning")[0], /Rickshaw's: Code_Review, commit, roadmap-plan\. .*To fix: .*rickshaw-setup/);
+  assert.match(having(out, "warning")[0], /Rickshaw's: Code_Review, commit, create-pull-requests, roadmap-plan\. .*To fix: .*rickshaw-setup/);
 });
 
 test("without usable settings, the sign-in to GitHub is still checked", async (t) => {
