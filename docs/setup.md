@@ -123,7 +123,7 @@ GitHub replaces the whole list of columns with the one you send. A column sent w
 
 1. Show the user the old and the new names, and wait for a yes. Ask that nobody changes the board until you are finished.
 2. Save the board outside the repository: `gh project item-list <number> --owner <owner> --limit 1000 --format json`. Compare the number of items with its `totalCount`, and raise the limit if some are missing.
-3. Read the field's ID and the columns, and save them too. For a board of a user, write `user` in place of `organization`:
+3. Read the field's ID and the columns, and save them too. On Windows, use PowerShell or Git Bash, because `cmd` does not understand these quotes. For a board of a user, write `user` in place of `organization`:
 
    ```sh
    gh api graphql -f owner=<owner> -F number=<number> -f name=Status -f query='query($owner: String!, $number: Int!, $name: String!) { organization(login: $owner) { projectV2(number: $number) { field(name: $name) { ... on ProjectV2SingleSelectField { id options { id name color description } } } } } }'
@@ -246,7 +246,7 @@ Do steps 1 and 2 above first. Look also for:
 
 - **every place that describes the old workflow:** rules, skills, `README.md`, contribution guides, templates, scripts and CI jobs that read the roadmap. Keep the list for the last step;
 - **what is under way now:** items in progress, open branches, uncommitted work, other sessions;
-- **the old skills that do the same as Rickshaw's.** They stay until step 5 of the move, and until then `rickshaw doctor` warns about them, which is expected;
+- **the old skills that do the same as Rickshaw's.** They stay until step 5 of the move, and until then `rickshaw doctor` may warn about those whose names it recognizes, which is expected;
 - **what the old workflow has and Rickshaw does not,** such as a skill for deployments. For small edits without an item, Rickshaw has `rickshaw-edit`. What is missing stays as it is until step 5 of the move, where the user decides about it.
 
 ### 1. Fix the check command
