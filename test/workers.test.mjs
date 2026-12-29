@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { ITEM, commit, git, planSecond, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
 
 function work(root, part, file = `${part}.txt`) {
@@ -147,7 +148,7 @@ test("checks that were skipped are shown to the lead, and the part is still read
   commit(root, "a check that talks");
   rickshaw(root, "part", "24", "1");
   const tree = treeOf(root, "GH-24-p1");
-  write(tree, "says", "ok 1\n\u001b[33mSKIPPED\u001b[0m browser tests\nskipped in small letters\nSKIPPED at the end");
+  write(tree, "says", "ok 1\n\u001b[33mSKIPPED\u001b[0m browser\u0000 tests\nskipped in small letters\nSKIPPED at the end");
   write(tree, "broken", "");
   commit(tree, "work");
   const refused = rickshaw(tree, "done");
@@ -181,6 +182,50 @@ test("checks that were skipped are shown to the lead, and the part is still read
   assert.equal(rickshaw(tree, "done").code, 0);
   assert.match(rickshaw(root, "status", "24").out, /ready at \w{7}$/m);
   assert.doesNotMatch(rickshaw(root, "status", "24").out, /SKIPPED/);
+});
+
+test("skipped checks are not shown any more once the part has landed", (t) => {
+  const root = planned(t, { verify: "node talk.mjs", skipped: "SKIPPED" });
+  write(root, "talk.mjs", TALKING);
+  commit(root, "a check that talks");
+  rickshaw(root, "part", "24", "1");
+  assert.equal(rickshaw(work(root, "GH-24-p1", "says"), "done").code, 0);
+  assert.match(rickshaw(root, "status", "24").out, /SKIPPED/);
+  git(root, "merge", "-q", "--no-ff", "ready/GH-24-p1");
+  assert.match(rickshaw(root, "status", "24").out, /landed at \w{7}$/m);
+  assert.doesNotMatch(rickshaw(root, "status", "24").out, /SKIPPED/);
+});
+
+test("if the skipped checks cannot be noted, done says that the part is not ready", (t) => {
+  const root = planned(t, { verify: "node talk.mjs", skipped: "SKIPPED" });
+  write(root, "talk.mjs", TALKING);
+  commit(root, "a check that talks");
+  rickshaw(root, "part", "24", "1");
+  const tree = work(root, "GH-24-p1", "says");
+  const lock = path.join(root, ".git/config.lock");
+  fs.writeFileSync(lock, "");
+  const failed = rickshaw(tree, "done");
+  assert.equal(failed.code, 1);
+  assert.match(failed.err, /checks passed, but GH-24-p1 is not marked as ready[\s\S]*could not lock[\s\S]*run `rickshaw done` again/);
+  assert.match(rickshaw(root, "status", "24").out, /running/);
+  fs.rmSync(lock);
+  assert.equal(rickshaw(tree, "done").code, 0);
+});
+
+test("the output of the check appears while it still runs", async (t) => {
+  const root = planned(t, { verify: "node slow.mjs", skipped: "SKIPPED" });
+  // It ends well only if somebody who saw its first line answers.
+  write(root, "slow.mjs", "import fs from 'node:fs';\nconsole.log('it has begun');\nfor (let i = 0; i < 200 && !fs.existsSync('../go'); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));\nprocess.exitCode = fs.existsSync('../go') ? 0 : 1;\n");
+  commit(root, "a slow check");
+  rickshaw(root, "part", "24", "1");
+  const tree = work(root, "GH-24-p1");
+  const child = spawn(process.execPath, [fileURLToPath(new URL("../bin/rickshaw.mjs", import.meta.url)), "done"], { cwd: tree });
+  let err = "";
+  child.stderr.on("data", (chunk) => {
+    err += chunk;
+    if (err.includes("it has begun")) fs.writeFileSync(path.join(path.dirname(tree), "go"), "");
+  });
+  assert.equal(await new Promise((resolve) => child.on("close", resolve)), 0, err);
 });
 
 test("many skipped checks are shortened, and without the setting nobody looks for them", (t) => {
