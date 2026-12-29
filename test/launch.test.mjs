@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { Git } from "../lib/git.mjs";
 import { familyOf, readRun, stopRun } from "../lib/launch.mjs";
-import { blockedBranch, readState, readyBranch } from "../lib/parts.mjs";
+import { blockedBranch, newRound, readState, readyBranch } from "../lib/parts.mjs";
 import { fakeTool, git, planSecond, planned, rickshaw, rickshawLater, treeOf, untilWorkersEnded, write } from "./helpers.mjs";
 
 const GLM = { tool: "kilo", model: "zai/glm-flash", commands: ["pnpm *"] };
@@ -301,6 +301,49 @@ test("a signal that a worker gives just before it ends is noticed", (t) => {
   // A commit that the item does not have yet, so that the part is ready and not landed.
   const work = git(root, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "work");
   assert.deepEqual(readWhile(() => git(root, "branch", readyBranch("GH-24-p1"), work)), { state: "ready", commit: work });
+});
+
+test("a part that is sent back never looks as if its worker stopped without a signal", (t) => {
+  const root = planned(t);
+  const project = Git.open(root);
+  const look = () => readState(project, "GH-24-link", "GH-24-p1");
+  // Looks at the part, as another process could, after every file and every branch that the new round deletes.
+  const lookDuring = (signal, commit) => {
+    git(root, "branch", signal, commit);
+    write(root, ".git/rickshaw/GH-24-p1.json", JSON.stringify({ pid: 2 ** 30, worker: "glm", started: "now", ended: "now", reason: "it ended with exit code 0", left: [] }));
+    const seen = [look()];
+    const { rmSync } = fs;
+    const { out } = project;
+    const mocks = [
+      t.mock.method(fs, "rmSync", (...args) => {
+        rmSync(...args);
+        seen.push(look());
+      }),
+      t.mock.method(project, "out", (...args) => {
+        const result = out.apply(project, args);
+        if (args[0] === "branch" && args[1] === "-D") seen.push(look());
+        return result;
+      }),
+    ];
+    newRound(project, "GH-24-p1");
+    for (const mock of mocks) mock.mock.restore();
+    assert.ok(mocks[0].mock.callCount() > 0);
+    assert.equal(project.branchCommit(signal), null);
+    assert.deepEqual(look(), { state: "running", run: null });
+    return seen;
+  };
+  const check = (seen, before) => {
+    assert.deepEqual(seen.at(-1), { state: "running", run: null });
+    for (const state of seen.slice(0, -1)) assert.deepEqual(state, before);
+  };
+
+  // A commit that the item does not have yet, so that the part is ready and not landed.
+  const work = git(root, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "work");
+  const question = git(root, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "blocked: GH-24-p1", "-m", "Which colour?");
+  const ready = lookDuring(readyBranch("GH-24-p1"), work);
+  const blocked = lookDuring(blockedBranch("GH-24-p1"), question);
+  check(ready, { state: "ready", commit: work });
+  check(blocked, { state: "blocked", question: "Which colour?" });
 });
 
 test("a worker that another session started during the install is noticed, and the part can be started later", (t) => {
