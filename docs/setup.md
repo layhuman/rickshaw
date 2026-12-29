@@ -124,7 +124,7 @@ GitHub replaces the whole list of columns with the one you send. A column sent w
 3. Read the field's ID and the columns, and save them too. For a board of a user, write `user` in place of `organization`:
 
    ```sh
-   gh api graphql -f query='{ organization(login: "<owner>") { projectV2(number: <number>) { field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name color description } } } } } }'
+   gh api graphql -f owner=<owner> -F number=<number> -f name=Status -f query='query($owner: String!, $number: Int!, $name: String!) { organization(login: $owner) { projectV2(number: $number) { field(name: $name) { ... on ProjectV2SingleSelectField { id options { id name color description } } } } } }'
    ```
 
 4. Write the request to a file outside the repository, such as `columns.json`. List **every** column in its order, with the `id`, `color` and `description` that you read, and change only names. Only a new column has no `id`:
@@ -144,6 +144,7 @@ GitHub replaces the whole list of columns with the one you send. A column sent w
 
    Before you send it, check that every ID from step 3 is in it exactly once. Then run `gh api graphql --input columns.json`.
 5. Read the columns again: every old ID must still be there. Save the board again as in step 2, and compare each card by its `id`: its status must be the same as before, or the new name of it. If a card lost its status, tell the user, and set it again from the saved board.
+6. If `tracker.columns` in the settings names a column that has a new name now, correct it at once, because commands that set this status fail until then. Leave out names that are the same as Rickshaw's. Then run `rickshaw doctor`.
 
 **YouTrack**
 
