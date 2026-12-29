@@ -19,6 +19,8 @@ The project's own rules (`AGENTS.md` and what it links) add to this skill and co
 
 A fresh reviewer is a new session or subagent that did not write any of the change. If you wrote some of it, say so and stop: do not review it quietly yourself. If you cannot start a subagent, ask the user to open a new session.
 
+One exception: a small change without an item, made with the `rickshaw-edit` skill, needs no review if it only corrects wording, spelling or formatting and changes no meaning. This does not apply in an area that the project's rules call risky, or if those rules ask for a review.
+
 This skill does not replace a review by a person that the project asks for.
 
 ## Ask for a review
@@ -82,4 +84,4 @@ This is for whoever asked for it:
 4. A fix is new code, so the table under "Who may review" applies to it as well. Give the reviewer the earlier findings and the commit that they were about. Only a correction of spelling or wording that changes no meaning needs no second look.
 5. With an item, write in its Outcome who reviewed, what was found, and what is left.
 
-<!-- Installed by rickshaw 0.21.0. Do not edit: changes are lost on upgrade. 528df7673e66 -->
+<!-- Installed by rickshaw 0.26.0. Do not edit: changes are lost on upgrade. a617a5d2d384 -->

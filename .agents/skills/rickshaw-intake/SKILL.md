@@ -32,7 +32,7 @@ A project can name `maintainers` in `.rickshaw/project.json`. Everyone can propo
 | Needs a product, design or technical decision first | An item with the status Decide. Its text holds the question, the choices and your recommendation |
 | Too large for one pull request | Several items. Each leaves the main branch working. Name what an item depends on. They may need a plan: see "A plan for several items" |
 | An outcome that several items serve, such as "V1 runs on Azure" | A goal, with items under it: see "Goals" |
-| A small change the user wants right now | No item. Say so, and suggest making it directly in the way the project allows |
+| A small change the user wants right now | No item. Say so, and suggest the `rickshaw-edit` skill, which also says when a change is not small enough |
 
 An item is one pull request, not one commit: keep small related changes together in one item instead of splitting each commit into its own.
 
@@ -82,4 +82,4 @@ The tracker may be public. Leave out passwords, customer data and anything else 
 
 Record the answer where the project keeps its decisions. Add it to the item's text with the tracker's own tool, without removing what others wrote. Then run `rickshaw move <ID> Todo`, or Dropped if it will not be built. If the project has maintainers, only they can do this, and an item in Decide may hold no question: it may only wait to be accepted. Acceptance is the user's decision, so never move an item out of Decide on your own.
 
-<!-- Installed by rickshaw 0.21.0. Do not edit: changes are lost on upgrade. f737888c4ab1 -->
+<!-- Installed by rickshaw 0.26.0. Do not edit: changes are lost on upgrade. 298a09bc697c -->

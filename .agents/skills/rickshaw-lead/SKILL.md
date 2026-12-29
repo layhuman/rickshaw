@@ -75,8 +75,9 @@ Then run `rickshaw wait <ID> --any` in the background and tell the user what you
 
 1. Read the whole diff: `git diff <item branch>...ready/<part>`. Read the commit messages too, `git log <item branch>..ready/<part>`: the worker names there what is unfinished, and documents that are no longer true. Note those in the item file and update them. Judge the code, not the worker's report. Check it as the `rickshaw-review` skill (`.agents/skills/rickshaw-review/SKILL.md`) says, with the brief as its scope. You may do this yourself, unless the part is risky or you wrote some of it: then a fresh session or subagent does it.
 2. If something is wrong, write a numbered list to a file outside the repository, run `rickshaw return <part> <file>` as in step 4, and pass on the prompt unless `--worker` started it. Do not fix the worker's code yourself, because you would then be reviewing your own work.
-3. If a part fails review twice, tell the user, and give it to a stronger model or take it over. To take it over, merge it with step 4 and fix it on the item branch. To drop it instead, remove its worktree and delete `<part>`, `ready/<part>` and `blocked/<part>`; ask first if it has work that is nowhere else.
-4. If it is right, merge it: `git merge --no-ff ready/<part>`. Then wait for the next part.
+3. If a part fails review twice, tell the user, and give it to a stronger model or take it over. To take it over, merge it with step 5 and fix it on the item branch. To drop it instead, remove its worktree and delete `<part>`, `ready/<part>` and `blocked/<part>`; ask first if it has work that is nowhere else.
+4. If `rickshaw status` or `rickshaw wait` says that checks were skipped for the part, run those yourself, on exactly its commit, before you merge it. If one fails, send the part back as in point 2. If you cannot run one either, tell the user, and name it in the Outcome as not confirmed.
+5. If it is right, merge it: `git merge --no-ff ready/<part>`. Then wait for the next part.
 
 ## 6. Test and hand over
 
@@ -97,4 +98,4 @@ When everything the user chose is finished, say so and suggest starting the next
 
 Suggest only items that are already in Todo, as `rickshaw items` shows them. Never suggest one that you proposed yourself, whatever its status: name it as a proposal, and leave it to the user, or to a maintainer if the project has them, to accept it and give it a place.
 
-<!-- Installed by rickshaw 0.21.0. Do not edit: changes are lost on upgrade. 610b0a43a816 -->
+<!-- Installed by rickshaw 0.26.0. Do not edit: changes are lost on upgrade. 1e7bf238aa63 -->
