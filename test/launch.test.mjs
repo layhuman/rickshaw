@@ -234,6 +234,37 @@ test("a worker's state that is being written at this moment is read again, and a
   assert.throws(() => readRun(project, "GH-24-p1"), /GH-24-p1\.json cannot be read[\s\S]*delete the file[\s\S]*rickshaw blocked/);
 });
 
+test("a worker that ends while its state is read is reported with the real reason", (t) => {
+  const root = planned(t);
+  const file = path.join(root, ".git/rickshaw/GH-24-p1.json");
+  const project = Git.open(root);
+  const lost = { pid: 2 ** 30, worker: "glm", started: "now" };
+  const kill = process.kill;
+  // Changes the state after it was read, and before the process is looked at.
+  const readWhile = (change) => {
+    write(root, ".git/rickshaw/GH-24-p1.json", JSON.stringify(lost));
+    let isChanged = false;
+    const mock = t.mock.method(process, "kill", (...args) => {
+      if (!isChanged) change();
+      isChanged = true;
+      return kill.apply(process, args);
+    });
+    const run = readRun(project, "GH-24-p1");
+    mock.mock.restore();
+    assert.ok(isChanged);
+    return run;
+  };
+
+  const ended = readWhile(() => fs.writeFileSync(file, JSON.stringify({ ...lost, ended: "now", reason: "it ended with exit code 7", left: [] })));
+  assert.deepEqual([ended.alive, ended.reason], [false, "it ended with exit code 7"]);
+  assert.equal(readWhile(() => fs.rmSync(file)), null);
+  const again = readWhile(() => fs.writeFileSync(file, JSON.stringify({ ...lost, pid: process.pid, started: "later" })));
+  assert.deepEqual([again.alive, again.started], [true, "later"]);
+  // Nobody wrote an end, so the process that watched the worker was ended itself.
+  const interrupted = readWhile(() => {});
+  assert.deepEqual([interrupted.alive, interrupted.reason], [false, "it was interrupted"]);
+});
+
 test("a worker that another session started during the install is noticed, and the part can be started later", (t) => {
   fakeTool(t, "kilo", 'rickshaw("blocked", "begun");');
   const root = planned(t, { ...settings(), install: "node ../install.mjs" });
