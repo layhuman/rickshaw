@@ -99,7 +99,7 @@ With `maintainers` in `.rickshaw/project.json`, everyone proposes work and only 
 
 An optional stage before there is an item; clear work skips it.
 
-- **An idea or proposal** is not committed work yet and is not in the tracker's list of items. It lives in `docs/ideas/` for one person, or in YouTrack articles or GitHub Discussions for a team, with its status on the first line.
+- **An idea or proposal** is not committed work yet and is not in the tracker's list of items. It lives in `docs/ideas/` for one person, or in YouTrack articles or GitHub Discussions for a team, with its status on the first line. Adding one is also when `rickshaw-idea` asks about ideas left open for more than 14 days.
 - **An experiment** is a branch `try/<name>` with its own worktree (`rickshaw try <name>`). It needs no plan, full tests or review because it is never merged directly.
 - **Turning an experiment into work:** `rickshaw start <ID> --from <name>` branches the item from the experiment's commits so good code is not rebuilt, and the item adds the missing tests, error handling and review. The item file records the experiment so `rickshaw finish` cleans it up unless it moved on.
 

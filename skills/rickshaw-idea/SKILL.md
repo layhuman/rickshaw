@@ -32,7 +32,8 @@ A proposal is an idea that others should decide on. It lives in the same place, 
    - **Parked:** with the date or event that would reopen it.
    - **Rejected:** with the reason.
 4. Write it down when the discussion has settled, or earlier if others should comment. Keep it short: the status on the first line, then the problem, the options, and the decision with its reason. For several ideas at once, group them and ask which to explore; do not write a page for each.
-5. Record a decision that matters to later work where the project keeps its decisions, because agents look there.
+5. When you have written down a new idea, look at the others in the same place. List those that have been open for more than 14 days, which means that they are neither accepted, parked nor rejected, and ask the user once what to do with them: decide now, park, or leave open. For a file, `git log --diff-filter=A --format=%as -- <file>` says when it was added. Change none of them without an answer.
+6. Record a decision that matters to later work where the project keeps its decisions, because agents look there.
 
 ## Experiment
 

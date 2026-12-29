@@ -233,7 +233,7 @@ If the lead itself seems lost, ask it to commit its work and note where it is, a
 
 ## Ideas, experiments and releases
 
-**Ideas.** If you are not sure that something is worth building, say "I have an idea: ... What do you think?" The agent looks for reasons against it as well as for it, and recommends one of four things: build it, try it out, wait, or drop it. You decide, and it writes the decision down.
+**Ideas.** If you are not sure that something is worth building, say "I have an idea: ... What do you think?" The agent looks for reasons against it as well as for it, and recommends one of four things: build it, try it out, wait, or drop it. You decide, and it writes the decision down. When it adds a new idea, it also asks about those that have been open for more than 14 days, so that none is forgotten.
 
 **Experiments.** If you have to see something to judge it, say "Let's try whether we can read scanned PDFs." An experiment needs no item, no plan and no full tests, and it is never merged itself. If it is good, an item can continue from its code, and that item adds the tests and the review that were skipped. If it is not, you have learned that cheaply.
 
