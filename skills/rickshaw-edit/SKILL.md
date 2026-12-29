@@ -45,7 +45,7 @@ If the user is already on a small branch for changes like this one, go on there.
 
 A change in behaviour, and whatever the project's rules say, needs a review by a fresh session or subagent with the `rickshaw-review` skill (`.agents/skills/rickshaw-review/SKILL.md`), because you wrote it yourself. Configuration counts as behaviour. So do rules and skills for agents. For several changes on one branch, one review at the end is enough.
 
-A correction of wording, spelling or formatting that changes no meaning needs none, unless the project's rules say otherwise. That includes a text on a screen, such as the label of a button. A change of style, such as a colour or a spacing, needs none either if the user has seen the result. If you are not sure which it is, have it reviewed.
+A correction of wording, spelling or formatting that changes no meaning needs none, unless the project's rules say otherwise. That includes a text on a screen, such as the label of a button. In an area that the project's rules call risky, every change needs a review, also a correction of wording. If you are not sure which it is, have it reviewed.
 
 ## 6. Several changes, and undoing one
 
