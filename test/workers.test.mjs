@@ -184,6 +184,20 @@ test("checks that were skipped are shown to the lead, and the part is still read
   assert.doesNotMatch(rickshaw(root, "status", "24").out, /SKIPPED/);
 });
 
+test("spaces in the mark of a skipped check count", (t) => {
+  const root = planned(t, { verify: "node talk.mjs", skipped: "  SKIPPED" });
+  write(root, "talk.mjs", TALKING);
+  commit(root, "a check that talks");
+  rickshaw(root, "part", "24", "1");
+  const tree = treeOf(root, "GH-24-p1");
+  write(tree, "says", "  SKIPPED browser\nNOT SKIPPED\n");
+  commit(tree, "work");
+  const { code, out } = rickshaw(tree, "done");
+  assert.equal(code, 0);
+  assert.match(out, /^ {4}SKIPPED browser$/m);
+  assert.doesNotMatch(out, /NOT SKIPPED/);
+});
+
 test("skipped checks are not shown any more once the part has landed", (t) => {
   const root = planned(t, { verify: "node talk.mjs", skipped: "SKIPPED" });
   write(root, "talk.mjs", TALKING);
