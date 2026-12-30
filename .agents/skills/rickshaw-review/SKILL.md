@@ -84,4 +84,4 @@ This is for whoever asked for it:
 4. A fix is new code, so the table under "Who may review" applies to it as well. Give the reviewer the earlier findings and the commit that they were about. Only a correction of spelling or wording that changes no meaning needs no second look.
 5. With an item, write in its Outcome who reviewed, what was found, and what is left.
 
-<!-- Installed by rickshaw 0.26.0. Do not edit: changes are lost on upgrade. a617a5d2d384 -->
+<!-- Installed by rickshaw 0.26.3. Do not edit: changes are lost on upgrade. a617a5d2d384 -->

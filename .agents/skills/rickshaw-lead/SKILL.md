@@ -98,4 +98,4 @@ When everything the user chose is finished, say so and suggest starting the next
 
 Suggest only items that are already in Todo, as `rickshaw items` shows them. Never suggest one that you proposed yourself, whatever its status: name it as a proposal, and leave it to the user, or to a maintainer if the project has them, to accept it and give it a place.
 
-<!-- Installed by rickshaw 0.26.0. Do not edit: changes are lost on upgrade. 1e7bf238aa63 -->
+<!-- Installed by rickshaw 0.26.3. Do not edit: changes are lost on upgrade. 1e7bf238aa63 -->

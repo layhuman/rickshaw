@@ -5,4 +5,4 @@ description: Update the tracker after a deployment, so that every item in it sho
 
 Read `.agents/skills/rickshaw-release/SKILL.md` and follow it exactly.
 
-<!-- Installed by rickshaw 0.26.0. Do not edit: changes are lost on upgrade. 9464752ad8bf -->
+<!-- Installed by rickshaw 0.26.3. Do not edit: changes are lost on upgrade. 9464752ad8bf -->
