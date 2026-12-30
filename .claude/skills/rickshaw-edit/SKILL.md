@@ -5,4 +5,4 @@ description: Make a small change directly, without an item in the tracker - on a
 
 Read `.agents/skills/rickshaw-edit/SKILL.md` and follow it exactly.
 
-<!-- Installed by rickshaw 0.26.0. Do not edit: changes are lost on upgrade. 1b32c0288fff -->
+<!-- Installed by rickshaw 0.26.3. Do not edit: changes are lost on upgrade. 1b32c0288fff -->
