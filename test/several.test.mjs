@@ -474,3 +474,93 @@ test("finish completes the rest if a folder is in use, and says what is left", {
   assert.deepEqual(branches(root), [FIRST, "main"]);
   assert.ok(fs.existsSync(tree));
 });
+
+test("return keeps the signal of a part if it has to refuse, and a mistake in another setting does not matter", (t) => {
+  const root = planned(t);
+  assert.equal(rickshaw(root, "part", "24", "1").code, 0);
+  const part = treeOf(root, "GH-24-p1");
+  assert.equal(rickshaw(part, "blocked", "Which one?").code, 0);
+  const settings = JSON.parse(fs.readFileSync(path.join(root, ".rickshaw/project.json"), "utf8"));
+  write(root, "../answer.md", "Yes.\n");
+  const withSettings = (change) => {
+    git(root, "switch", "-q", "GH-24-link");
+    write(root, ".rickshaw/project.json", JSON.stringify({ ...settings, ...change }));
+    commit(root, "settings");
+    git(root, "switch", "-q", "main");
+  };
+  withSettings({ install: 7 });
+  assert.match(rickshaw(root, "return", "GH-24-p1", "../answer.md").err, /"install" must be a command/);
+  assert.match(rickshaw(root, "status", "24").out, /blocked: Which one\?/);
+  withSettings({ somethingNew: true });
+  const { code, err } = rickshaw(root, "return", "GH-24-p1", "../answer.md");
+  assert.equal(code, 0, err);
+});
+
+test("a failed claim in start --resume leaves no worktree, and a branch only if it was here", (t) => {
+  const { root, tree, tracker, context } = busy(t);
+  start(["2"], context());
+  commit(tree, "plan");
+  const origin = path.join(path.dirname(root), "origin.git");
+  git(root, "clone", "-q", "--bare", root, origin);
+  git(root, "remote", "add", "origin", origin);
+  git(root, "fetch", "-q");
+  git(root, "worktree", "remove", tree);
+  tracker.release("GH-2");
+  const { claim } = tracker;
+  for (const isHere of [true, false]) {
+    if (!isHere) git(root, "branch", "-q", "-D", SECOND);
+    const before = state(root);
+    tracker.claim = () => {
+      throw new Error("no connection");
+    };
+    assert.throws(() => start(["2", "--resume"], context()), /no connection/);
+    assert.deepEqual(state(root), before);
+    assert.equal(fs.existsSync(tree), false);
+  }
+  tracker.claim = claim;
+  start(["2", "--resume"], context());
+  assert.equal(git(tree, "branch", "--show-current"), SECOND);
+});
+
+test("start never deletes a branch that another session made in the meantime", (t) => {
+  const { root, context } = busy(t);
+  const { git: real, ...rest } = context();
+  const theirs = git(root, "commit-tree", "main^{tree}", "-p", "main", "-m", "theirs");
+  const late = Object.create(real, { run: { value: (args, options) => {
+    if (args[0] === "worktree" && args[1] === "add") git(root, "branch", SECOND, theirs);
+    return real.run(args, options);
+  } } });
+  assert.throws(() => start(["2"], { ...rest, git: late }), /already exists/);
+  assert.equal(git(root, "rev-parse", SECOND), theirs);
+});
+
+test("finish refuses changes that git was told to hide, and accepts marked files without any", (t) => {
+  for (const mark of ["skip-worktree", "assume-unchanged"]) {
+    const setup = merged(t);
+    const { tree, context } = setup;
+    git(tree, "update-index", `--${mark}`, "check.mjs");
+    const original = fs.readFileSync(path.join(tree, "check.mjs"));
+    write(tree, "check.mjs", "mine");
+    assert.match(refused(setup, { args: ["2", "--delete-ignored"] }), /told not to look at[\s\S]* {4}check\.mjs/);
+    assert.equal(fs.readFileSync(path.join(tree, "check.mjs"), "utf8"), "mine");
+    fs.writeFileSync(path.join(tree, "check.mjs"), original);
+    finish(["2"], context());
+    assert.equal(fs.existsSync(tree), false);
+  }
+});
+
+test("finish deletes the branches even if the folder of the worktrees is a link", (t) => {
+  const { root, tree, tracker, context } = busy(t);
+  const elsewhere = path.join(path.dirname(root), "disk");
+  fs.mkdirSync(elsewhere);
+  fs.symlinkSync(elsewhere, path.dirname(tree), "junction");
+  start(["2"], context());
+  const file = path.join(tree, "docs/items/GH-2.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  commit(tree, "GH-2");
+  git(root, "branch", "-f", "main", SECOND);
+  finish(["2"], context());
+  assert.equal(tracker.get("GH-2").status, "Merged");
+  assert.deepEqual(branches(root), [FIRST, "main"]);
+  assert.equal(fs.existsSync(tree), false);
+});
