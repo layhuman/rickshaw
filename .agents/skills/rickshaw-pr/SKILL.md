@@ -11,6 +11,8 @@ The project's own rules (`AGENTS.md` and what it links) add to this skill and co
 
 A small change without an item, made with the `rickshaw-edit` skill, works in the same way. Leave out what is about items, the tracker and `Refs`. If the change turns out to be large or risky, tell the user and suggest an item.
 
+Work in the checkout that has the branch. For an item, that may be a worktree of its own: `git worktree list` shows it. The git commands below act on the branch of the folder they run in, so check it first with `git branch --show-current`, or name the folder with `git -C <folder>`.
+
 ## What needs approval
 
 | What | Approval |
@@ -93,4 +95,4 @@ Keep answers short and factual. Leave it to the reviewer to mark a comment as re
 5. If CI also runs on the main branch, watch it there in the background. Take the full merge commit from `gh pr view <number> --json mergeCommit`, find the run with `gh run list --branch <main branch> --commit <merge commit>`, then `gh run watch <run> --exit-status`. An empty list just after the merge can mean that CI has not started: wait a little and look again. If it fails, tell the user at once, and fix that before any other work. The fix is a new branch with its own approval.
 6. With an item, go on with the lead skill, which cleans up. Without one, ask whether to delete the branch, here and on origin. Before you do, check that the pull request is merged, and that its `headRefOid` is the last commit of the branch here, and on origin if it still exists there.
 
-<!-- Installed by rickshaw 0.26.3. Do not edit: changes are lost on upgrade. b91a1cbbe728 -->
+<!-- Installed by rickshaw 0.27.0. Do not edit: changes are lost on upgrade. b4e5485e13c5 -->

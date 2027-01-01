@@ -66,4 +66,4 @@ Others can go on with the experiment meanwhile. Their later commits reach the it
 
 Record what was learned first. Then show the user what would be lost, and ask before deleting the worktree and the branch: `git worktree remove <folder>`, `git branch -D try/<name>`, and its copy on origin if it was pushed.
 
-<!-- Installed by rickshaw 0.26.3. Do not edit: changes are lost on upgrade. f4d5c92b7c7a -->
+<!-- Installed by rickshaw 0.27.0. Do not edit: changes are lost on upgrade. f4d5c92b7c7a -->

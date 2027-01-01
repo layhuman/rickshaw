@@ -57,4 +57,4 @@ To undo one that is committed, use `git revert <commit>`: the others stay, and s
 
 When the user has no more changes, follow the `rickshaw-pr` skill (`.agents/skills/rickshaw-pr/SKILL.md`). It asks before the push and before the merge. Without a remote, ask before you merge the branch into the main branch.
 
-<!-- Installed by rickshaw 0.26.3. Do not edit: changes are lost on upgrade. 27b20b5116c5 -->
+<!-- Installed by rickshaw 0.27.0. Do not edit: changes are lost on upgrade. 27b20b5116c5 -->
