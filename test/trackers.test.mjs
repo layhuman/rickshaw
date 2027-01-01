@@ -20,9 +20,15 @@ function github(columns = {}) {
 
 const RENAMED = { "In Review": "Done (not deployed)", Merged: "Staged", Staged: "Merged" };
 
-trackerContract("fake tracker", fakeTracker);
+trackerContract("fake tracker", fakeTracker, { hasComments: true });
 trackerContract("GitHub Projects", github);
 trackerContract("GitHub Projects with renamed columns", () => github(RENAMED));
+
+test("GitHub Projects returns an empty comment list until GitHub comments are added", () => {
+  const { tracker, seed } = github();
+  const id = seed({ title: "No comments yet" });
+  assert.deepEqual(tracker.comments(id), []);
+});
 
 test("a column that the project uses for another status is not taken for its own name", () => {
   const { tracker, fake } = github({ Merged: "Staged" });
