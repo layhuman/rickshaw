@@ -299,3 +299,22 @@ test("YouTrack: comments paginate across deleted entries, sort chronologically, 
   assert.throws(() => tracker.comments("WEB-999"), /WEB-999 does not exist, or you may not see it/);
   assert.ok(fake.calls.every(([method]) => method === "GET"));
 });
+
+test("YouTrack: comments without a usable date do not upset the order, and come last", () => {
+  const { tracker, fake } = make();
+  const id = fake.add({
+    title: "Mixed dates",
+    comments: [
+      { author: "ana", created: Date.UTC(2026, 11, 31), text: "Later." },
+      { author: "ben", created: null, text: "No date." },
+      { author: "cem", created: -1e20, text: "Out of range." },
+      { author: "dee", created: Date.UTC(2026, 11, 29), text: "Earlier." },
+    ],
+  });
+  assert.deepEqual(tracker.comments(id), [
+    { author: "dee", created: "2026-12-29", text: "Earlier." },
+    { author: "ana", created: "2026-12-31", text: "Later." },
+    { author: "ben", created: "", text: "No date." },
+    { author: "cem", created: "", text: "Out of range." },
+  ]);
+});
