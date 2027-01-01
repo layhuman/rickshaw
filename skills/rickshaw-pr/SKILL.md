@@ -11,6 +11,8 @@ The project's own rules (`AGENTS.md` and what it links) add to this skill and co
 
 A small change without an item, made with the `rickshaw-edit` skill, works in the same way. Leave out what is about items, the tracker and `Refs`. If the change turns out to be large or risky, tell the user and suggest an item.
 
+Work in the checkout that has the branch. For an item, that may be a worktree of its own: `git worktree list` shows it. The git commands below act on the branch of the folder they run in, so check it first with `git branch --show-current`, or name the folder with `git -C <folder>`.
+
 ## What needs approval
 
 | What | Approval |

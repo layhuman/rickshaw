@@ -55,7 +55,19 @@ You work on a web shop. Open a session of your agent tool in the project and say
 
 **Next.** Start the next item in a new session. A fresh session works better than a long one. The lead suggests only items that are already in Todo, never something it proposed itself. The main branch on your computer is brought up to date when an item is finished. If that was not possible, the lead tells you why and what to do.
 
-**If you stop half-way,** first ask the lead to commit its work (saying in the message that it is unfinished) and write down anything the next session must know. A new session cannot continue while there are uncommitted changes. Tomorrow, say "Continue GH-24". The new lead reads the item file and the state of the parts.
+**If you stop half-way,** first ask the lead to commit its work (saying in the message that it is unfinished) and write down anything the next session must know. If there are uncommitted changes, a new session tells you about them and should ask before it does anything with them. Tomorrow, say "Continue GH-24". The new lead reads the item file and the state of the parts.
+
+### Two items at once
+
+While one item waits for workers, a review or you, the same lead can work on another that has nothing to do with it. Say "Lead GH-31 too". You need no second session and no second copy of the project.
+
+- **Each item has its own folder.** The first stays where it is. The next one gets a folder beside the project, and the lead tells you which. To see where everything is, run `rickshaw lead`.
+- **Try one at a time.** Run the application from the folder of the item you want to see, and stop it before you start it for the other. Both use the same local database and services, if you have any.
+- **Say which item you mean.** Each has its own plan, its own approvals and its own pull request. A yes for one is not a yes for the other.
+- **Your agent tool may ask for permission** each time the lead works in the other folder. Allow the folder of the worktrees once: in Claude Code, with `/add-dir`.
+- **When one is finished,** its folder is removed. The lead first asks whether you need anything in it that git does not keep, such as settings or a local database.
+
+Two are usually enough, because each needs your decisions. Items that change the same files are better done one after the other.
 
 ### In a team
 
@@ -247,6 +259,6 @@ If the lead itself seems lost, ask it to commit its work and note where it is, a
 
 1. Spend your time on the item and the plan. That is where you save the most.
 2. Try the result yourself before you approve the push.
-3. Have one lead at a time, and talk to the lead, not to the workers.
+3. Have one lead at a time, also for several items, and talk to the lead, not to the workers.
 4. Say when you have merged and when you have released. Nothing notices it for you.
-5. Start each item in a new session.
+5. Start each item in a new session, unless two are to be under way at once.

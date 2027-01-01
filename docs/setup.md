@@ -85,7 +85,7 @@ It adds the `rickshaw-*` skills in `.agents/skills/` and `.claude/skills/`, a do
 Fill in `.rickshaw/project.json`. The [README](../README.md#set-up) explains every setting. Unknown settings are refused, except inside `tracker`: a misspelled `columns` there is ignored without a word, so check it yourself.
 
 - `verify` is the command from step 3.
-- `install` prepares a new worktree. Try it in a fresh worktree or clone, because files that git ignores are not there: `.env`, generated files, and sometimes source that is ignored by mistake. Leave the line out if nothing is needed.
+- `install` prepares a new worktree. Try it in a fresh worktree or clone, because files that git ignores are not there: `.env`, generated files, and sometimes source that is ignored by mistake. Leave the line out if nothing is needed. Do not let it copy `.env` or other secrets: it also runs in the worktrees of workers, which could then read them. If the application needs such files, name them in `AGENTS.md` instead. An item can have a worktree of its own, and its lead then asks the user before copying them there.
 - `mainBranch` is the real name, if it is not `main`.
 - `maintainers` and `releases` only if the user chose them in step 2.
 - Leave `workers` and `skills` out for now. They can be added at any time.

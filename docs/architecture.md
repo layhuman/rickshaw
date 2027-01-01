@@ -124,7 +124,7 @@ Commands talk to trackers only through the adapter interface in `lib/trackers/in
 
 ### The lead
 
-Each developer has one lead session at a time (see [D-009](decisions.md)) in an agent tool that reads the installed skills. `rickshaw start` records the session in `rickshaw-lead.json`, in the `.git` folder that all worktrees share, with the time, the folder, and every item that was started here and is not finished. The newest session wins. `part`, `return`, `stop` and `finish` refuse a session that was replaced, and `rickshaw lead --take` takes the lead back (see [D-018](decisions.md)).
+Each developer has one lead session at a time (see [D-009](decisions.md)) in an agent tool that reads the installed skills. `rickshaw start` records the session in `rickshaw-lead.json`, in the `.git` folder that all worktrees share, with the time, the folder, and every item that was started here and is not finished. `rickshaw lead` adds the checkout that each item has now. The newest session wins. `part`, `return`, `stop` and `finish` refuse a session that was replaced, and `rickshaw lead --take` takes the lead back (see [D-018](decisions.md)).
 
 - A session is recognised by `CLAUDE_CODE_SESSION_ID`. Subagents share it. Other tools give no ID. A session without one is only warned, and only while a session with an ID leads. Two sessions without an ID cannot be told apart.
 - Workers that Rickshaw starts are marked by `RICKSHAW_RUN`, and are never the lead. The commands of a worker do not look at the record.
@@ -145,6 +145,15 @@ Typical flow (`rickshaw-lead`):
 9. **Finish** (`rickshaw finish <ID>`) to mark it `Merged`, clean up branches/worktrees and update local `main`.
 
 To hand an item over to a teammate, push its branch and remove your assignee in the tracker so they can run `rickshaw start <ID> --resume`.
+
+### Several items at once
+
+One lead handles several items, each in its own checkout (see [D-020](decisions.md)). `lib/worktrees.mjs` holds what these worktrees share.
+
+- **Where an item goes:** `rickshaw start` and `start --resume` look at the checkout they run in. On the branch of an item or a part, or in a worktree that Rickshaw made, it stays as it is, and the item gets the worktree `<worktreesDir>/<ID>`. Otherwise the checkout is switched to the item's branch, and must be clean. An item that is checked out somewhere already is continued there.
+- **Preparing it:** `install` runs last, after the claim, as the item's own branch has it. If it fails, the item stays claimed. `part` and `return` also read `install` from the item's branch, because the lead may be in the checkout of another item. Files that git ignores are never copied.
+- **Finishing it:** `rickshaw finish` refuses inside a worktree of Rickshaw, and, before it changes anything, if the item's worktree has changes (also in files marked `skip-worktree` or `assume-unchanged`, which `git status` hides), is on something else, or is gone without git knowing. It also refuses if that worktree, or the one of the item's experiment, holds ignored files that are not exact copies of those in the main checkout; `--delete-ignored` goes on. Git itself deletes them without a word. Worktrees of parts are not checked for them, because the application never runs there. If a folder cannot be removed, for example because a program on Windows uses it, the rest is completed and the message says what is left.
+- **Plain git** acts on the branch of the folder it runs in, and no command guards against a merge in the wrong one. The lead skill names the folder in each command, and looks for `landed` in `rickshaw status` after merging a part.
 
 ### Workers and coordination
 
@@ -190,7 +199,7 @@ The developer chooses for each item and can switch at any time:
 - Dependent items wait until their prerequisite merges; only one item at a time changes a given service's database schema. Neither rule is enforced by a command; item files record `depends` and `schema`.
 - Branches are updated from `main` by merging (`rickshaw-pr`), never by rewriting pushed commits.
 - Agents push, open PRs, answer comments and merge only with user approval (see [D-007](decisions.md)). While CI runs, the lead does only work that changes no code.
-- Worktrees are for coding and tests; the application runs only in the lead's checkout.
+- A part's worktree is for coding and tests. The application runs from the checkout that holds the change being tested, one copy at a time (see [D-009](decisions.md)).
 
 ## Approval by risk and limits
 
@@ -206,7 +215,7 @@ Starting limits: at most three parts per lead (`maxParts`, enforced by `rickshaw
 
 ## Commands
 
-Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `workers.mjs`, `parts.mjs`, `lead.mjs`, `launch.mjs`, `progress.mjs`, `prompts.mjs`, `experiments.mjs`, `install.mjs`, `version.mjs`, `update.mjs`, `doctor.mjs`, `config.mjs`, `git.mjs`, `items.mjs`, `run.mjs`, `trackers/`). Plain Node >= 22 with no runtime dependencies (see [ADR 0001](adr/0001-plain-node-without-dependencies.md)).
+Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `workers.mjs`, `parts.mjs`, `lead.mjs`, `launch.mjs`, `progress.mjs`, `prompts.mjs`, `experiments.mjs`, `install.mjs`, `version.mjs`, `update.mjs`, `doctor.mjs`, `config.mjs`, `git.mjs`, `items.mjs`, `worktrees.mjs`, `run.mjs`, `trackers/`). Plain Node >= 22 with no runtime dependencies (see [ADR 0001](adr/0001-plain-node-without-dependencies.md)).
 
 | Command | What it does |
 | :--- | :--- |
@@ -214,8 +223,8 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw goals` | Shows the open goals, nearest due date first, with their progress and items |
 | `rickshaw show <ID>` | Prints an item's text, status, assignees, and (when set) goal, priority, due date and labels |
 | `rickshaw add "<title>" <file> [--status Decide] [--goal <ID> \| --as-goal]` | Creates an item in the tracker as Todo or Decide; always Decide for someone who is not a maintainer. `--goal` puts it under a goal, and `--as-goal` creates a goal, for maintainers only |
-| `rickshaw start <ID> [--resume \| --from <name>]` | Claims an item and creates its branch and item file, resumes it, or continues from an experiment |
-| `rickshaw lead [--take]` | Shows which session leads here and which items are open (exit code `1` if it is another one), or makes this session the lead |
+| `rickshaw start <ID> [--resume \| --from <name>]` | Claims an item and creates its branch and item file, resumes it, or continues from an experiment. Makes a worktree for it if the checkout is on another item |
+| `rickshaw lead [--take]` | Shows which session leads here and which items are open in which folder (exit code `1` if it is another one), or makes this session the lead |
 | `rickshaw try [<name>]` | Opens an experiment worktree (`try/<name>`) or lists experiments |
 | `rickshaw move <ID> <status>` | Changes an item's status in the tracker, within the limits for [maintainers](#who-accepts-work) |
 | `rickshaw part <ID> <n> [--worker <name> \| --branch-only]` | Creates a part's branch and worktree, prints its prompt, or starts a configured worker |
@@ -225,7 +234,7 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw stop <part>` | Stops a started worker and its helpers while keeping its work |
 | `rickshaw return <part> <file> [--worker <name>]` | Clears a part's signal and sends findings or an answer back |
 | `rickshaw done`, `rickshaw blocked "<question>"` | Worker signal commands run from a part's worktree |
-| `rickshaw finish <ID> [--delete-remote]` | After merge: marks `Merged`, removes worktrees/branches and fast-forwards local `main` |
+| `rickshaw finish <ID> [--delete-remote] [--delete-ignored]` | After merge, in the main checkout: marks `Merged`, removes worktrees/branches and fast-forwards local `main` |
 | `rickshaw release <Staged\|Live> <commit> [--label <app:name>] [--yes]` | Lists items contained in a commit and updates their status with `--yes`, if `releases` allows it. With `--label`, only items that have that label and no other with the same prefix; the others are listed (see [D-016](decisions.md)) |
 | `rickshaw install [--force]` | Installs/updates core skills, selected optional skills, `.rickshaw/documentation.md` and `.rickshaw/project.json` |
 | `rickshaw doctor` | Checks computer tools, settings, tracker access and worker tools, and warns of outdated skills and of project skills that seem to repeat Rickshaw's, without changing anything |

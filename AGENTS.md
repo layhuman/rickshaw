@@ -16,7 +16,7 @@ This is the easiest thing to get wrong here.
 
 ## Where things are
 
-- `lib/cli.mjs`: the commands and the help text. `lib/lifecycle.mjs`: items. `lib/lead.mjs`: which session leads. `lib/workers.mjs`, `lib/parts.mjs`, `lib/launch.mjs`, `lib/prompts.mjs`: parts and workers. `lib/experiments.mjs`: experiments. `lib/install.mjs`, `lib/version.mjs`, `lib/update.mjs`: installing, versions and the notice about a newer one.
+- `lib/cli.mjs`: the commands and the help text. `lib/lifecycle.mjs`: items. `lib/lead.mjs`: which session leads. `lib/workers.mjs`, `lib/parts.mjs`, `lib/launch.mjs`, `lib/prompts.mjs`: parts and workers. `lib/worktrees.mjs`: the worktrees of further items. `lib/experiments.mjs`: experiments. `lib/install.mjs`, `lib/version.mjs`, `lib/update.mjs`: installing, versions and the notice about a newer one.
 - `lib/trackers/`: one adapter for each tracker. Each must pass `test/tracker-contract.mjs`.
 - `skills/`, `optional-skills/`, `standard/`: core skills, optional skills, and the documentation standard installed into projects.
 - `README.md`: for people who use Rickshaw.
