@@ -58,7 +58,7 @@ Go through every line of this list:
 - **Secrets and leftovers:** no passwords, tokens, real data, private names, debug output, commented-out code or large files, in any commit and not only in the last state.
 - **The project's rules:** its risky areas, permission checks, rules for changing the database schema, and commit style.
 - **Screens, if any changed:** the project's rules for its user interface are followed, and there is evidence that somebody looked: screenshots that you can open, or a plain statement that the screens were not checked and why. A claim without either is a finding. If `.agents/skills/rickshaw-ui-check/SKILL.md` exists, it says what such a check covers.
-- **The project's checks:** run the `verify` command from `.rickshaw/project.json`, with the commit that the change started from in place of `{base}`. Run it in a folder where exactly the change under review is checked out: for a worker's part, that is the part's worktree. Leave it out if you were given its result for exactly this commit, or were told that someone else is running it. Say in the report which of these it was, and never call checks passed whose result you have not seen.
+- **The project's checks:** run the `verify` command from `.rickshaw/project.json`, with the commit that the change started from in place of `{base}`. Run it in a folder where exactly the change under review is checked out: for a worker's part, that is the part's worktree, and an item may have a worktree of its own (`git worktree list`). Leave it out if you were given its result for exactly this commit, or were told that someone else is running it. Say in the report which of these it was, and never call checks passed whose result you have not seen.
 
 Try out a suspicion before you report it, where that changes nothing in the project: read the code that is called, or run a small example in a temporary folder.
 
@@ -84,4 +84,4 @@ This is for whoever asked for it:
 4. A fix is new code, so the table under "Who may review" applies to it as well. Give the reviewer the earlier findings and the commit that they were about. Only a correction of spelling or wording that changes no meaning needs no second look.
 5. With an item, write in its Outcome who reviewed, what was found, and what is left.
 
-<!-- Installed by rickshaw 0.26.3. Do not edit: changes are lost on upgrade. a617a5d2d384 -->
+<!-- Installed by rickshaw 0.27.0. Do not edit: changes are lost on upgrade. 5d6260ca92ee -->
