@@ -5,4 +5,4 @@ description: Review a change independently before it is merged or pushed - read 
 
 Read `.agents/skills/rickshaw-review/SKILL.md` and follow it exactly.
 
-<!-- Installed by rickshaw 0.27.0. Do not edit: changes are lost on upgrade. e1704c2815f5 -->
+<!-- Installed by rickshaw 0.29.0. Do not edit: changes are lost on upgrade. e1704c2815f5 -->
