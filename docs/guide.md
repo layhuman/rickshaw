@@ -64,6 +64,7 @@ While one item waits for workers, a review or you, the same lead can work on ano
 - **Each item has its own folder.** The first stays where it is. The next one gets a folder beside the project, and the lead tells you which. To see where everything is, run `rickshaw lead`.
 - **Try one at a time.** Run the application from the folder of the item you want to see, and stop it before you start it for the other. Both use the same local database and services, if you have any.
 - **Say which item you mean.** Each has its own plan, its own approvals and its own pull request. A yes for one is not a yes for the other.
+- **One does not wait for the other.** While workers build one item, the lead starts or plans the next instead of sitting idle. `rickshaw status` without an ID shows the parts of all items at once.
 - **Your agent tool may ask for permission** each time the lead works in the other folder. Allow the folder of the worktrees once: in Claude Code, with `/add-dir`.
 - **When one is finished,** its folder is removed. The lead first asks whether you need anything in it that git does not keep, such as settings or a local database.
 
@@ -227,7 +228,7 @@ If an answer worries you, say so and let the lead deal with it. You do not have 
 
 You need not watch. If you want to look, open a terminal in the project:
 
-- `rickshaw status GH-24` shows the state of each part. `running` means only that no signal has come yet. For a worker that Rickshaw did not start, it also says when something last changed in its folder. `ready` means ready for review, `blocked` that the worker needs something, and `landed` that the part is merged into the item's branch.
+- `rickshaw status` shows the state of each part: with an item ID, such as `rickshaw status GH-24`, for that item; without one, across all items at once. `running` means only that no signal has come yet. For a worker that Rickshaw did not start, it also says when something last changed in its folder. `ready` means ready for review, `blocked` that the worker needs something, and `landed` that the part is merged into the item's branch.
 - `rickshaw watch GH-24` shows what the workers from the settings are doing, as it happens. Ctrl+C stops watching, not the workers.
 
 For a worker you started yourself, look in its own window.

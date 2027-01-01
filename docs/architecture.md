@@ -166,7 +166,7 @@ A worker's brief gives the goal, allowed files, documents to update, an example 
 | `ready/<part>` | `rickshaw done` (after running `verify`) | Finished and ready for review. If `verify` printed the text named by `skipped` in the settings, those lines are the branch's git description, and `status` and `wait` show them |
 | `blocked/<part>` | `rickshaw blocked "<question>"` | Needs an answer (stored in an empty commit's message) |
 
-`rickshaw wait` waits until all parts are ready, one is blocked, or `--timeout` expires (`--any` returns on the first ready part). If a lead session ends, a new session runs `rickshaw status <ID>` and continues.
+`rickshaw wait` waits until all parts are ready, one is blocked, or `--timeout` expires (`--any` returns on the first ready part). `rickshaw status` and `rickshaw wait` also run without an ID, across the parts of all open items; `wait` without an ID returns as soon as any part of any item is ready or blocked. If a lead session ends, a new session runs `rickshaw status <ID>` and continues.
 
 ### Starting, watching and stopping workers
 
@@ -228,8 +228,8 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw try [<name>]` | Opens an experiment worktree (`try/<name>`) or lists experiments |
 | `rickshaw move <ID> <status>` | Changes an item's status in the tracker, within the limits for [maintainers](#who-accepts-work) |
 | `rickshaw part <ID> <n> [--worker <name> \| --branch-only]` | Creates a part's branch and worktree, prints its prompt, or starts a configured worker |
-| `rickshaw status <ID>` | Shows each part's state (`running`, `ready`, `blocked`, `landed`) |
-| `rickshaw wait <ID> [--any] [--timeout <m>]` | Waits for parts to signal (`0` ready, `2` blocked, `3` timeout, `1` error) |
+| `rickshaw status [<ID>]` | Shows each part's state (`running`, `ready`, `blocked`, `landed`), for one item or all open items |
+| `rickshaw wait [<ID>] [--any] [--timeout <m>]` | Waits for parts to signal (`0` ready, `2` blocked, `3` timeout, `1` error); without an ID, for any part of any item |
 | `rickshaw watch <ID>` | Streams live progress of started workers |
 | `rickshaw stop <part>` | Stops a started worker and its helpers while keeping its work |
 | `rickshaw return <part> <file> [--worker <name>]` | Clears a part's signal and sends findings or an answer back |
