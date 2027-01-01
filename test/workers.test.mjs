@@ -349,6 +349,113 @@ test("waiting for an item without parts is a mistake, not a long wait", (t) => {
   assert.match(rickshaw(root, "wait", "99").err, /rickshaw start GH-99/);
 });
 
+const namesIn = (text) => [...text.matchAll(/^(GH-\d+-p\d+) /gm)].map((found) => found[1]);
+
+test("status without an ID lists the parts of all items, from any checkout", (t) => {
+  const root = planned(t, { maxParts: 10, skipped: "SKIPPED" });
+  planSecond(root);
+  assert.equal(rickshaw(root, "status").out.trim(), "No parts.");
+  rickshaw(root, "part", "25", "1");
+  rickshaw(root, "part", "24", "2");
+  rickshaw(root, "part", "24", "1");
+  rickshaw(root, "part", "24", "3");
+  rickshaw(root, "part", "24", "4");
+  rickshaw(work(root, "GH-24-p1"), "done");
+  git(root, "merge", "-q", "--no-ff", "-m", "land", "ready/GH-24-p1");
+  rickshaw(treeOf(root, "GH-24-p2"), "blocked", "Which colour?");
+  rickshaw(work(root, "GH-24-p3"), "done");
+  git(root, "config", "--local", "branch.ready/GH-24-p3.description", "test x SKIPPED");
+
+  for (const cwd of [root, treeOf(root, "GH-24-p4"), treeOf(root, "GH-25-p1")]) {
+    const result = rickshaw(cwd, "status");
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(namesIn(result.out), ["GH-24-p1", "GH-24-p2", "GH-24-p3", "GH-24-p4", "GH-25-p1"]);
+    assert.match(result.out, /GH-24-p1 {2}landed/);
+    assert.match(result.out, /GH-24-p2 {2}blocked: Which colour\?/);
+    assert.match(result.out, /GH-24-p3 {2}ready[^\n]*skipped[^\n]*\r?\n {4}test x SKIPPED/);
+    assert.match(result.out, /GH-24-p4 {2}running/);
+    assert.match(result.out, /GH-25-p1 {2}running/);
+  }
+});
+
+test("status and wait without an ID leave out parts that are left over", async (t) => {
+  const root = planned(t);
+  planSecond(root);
+  rickshaw(root, "part", "25", "1", "--branch-only");
+  git(root, "switch", "-q", "GH-25-image");
+  const file = path.join(root, "docs/items/GH-25.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  commit(root, "outcome");
+  git(root, "switch", "-q", "GH-24-link");
+  assert.deepEqual(namesIn(rickshaw(root, "status").out), ["GH-25-p1"]);
+  git(root, "branch", "-f", "main", "GH-25-image");
+  assert.equal(rickshaw(root, "status").out.trim(), "No parts.");
+  const waited = rickshaw(root, "wait", "--timeout", "0.01");
+  assert.equal(waited.code, 1);
+  assert.match(waited.err, /no parts/);
+
+  // The item's branch is gone, but the part's is still here.
+  git(root, "branch", "-f", "main", "GH-24-link");
+  assert.deepEqual(namesIn(rickshaw(root, "status").out), ["GH-25-p1"]);
+  git(root, "branch", "-D", "GH-25-image");
+  assert.equal(rickshaw(root, "status").out.trim(), "No parts.");
+  assert.equal(rickshaw(root, "wait").code, 1);
+});
+
+test("wait without an ID returns for any part of any item", async (t) => {
+  const root = planned(t);
+  planSecond(root);
+  assert.match(rickshaw(root, "wait").err, /no parts to wait for/);
+  rickshaw(root, "part", "24", "1");
+  rickshaw(root, "part", "25", "1");
+  const timedOut = rickshaw(root, "wait", "--timeout", "0.01");
+  assert.equal(timedOut.code, 3);
+  assert.deepEqual(namesIn(timedOut.out), ["GH-24-p1", "GH-25-p1"]);
+
+  rickshaw(work(root, "GH-25-p1"), "done");
+  for (const args of [[], ["--any"]]) {
+    const ready = rickshaw(treeOf(root, "GH-24-p1"), "wait", ...args, "--timeout", "0.01");
+    assert.equal(ready.code, 0, ready.err);
+    assert.match(ready.out, /GH-24-p1 {2}running[\s\S]*GH-25-p1 {2}ready/);
+  }
+  rickshaw(treeOf(root, "GH-24-p1"), "blocked", "Which colour?");
+  assert.equal(rickshaw(root, "wait").code, 2);
+
+  git(root, "switch", "-q", "GH-25-image");
+  git(root, "merge", "-q", "--no-ff", "-m", "land", "ready/GH-25-p1");
+  git(root, "switch", "-q", "GH-24-link");
+  git(root, "branch", "-D", "blocked/GH-24-p1");
+  rickshaw(work(root, "GH-24-p1"), "done");
+  git(root, "merge", "-q", "--no-ff", "-m", "land", "ready/GH-24-p1");
+  const landed = rickshaw(root, "wait", "--timeout", "0.01");
+  assert.equal(landed.code, 0, landed.err);
+  assert.match(landed.out, /GH-24-p1 {2}landed[\s\S]*GH-25-p1 {2}landed/);
+});
+
+test("wait without an ID notices a part that is started while it waits", async (t) => {
+  const root = planned(t);
+  planSecond(root);
+  rickshaw(root, "part", "24", "1");
+  let finished = false;
+  const waiting = rickshawLater(root, "wait").then((result) => ((finished = true), result));
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  assert.equal(finished, false);
+  rickshaw(root, "part", "25", "1");
+  rickshaw(work(root, "GH-25-p1"), "done");
+  const result = await waiting;
+  assert.equal(result.code, 0);
+  assert.match(result.out, /GH-25-p1 {2}ready/);
+});
+
+test("status and wait take at most one item", (t) => {
+  const root = planned(t);
+  for (const command of ["status", "wait"]) {
+    const result = rickshaw(root, command, "24", "25");
+    assert.equal(result.code, 1);
+    assert.match(result.err, /at most one item/);
+  }
+});
+
 /** Moves everything a part has, its reflog included, two hours into the past. */
 function age(root, part, tree = treeOf(root, part)) {
   const log = path.join(root, ".git/logs/refs/heads", part);
