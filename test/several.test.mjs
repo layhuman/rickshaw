@@ -541,26 +541,81 @@ test("finish refuses changes that git was told to hide, and accepts marked files
     git(tree, "update-index", `--${mark}`, "check.mjs");
     const original = fs.readFileSync(path.join(tree, "check.mjs"));
     write(tree, "check.mjs", "mine");
-    assert.match(refused(setup, { args: ["2", "--delete-ignored"] }), /told not to look at[\s\S]* {4}check\.mjs/);
+    const message = refused(setup, { args: ["2", "--delete-ignored"] });
+    assert.match(message, /told not to look at[\s\S]* {4}check\.mjs/);
     assert.equal(fs.readFileSync(path.join(tree, "check.mjs"), "utf8"), "mine");
     fs.writeFileSync(path.join(tree, "check.mjs"), original);
+    assert.deepEqual(context().git.hiddenIn(tree), []);
+    write(tree, "check.mjs", "mine");
+    // What the message suggests makes git see the change again.
+    follow(setup.root, message);
+    assert.match(git(tree, "status", "--porcelain"), /M check\.mjs/);
+    git(tree, "restore", "check.mjs");
     finish(["2"], context());
     assert.equal(fs.existsSync(tree), false);
   }
 });
 
 test("finish deletes the branches even if the folder of the worktrees is a link", (t) => {
-  const { root, tree, tracker, context } = busy(t);
+  const { root, tree, tracker, seed, context } = busy(t);
   const elsewhere = path.join(path.dirname(root), "disk");
   fs.mkdirSync(elsewhere);
   fs.symlinkSync(elsewhere, path.dirname(tree), "junction");
+  seed({ title: "Third" });
+  for (const id of ["2", "3"]) start([id], context());
+  for (const [id, left] of [["2", ["GH-3"]], ["3", []]]) {
+    const folder = treeOf(root, `GH-${id}`);
+    const file = path.join(folder, `docs/items/GH-${id}.md`);
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+    commit(folder, `GH-${id}`);
+    const branch = git(folder, "branch", "--show-current");
+    git(root, "branch", "-f", "main", branch);
+    finish([id], context());
+    assert.equal(tracker.get(`GH-${id}`).status, "Merged");
+    assert.equal(branches(root).includes(branch), false);
+    // The link is the user's own. On Windows, it could be removed while it still leads to other items.
+    assert.ok(fs.lstatSync(path.dirname(tree)).isSymbolicLink());
+    assert.deepEqual(fs.readdirSync(path.dirname(tree)), left);
+  }
+});
+
+test("finish judges hidden symbolic links by where they point, and not by what is there", { skip: process.platform === "win32" && "links need a special right on Windows" }, (t) => {
+  const setup = busy(t);
+  const { root, tree, context } = setup;
   start(["2"], context());
+  fs.symlinkSync("check.mjs", path.join(tree, "link"));
   const file = path.join(tree, "docs/items/GH-2.md");
   fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
   commit(tree, "GH-2");
   git(root, "branch", "-f", "main", SECOND);
+  git(tree, "update-index", "--skip-worktree", "link");
+  assert.deepEqual(context().git.hiddenIn(tree), []);
+  fs.rmSync(path.join(tree, "link"));
+  fs.symlinkSync("nowhere", path.join(tree, "link"));
+  assert.match(refused(setup), / {4}link\n/);
+  // A file with the same text as the link, or a link in place of a file, is a change as well.
+  git(tree, "update-index", "--skip-worktree", "check.mjs");
+  fs.rmSync(path.join(tree, "check.mjs"));
+  fs.symlinkSync("link", path.join(tree, "check.mjs"));
+  assert.deepEqual(context().git.hiddenIn(tree).sort(), ["check.mjs", "link"]);
+  // Deleted ones hold nothing to lose.
+  for (const name of ["check.mjs", "link"]) fs.rmSync(path.join(tree, name));
   finish(["2"], context());
-  assert.equal(tracker.get("GH-2").status, "Merged");
-  assert.deepEqual(branches(root), [FIRST, "main"]);
   assert.equal(fs.existsSync(tree), false);
+});
+
+test("hidden files are compared as git stores them, whatever their line endings and names", (t) => {
+  const { root, context } = setUp(t);
+  const names = ["windows.txt", "other.txt", ...(process.platform === "win32" ? [] : ['"quoted".txt', "two\nlines.txt"])];
+  git(root, "config", "core.autocrlf", "false");
+  for (const name of names) write(root, name, "a\r\nb\r\n");
+  commit(root, "Windows line endings");
+  for (const name of names) git(root, "update-index", "--skip-worktree", "--", name);
+  const hidden = () => context().git.hiddenIn(root).sort();
+  for (const setting of ["false", "true"]) {
+    git(root, "config", "core.autocrlf", setting);
+    assert.deepEqual(hidden(), [], setting);
+  }
+  for (const name of names) write(root, name, "c\r\n");
+  assert.deepEqual(hidden(), [...names].sort());
 });
