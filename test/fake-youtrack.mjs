@@ -40,9 +40,17 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
   const calls = [];
   const resolves = (name) => states.some(([state, isResolved]) => state === name && isResolved);
 
-  function add({ title, body = null, state = "Open", assignee = null, priority = "Normal", due = null, dueName = "Due Date", dueType = "DateIssueCustomField", dueFieldType = "date", tags = [], extraFields = [], type = "Task", parent = null }) {
+  function add({ title, body = null, state = "Open", assignee = null, priority = "Normal", due = null, dueName = "Due Date", dueType = "DateIssueCustomField", dueFieldType = "date", tags = [], extraFields = [], type = "Task", parent = null, comments = [] }) {
     const id = `${project}-${issues.length + 1}`;
-    issues.push({ id, title, body, state, assignee, priority, due, dueName, dueType, dueFieldType, tags: [...tags], extraFields: [...extraFields], type, parent });
+    const formattedComments = comments.map(({ author = null, created, text, deleted = false }, index) => ({
+      $type: "IssueComment",
+      id: `4-${id}-${index + 1}`,
+      author: typeof author === "string" ? { $type: "User", login: author } : author ? { $type: "User", ...author } : null,
+      ...(created !== undefined ? { created } : {}),
+      ...(text !== undefined ? { text } : {}),
+      deleted,
+    }));
+    issues.push({ id, title, body, state, assignee, priority, due, dueName, dueType, dueFieldType, tags: [...tags], extraFields: [...extraFields], type, parent, comments: formattedComments });
     return id;
   }
 
@@ -84,6 +92,14 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
       if (!child) return null;
       child.parent = link[1];
       return show(child);
+    }
+    const commentsMatch = /^\/issues\/([^/]+)\/comments$/.exec(pathname);
+    if (commentsMatch && method === "GET") {
+      const target = issues.find((one) => one.id === commentsMatch[1]);
+      if (!target) return null;
+      const skip = Number(searchParams.get("$skip"));
+      const top = searchParams.has("$top") ? Number(searchParams.get("$top")) : target.comments.length;
+      return target.comments.slice(skip, skip + top);
     }
     const issue = issues.find((one) => pathname === `/issues/${one.id}`);
     if (!issue) return null;

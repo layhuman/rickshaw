@@ -14,15 +14,22 @@ const TRACKER = { type: "youtrack", url: "https://acme.youtrack.cloud", project:
 
 function make(options) {
   const fake = fakeYoutrack(options);
+  const toTimestamp = (created) => (typeof created === "string" && /^\d{4}-\d{2}-\d{2}$/.test(created) ? Date.parse(`${created}T00:00:00Z`) : created);
   return {
     fake,
     tracker: youtrack(TRACKER, fake.send),
-    seed: ({ status = "Todo", assignees = [], open, ...issue }) => fake.add({ ...issue, state: status === null ? "Backlog" : (COLUMNS[status] ?? status), assignee: assignees[0] ?? null }),
+    seed: ({ status = "Todo", assignees = [], open, comments, ...issue }) =>
+      fake.add({
+        ...issue,
+        state: status === null ? "Backlog" : (COLUMNS[status] ?? status),
+        assignee: assignees[0] ?? null,
+        ...(comments ? { comments: comments.map((comment) => ({ ...comment, ...(comment.created !== undefined ? { created: toTimestamp(comment.created) } : {}) })) } : {}),
+      }),
     rival: (id, login) => void (fake.issues.find((issue) => issue.id === id).assignee = login),
   };
 }
 
-trackerContract("YouTrack", make, { hasLoose: false });
+trackerContract("YouTrack", make, { hasLoose: false, hasComments: true });
 
 test("the stand-in for YouTrack returns only what a request asks for, as the real server does", () => {
   const { fake, seed } = make();
@@ -242,5 +249,72 @@ test("YouTrack: get and list expose priority, due date and tags, and ignore othe
     { id: second, due: "2027-01-15" },
     { id: third },
     { id: fourth },
+  ]);
+});
+
+test("YouTrack: comments paginate across deleted entries, sort chronologically, fall back for missing fields, and only read", () => {
+  const { tracker, fake } = make();
+  const base = Date.UTC(2026, 11, 1, 0, 0, 0);
+  const raw = [];
+  for (let i = 1; i <= 205; i += 1) {
+    raw.push({
+      author: `u${i}`,
+      created: base + i * 86_400_000,
+      text: `c${i}`,
+      deleted: i === 5 || i === 100 || i === 200 || i === 202,
+    });
+  }
+  const paged = fake.add({ title: "Long discussion", comments: raw });
+  const gotPaged = tracker.comments(paged);
+  assert.equal(gotPaged.length, 201);
+  assert.equal(gotPaged[0].text, "c1");
+  assert.equal(gotPaged.at(-1).text, "c205");
+  assert.ok(!gotPaged.some(({ text }) => ["c5", "c100", "c200", "c202"].includes(text)));
+
+  const edge = fake.add({
+    title: "Edge comments",
+    comments: [
+      { author: { login: "  ", name: " Ben Jones " }, created: Date.UTC(2026, 11, 31, 23, 59, 59), text: "Later." },
+      { author: { login: " ana ", name: "Ana Smith" }, created: Date.UTC(2026, 11, 29, 0, 0, 0), text: "Earlier." },
+      { author: "ghost", created: Date.UTC(2026, 11, 30, 0, 0, 0), text: "Deleted.", deleted: true },
+      { author: { name: "Cem" }, created: Date.UTC(2026, 11, 30, 12, 0, 0), text: null },
+      { author: { login: "", name: " " }, created: null, text: "" },
+      { author: null, created: "yesterday" },
+      { created: 1e20, text: "Huge timestamp." },
+    ],
+  });
+  assert.deepEqual(tracker.comments(edge), [
+    { author: "ana", created: "2026-12-29", text: "Earlier." },
+    { author: "Cem", created: "2026-12-30", text: "" },
+    { author: "Ben Jones", created: "2026-12-31", text: "Later." },
+    { author: "unknown", created: "", text: "" },
+    { author: "unknown", created: "", text: "" },
+    { author: "unknown", created: "", text: "Huge timestamp." },
+  ]);
+
+  const filtered = JSON.parse(fake.send("GET", `issues/${edge}/comments?fields=text`).text);
+  assert.deepEqual(filtered[0], { $type: "IssueComment", text: "Later." });
+
+  assert.throws(() => tracker.comments("GH-1"), /IDs here look like WEB-24/);
+  assert.throws(() => tracker.comments("WEB-999"), /WEB-999 does not exist, or you may not see it/);
+  assert.ok(fake.calls.every(([method]) => method === "GET"));
+});
+
+test("YouTrack: comments without a usable date do not upset the order, and come last", () => {
+  const { tracker, fake } = make();
+  const id = fake.add({
+    title: "Mixed dates",
+    comments: [
+      { author: "ana", created: Date.UTC(2026, 11, 31), text: "Later." },
+      { author: "ben", created: null, text: "No date." },
+      { author: "cem", created: -1e20, text: "Out of range." },
+      { author: "dee", created: Date.UTC(2026, 11, 29), text: "Earlier." },
+    ],
+  });
+  assert.deepEqual(tracker.comments(id), [
+    { author: "dee", created: "2026-12-29", text: "Earlier." },
+    { author: "ana", created: "2026-12-31", text: "Later." },
+    { author: "ben", created: "", text: "No date." },
+    { author: "cem", created: "", text: "Out of range." },
   ]);
 });

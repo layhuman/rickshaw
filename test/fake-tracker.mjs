@@ -1,10 +1,11 @@
 /** A tracker in memory. */
 export function fakeTracker(me = "ben") {
   const items = new Map();
-  const seed = ({ title, body = "", status = "Todo", assignees = [], open = true, priority, due, labels, goal, isGoal }) => {
+  const seed = ({ title, body = "", status = "Todo", assignees = [], open = true, priority, due, labels, goal, isGoal, comments = [] }) => {
     const id = `GH-${items.size + 1}`;
     items.set(id, {
       id, title, body, url: `https://tracker.example/${id}`, open, status, assignees: [...assignees],
+      comments: structuredClone(comments),
       ...(priority ? { priority } : {}),
       ...(due ? { due } : {}),
       ...(labels?.length > 0 ? { labels: [...labels] } : {}),
@@ -18,10 +19,11 @@ export function fakeTracker(me = "ben") {
     check: () => [{ level: "ok", text: "in memory" }],
     me: () => me,
     get(id) {
-      const { goal, ...item } = structuredClone(items.get(id));
+      const { goal, comments, ...item } = structuredClone(items.get(id));
       const parent = about(items.get(id)).goal;
       return { ...item, ...(parent ? { goal: { id: parent, title: items.get(parent).title } } : {}) };
     },
+    comments: (id) => structuredClone(items.get(id).comments),
     list: () => [...items.values()].filter((item) => item.status !== null).map(({ id, title, status, assignees, due, open, ...rest }) => ({ id, title, status, assignees: [...assignees], ...(due ? { due } : {}), ...about(rest), ...(rest.isGoal ? { open } : {}) })),
     unplaced: () => [...items.values()].filter((item) => item.status === null && item.open).map(({ id, title, ...rest }) => ({ id, title, ...about(rest) })),
     create: ({ title, body, status, goal, isGoal }) => seed({ title, body, status, goal, isGoal }),
