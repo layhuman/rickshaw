@@ -1,7 +1,7 @@
 // Several items at once: each further one gets a worktree of its own.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import path from "node:path";
 import { test } from "node:test";
 import { Git } from "../lib/git.mjs";
@@ -593,7 +593,7 @@ test("finish judges hidden symbolic links by where they point, and not by what i
   fs.rmSync(path.join(tree, "link"));
   fs.symlinkSync("nowhere", path.join(tree, "link"));
   assert.match(refused(setup), / {4}link\n/);
-  // A file with the same text as the link, or a link in place of a file, is a change as well.
+  // A link in place of a file is a change as well.
   git(tree, "update-index", "--skip-worktree", "check.mjs");
   fs.rmSync(path.join(tree, "check.mjs"));
   fs.symlinkSync("link", path.join(tree, "check.mjs"));
@@ -618,4 +618,39 @@ test("hidden files are compared as git stores them, whatever their line endings 
   }
   for (const name of names) write(root, name, "c\r\n");
   assert.deepEqual(hidden(), [...names].sort());
+});
+
+test("finish gives advice, and does not crash, if a file has taken the place of a hidden file's folder", (t) => {
+  const setup = merged(t);
+  const { root, tree, context } = setup;
+  write(tree, "folder/hidden.txt", "a");
+  write(tree, "-dash.txt", "a");
+  commit(tree, "more files");
+  git(root, "branch", "-f", "main", SECOND);
+  git(tree, "update-index", "--skip-worktree", "--", "folder/hidden.txt", "-dash.txt");
+  fs.rmSync(path.join(tree, "folder"), { recursive: true });
+  write(tree, "folder", "mine");
+  assert.match(refused(setup), /has uncommitted changes/);
+  fs.rmSync(path.join(tree, "folder"));
+  // The advice also works for a name that looks like an option.
+  write(tree, "-dash.txt", "mine");
+  follow(root, refused(setup));
+  assert.match(git(tree, "status", "--porcelain"), /M -dash\.txt/);
+  git(tree, "restore", "--", "-dash.txt");
+  finish(["2"], context());
+  assert.equal(fs.existsSync(tree), false);
+});
+
+test("finish refuses a hidden file whose name it cannot read", { skip: process.platform !== "linux" && "only Linux has names that are not UTF-8" }, (t) => {
+  const setup = merged(t);
+  const { root, tree } = setup;
+  const name = Buffer.from([0x61, 0xff, 0x62]);
+  const file = Buffer.concat([Buffer.from(`${tree}/`), name]);
+  fs.writeFileSync(file, "a");
+  commit(tree, "an old name");
+  git(root, "branch", "-f", "main", SECOND);
+  execFileSync("git", ["update-index", "--skip-worktree", "-z", "--stdin"], { cwd: tree, input: name });
+  fs.writeFileSync(file, "mine");
+  assert.match(refused(setup), /told not to look at/);
+  assert.equal(fs.readFileSync(file, "utf8"), "mine");
 });
