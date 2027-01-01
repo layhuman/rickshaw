@@ -407,9 +407,21 @@ async function pidsOf(root, part) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
-const assertGone = (pids) => {
-  for (const pid of pids) assert.throws(() => process.kill(pid, 0), { code: "ESRCH" }, String(pid));
-};
+/** On Windows, taskkill returns once it has told the processes to end, and they are gone a moment later. */
+async function assertGone(pids) {
+  const isThere = (pid) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (error) {
+      if (error.code === "ESRCH") return false;
+      throw error;
+    }
+  };
+  const deadline = Date.now() + (process.platform === "win32" ? 5000 : 0);
+  while (pids.some(isThere) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.deepEqual(pids.filter(isThere), []);
+}
 
 test("stop ends a worker and what it started, keeps its work, and the part can be sent back", async (t) => {
   fakeTool(t, "kilo", `if (prompt.includes("Carry on")) { rickshaw("blocked", "again"); process.exit(); }
@@ -424,7 +436,7 @@ ${STUBBORN}`);
   const stopped = rickshaw(root, "stop", "GH-24-p1");
   assert.equal(stopped.code, 0, stopped.err);
   assert.match(stopped.out, /glm worker of GH-24-p1 has stopped[\s\S]*GH-24-p1 {2}blocked: .*it was stopped on request/);
-  assertGone(pids);
+  await assertGone(pids);
   const tree = treeOf(root, "GH-24-p1");
   assert.equal(fs.readFileSync(path.join(tree, "half.txt"), "utf8"), "not committed");
   assert.equal(git(tree, "log", "-1", "--format=%s"), "half");
@@ -442,7 +454,7 @@ test("the time limit also ends helpers that ignore a polite request", async (t) 
   rickshaw(root, "part", "24", "1", "--worker", "glm");
   const pids = await pidsOf(root, "GH-24-p1");
   assert.match(rickshaw(root, "wait", "24", "--timeout", "0.5").out, /longer than 0\.25 minutes/);
-  assertGone(pids);
+  await assertGone(pids);
 });
 
 test("a worker that has signalled keeps its signal when it is stopped", async (t) => {
@@ -535,7 +547,7 @@ setInterval(() => {}, 1000);`);
   for (const pid of pids) process.kill(pid, 0);
   const stopped = rickshaw(root, "stop", "GH-24-p1");
   assert.equal(stopped.code, 0, stopped.err);
-  assertGone(pids);
+  await assertGone(pids);
 });
 
 test("the clean-up of these tests waits until a worker that has signalled has also ended", async (t) => {
