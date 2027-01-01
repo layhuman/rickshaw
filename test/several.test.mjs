@@ -1,10 +1,11 @@
 // Several items at once: each further one gets a worktree of its own.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { spawn } from "node:child_process";
 import path from "node:path";
 import { test } from "node:test";
 import { Git } from "../lib/git.mjs";
-import { start } from "../lib/lifecycle.mjs";
+import { finish, start } from "../lib/lifecycle.mjs";
 import { commit, git, planSecond, planned, rickshaw, rickshawWith, treeOf, write } from "./helpers.mjs";
 import { FILE, branches, follow, printed, setUp } from "./lifecycle-setup.mjs";
 
@@ -288,4 +289,188 @@ test("lead names the folder of each open item, from every worktree", (t) => {
   assert.equal(rickshawWith({ CLAUDE_CODE_SESSION_ID: "bob" }, tree, "lead").code, 1, "one lead for all of them");
   git(tree, "switch", "-q", "--detach");
   assert.match(rickshawWith(ann, root, "lead").out, /GH-2 {2}on GH-2-second, last changed/);
+});
+
+/** Both items are under way, and GH-2 is finished and merged into main while GH-1 still has changes. */
+function merged(t) {
+  const setup = busy(t);
+  const { root, tree, context } = setup;
+  write(root, "half.txt", "half");
+  fs.appendFileSync(path.join(root, ".git/info/exclude"), ".env\nnode_modules/\n");
+  start(["2"], context());
+  const file = path.join(tree, "docs/items/GH-2.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  commit(tree, "GH-2 second");
+  git(root, "branch", "-f", "main", SECOND);
+  return setup;
+}
+
+/** Runs finish, checks that it refused and changed nothing, and returns its message. */
+function refused(setup, { args = ["2"], context = setup.context(), folder = setup.tree } = {}) {
+  const look = () => [state(setup.root), fs.existsSync(folder) && git(folder, "status", "--porcelain", "--ignored"), setup.tracker.list()];
+  const before = look();
+  let message;
+  assert.throws(() => finish(args, context), (error) => ((message = error.message), true));
+  assert.deepEqual(look(), before);
+  return message;
+}
+
+test("finish removes the worktree of one item and leaves the other as it was", (t) => {
+  const setup = merged(t);
+  const { root, tree, tracker, context } = setup;
+  git(root, "branch", "GH-1-p1", FIRST);
+  const before = [git(root, "status", "--porcelain"), git(root, "rev-parse", FIRST)];
+  finish(["2"], context());
+  assert.equal(fs.existsSync(tree), false);
+  assert.deepEqual(branches(root), [FIRST, "GH-1-p1", "main"]);
+  assert.equal(git(root, "branch", "--show-current"), FIRST);
+  assert.deepEqual([git(root, "status", "--porcelain"), git(root, "rev-parse", FIRST)], before);
+  assert.equal(fs.readFileSync(path.join(root, "half.txt"), "utf8"), "half");
+  assert.deepEqual([tracker.get("GH-1").status, tracker.get("GH-2").status], ["Doing", "Merged"]);
+});
+
+test("the item in the main checkout can be finished first, while the other one goes on", (t) => {
+  const { root, tree, tracker, context } = busy(t);
+  start(["2"], context());
+  const file = path.join(root, FILE);
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  commit(root, "GH-1");
+  git(root, "branch", "-f", "main", FIRST);
+  const before = git(tree, "status", "--porcelain");
+  finish(["1"], context());
+  assert.equal(git(root, "branch", "--show-current"), "main");
+  assert.equal(git(tree, "branch", "--show-current"), SECOND);
+  assert.equal(git(tree, "status", "--porcelain"), before);
+  assert.equal(tracker.get("GH-2").status, "Doing");
+});
+
+test("finish refuses inside a worktree of Rickshaw, and says where to run it", (t) => {
+  const setup = merged(t);
+  const message = refused(setup, { args: ["2", "--delete-remote"], context: setup.at(setup.tree) });
+  assert.ok(message.includes(`cd "${setup.root}"\n  rickshaw finish GH-2 --delete-remote`), message);
+});
+
+test("finish refuses while the item's worktree has changes, even if a setting hides new files", (t) => {
+  const setup = merged(t);
+  write(setup.tree, "left.txt", "left");
+  assert.match(refused(setup), /uncommitted/);
+  git(setup.root, "config", "status.showUntrackedFiles", "no");
+  assert.match(refused(setup), /uncommitted/);
+  assert.match(refused(setup, { args: ["2", "--delete-ignored"] }), /uncommitted/);
+  assert.equal(fs.readFileSync(path.join(setup.tree, "left.txt"), "utf8"), "left");
+});
+
+test("finish refuses while the item's worktree is on something else, or is not there", (t) => {
+  const setup = merged(t);
+  const { root, tree, context } = setup;
+  git(tree, "switch", "-q", "--detach");
+  commitEmpty(tree);
+  assert.match(refused(setup), /is not on GH-2-second[\s\S]*Nothing was changed/);
+  git(tree, "switch", "-q", SECOND);
+  fs.rmSync(tree, { recursive: true });
+  const message = refused(setup);
+  assert.match(message, /is not there/);
+  follow(root, message);
+  finish(["2"], context());
+  assert.deepEqual(branches(root), [FIRST, "main"]);
+});
+
+const commitEmpty = (cwd) => git(cwd, "commit", "-q", "--allow-empty", "-m", "only here");
+
+test("finish never deletes ignored files without being told, except exact copies", (t) => {
+  const setup = merged(t);
+  const { root, tree, context } = setup;
+  write(root, ".env", "KEY=1");
+  write(tree, ".env", "KEY=2");
+  write(tree, "node_modules/a/index.js", "a");
+  const message = refused(setup);
+  assert.match(message, /ignores[\s\S]* {4}\.env\n {4}node_modules\/\n[\s\S]*rickshaw finish GH-2 --delete-ignored/);
+  write(tree, ".env", "KEY=1");
+  const second = refused(setup);
+  assert.match(second, /node_modules/);
+  assert.doesNotMatch(second, / {4}\.env/, "the main checkout has the same file");
+  fs.rmSync(path.join(root, ".env"));
+  assert.match(refused(setup), / {4}\.env/);
+  finish(["2", "--delete-ignored"], context());
+  assert.equal(fs.existsSync(tree), false);
+  assert.equal(setup.tracker.get("GH-2").status, "Merged");
+});
+
+test("finish goes on by itself if the only ignored files are copies", (t) => {
+  const { root, tree, context } = merged(t);
+  for (const cwd of [root, tree]) write(cwd, ".env", "KEY=1");
+  finish(["2"], context());
+  assert.equal(fs.existsSync(tree), false);
+  assert.equal(fs.readFileSync(path.join(root, ".env"), "utf8"), "KEY=1");
+});
+
+test("finish looks for ignored files in the experiment's worktree, but not in those of parts", (t) => {
+  const setup = busy(t);
+  const { root, tree, context } = setup;
+  fs.appendFileSync(path.join(root, ".git/info/exclude"), ".env\n");
+  const experiment = treeOf(root, "try-idea");
+  git(root, "worktree", "add", "-q", "-b", "try/idea", experiment, "main");
+  write(experiment, "idea.txt", "idea");
+  commit(experiment, "idea");
+  start(["2", "--from", "idea"], context());
+  const file = path.join(tree, "docs/items/GH-2.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  commit(tree, "GH-2 second");
+  const part = treeOf(root, "GH-2-p1");
+  git(root, "worktree", "add", "-q", "-b", "GH-2-p1", part, SECOND);
+  git(root, "branch", "-f", "main", SECOND);
+  for (const cwd of [part, experiment]) write(cwd, ".env", "KEY=3");
+  const message = refused(setup, { folder: experiment });
+  assert.ok(message.includes(experiment), message);
+  fs.rmSync(path.join(experiment, ".env"));
+  finish(["2"], context());
+  for (const folder of [tree, part, experiment]) assert.equal(fs.existsSync(folder), false, folder);
+});
+
+/** What an action writes on standard error. */
+function noted(t, action) {
+  const mock = t.mock.method(process.stderr, "write", () => true);
+  try {
+    action();
+    return mock.mock.calls.map((call) => call.arguments[0]).join("");
+  } finally {
+    mock.mock.restore();
+  }
+}
+
+test("finish completes the rest if git refuses to remove the worktree, and says how to go on", (t) => {
+  const { root, tree, tracker, context } = merged(t);
+  git(root, "worktree", "lock", tree);
+  const said = noted(t, () => finish(["2"], context()));
+  assert.equal(tracker.get("GH-2").status, "Merged");
+  assert.match(said, /Kept GH-2-second: its worktree could not be removed[\s\S]*locked/);
+  assert.ok(fs.existsSync(path.join(tree, "docs/items/GH-2.md")));
+  git(root, "worktree", "unlock", tree);
+  follow(root, said);
+  assert.deepEqual(branches(root), [FIRST, "main"]);
+});
+
+test("finish completes the rest if a folder is in use, and says what is left", { skip: process.getuid?.() === 0 && "root may delete everything" }, async (t) => {
+  const { root, tree, tracker, context } = merged(t);
+  const busyFolder = path.join(tree, "docs/items");
+  let release;
+  if (process.platform === "win32") {
+    // On Windows, the folder that a program runs in cannot be deleted.
+    const child = spawn(process.execPath, ["-e", "console.log('here'); setInterval(() => {}, 1000)"], { cwd: busyFolder, stdio: ["ignore", "pipe", "ignore"] });
+    await new Promise((resolve) => child.stdout.once("data", resolve));
+    release = () => new Promise((resolve) => (child.once("close", resolve), child.kill()));
+  } else {
+    fs.chmodSync(busyFolder, 0o555);
+    release = async () => fs.chmodSync(busyFolder, 0o755);
+  }
+  let said;
+  try {
+    said = noted(t, () => finish(["2"], context()));
+  } finally {
+    await release();
+  }
+  assert.equal(tracker.get("GH-2").status, "Merged");
+  assert.ok(said.includes(`${tree} could not be deleted completely`), said);
+  assert.deepEqual(branches(root), [FIRST, "main"]);
+  assert.ok(fs.existsSync(tree));
 });
