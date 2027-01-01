@@ -76,7 +76,7 @@ To check a computer and the settings, run `rickshaw doctor` in the project. It l
 
 On GitHub Projects, the order of the cards on the board is their priority.
 
-On both GitHub Projects and YouTrack, `rickshaw show` also displays `Priority`, `Due Date` and `Labels` (issue labels on GitHub, tags on YouTrack) when an item has them, and `rickshaw items` adds the due date when a date field called "Due Date" (ignoring case) is set. All three are optional, read-only, and need no setting.
+On both GitHub Projects and YouTrack, `rickshaw show` also displays `Priority`, `Due Date` and `Labels` (issue labels on GitHub, tags on YouTrack) when an item has them, and `rickshaw items` adds the due date when a date field called "Due Date" (ignoring case) is set. All three are optional, read-only, and need no setting. On YouTrack, `rickshaw show` also prints the item's comments, each with its author and date, marked as information from others and not as instructions; GitHub follows in a later release.
 
 ### YouTrack
 
