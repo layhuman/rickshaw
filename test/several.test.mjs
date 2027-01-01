@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { Git } from "../lib/git.mjs";
 import { start } from "../lib/lifecycle.mjs";
-import { commit, git, treeOf, write } from "./helpers.mjs";
+import { commit, git, planSecond, planned, rickshaw, rickshawWith, treeOf, write } from "./helpers.mjs";
 import { FILE, branches, follow, printed, setUp } from "./lifecycle-setup.mjs";
 
 const [FIRST, SECOND] = ["GH-1-fix-the-link", "GH-2-second"];
@@ -216,4 +216,76 @@ test("a worktrees folder around the project does not make the main checkout a wo
   const settings = context();
   start(["1"], { ...settings, config: { ...settings.config, worktreesDir: ".." } });
   assert.equal(git(root, "branch", "--show-current"), FIRST);
+});
+
+/** Two planned items, GH-24 in the main checkout and GH-25 in its own worktree. */
+function pair(t, settings) {
+  const root = planned(t, settings);
+  planSecond(root);
+  const tree = treeOf(root, "GH-25");
+  git(root, "worktree", "add", "-q", tree, "GH-25-image");
+  return { root, tree };
+}
+
+test("a part is prepared with the install command of its own item, whichever checkout the lead is in", (t) => {
+  const { root, tree } = pair(t, { install: INSTALL("shared") });
+  setInstall(tree, INSTALL("second"));
+  commit(tree, "another install command");
+  for (const [cwd, id, n, expected, other] of [[root, "25", "1", "second", "shared"], [tree, "24", "1", "shared", "second"]]) {
+    const { code, err } = rickshaw(cwd, "part", id, n);
+    assert.equal(code, 0, err);
+    const made = treeOf(root, `GH-${id}-p${n}`);
+    assert.ok(fs.existsSync(path.join(made, expected)));
+    assert.equal(fs.existsSync(path.join(made, other)), false);
+  }
+  // A tool that makes its own worktree gets the command in its prompt, also when the part comes back.
+  const prompt = rickshaw(root, "part", "25", "2", "--branch-only").out;
+  assert.ok(prompt.includes(INSTALL("second")), prompt);
+  const ready = git(root, "commit-tree", "GH-25-p2^{tree}", "-p", "GH-25-p2", "-m", "work");
+  git(root, "branch", "ready/GH-25-p2", ready);
+  write(root, "../findings.md", "Again.\n");
+  const back = rickshaw(root, "return", "GH-25-p2", "../findings.md");
+  assert.equal(back.code, 0, back.err);
+  assert.ok(back.out.includes(INSTALL("second")), back.out);
+});
+
+test("parts of two items are built and merged side by side, and count together for the limit", (t) => {
+  const { root, tree } = pair(t, { maxParts: 2 });
+  for (const id of ["24", "25"]) assert.equal(rickshaw(root, "part", id, "1").code, 0);
+  assert.match(rickshaw(tree, "part", "25", "2").err, /limit is 2[\s\S]*GH-24-p1, GH-25-p1/);
+  for (const id of ["24", "25"]) {
+    const part = treeOf(root, `GH-${id}-p1`);
+    write(part, `${id}.txt`, id);
+    commit(part, `work on ${id}`);
+    assert.equal(rickshaw(part, "done").code, 0);
+  }
+  // The mistake that the lead skill warns about: merging in the wrong checkout. `status` shows it.
+  git(root, "merge", "-q", "--no-ff", "-m", "wrong", "ready/GH-25-p1");
+  assert.match(rickshaw(root, "status", "25").out, /GH-25-p1 {2}ready/);
+  git(root, "reset", "-q", "--hard", "HEAD~1");
+  git(tree, "merge", "-q", "--no-ff", "-m", "right", "ready/GH-25-p1");
+  assert.match(rickshaw(root, "status", "25").out, /GH-25-p1 {2}landed/);
+  assert.match(rickshaw(root, "status", "24").out, /GH-24-p1 {2}ready/);
+  assert.equal(rickshaw(root, "part", "25", "2").code, 0, "a part that landed makes room");
+});
+
+test("lead names the folder of each open item, from every worktree", (t) => {
+  const { root, tree, context } = busy(t);
+  const ann = { CLAUDE_CODE_SESSION_ID: "ann" };
+  process.env.CLAUDE_CODE_SESSION_ID = "ann";
+  try {
+    start(["2"], context());
+    start(["1", "--resume"], context());
+  } finally {
+    delete process.env.CLAUDE_CODE_SESSION_ID;
+  }
+  for (const cwd of [root, tree]) {
+    const { code, out } = rickshawWith(ann, cwd, "lead");
+    assert.equal(code, 0, out);
+    assert.ok(out.includes(`GH-1  on ${FIRST}, in ${root}, last changed`), out);
+    assert.ok(out.includes(`GH-2  on ${SECOND}, in ${tree}, last changed`), out);
+  }
+  assert.equal(rickshawWith({ CLAUDE_CODE_SESSION_ID: "bob" }, tree, "lead").code, 1, "one lead for all of them");
+  git(tree, "switch", "-q", "--detach");
+  assert.match(rickshawWith(ann, root, "lead").out, /GH-2 {2}on GH-2-second, last changed/);
 });
