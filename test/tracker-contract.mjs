@@ -1,12 +1,15 @@
 // What every tracker adapter must do. `make` returns { tracker, seed, rival }:
-//   seed({ title, body?, status?, assignees?, open? }) -> id
+//   seed({ title, body?, status?, assignees?, open?, comments? }) -> id
 //   rival(id, login) assigns someone else
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STATUSES } from "../lib/config.mjs";
 
-/** @param hasLoose whether an issue can exist without a place on the board */
-export function trackerContract(name, make, { hasLoose = true } = {}) {
+/**
+ * @param hasLoose whether an issue can exist without a place on the board
+ * @param hasComments whether the adapter reads issue comments
+ */
+export function trackerContract(name, make, { hasLoose = true, hasComments = false } = {}) {
   test(`${name}: reads an item`, () => {
     const { tracker, seed } = make();
     const id = seed({ title: "Link", body: "Broken.", status: "Todo", assignees: ["ana"] });
@@ -115,5 +118,23 @@ export function trackerContract(name, make, { hasLoose = true } = {}) {
     seed({ title: "Closed", status: null, open: false });
     assert.deepEqual(tracker.unplaced(), [{ id: loose, title: "Loose" }]);
     assert.ok(!tracker.list().some((item) => item.id === loose));
+  });
+
+  if (hasComments) test(`${name}: reads an item's comments in chronological order, or an empty list`, () => {
+    const { tracker, seed } = make();
+    const quiet = seed({ title: "Quiet", status: "Todo" });
+    assert.deepEqual(tracker.comments(quiet), []);
+    const discussed = seed({
+      title: "Discussed",
+      status: "Todo",
+      comments: [
+        { author: "ana", created: "2026-12-29", text: "First note." },
+        { author: "ben", created: "2026-12-30", text: "Second note." },
+      ],
+    });
+    assert.deepEqual(tracker.comments(discussed), [
+      { author: "ana", created: "2026-12-29", text: "First note." },
+      { author: "ben", created: "2026-12-30", text: "Second note." },
+    ]);
   });
 }
