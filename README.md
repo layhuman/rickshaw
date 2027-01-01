@@ -56,7 +56,7 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 | :--- | :--- |
 | `verify` | The command that checks a worker's changes. `{base}` becomes the commit the part started from; a command that checks everything does not need it |
 | `skipped` | A text that `verify` prints for a check it skipped, such as `SKIPPED`. A worker's part with such a line is still accepted, and the lead sees the line and runs that check. Upper and lower case count. Optional |
-| `install` | Prepares a new worktree. Optional |
+| `install` | Prepares a new worktree, of a part, an experiment or a further item. Optional |
 | `mainBranch` | `main` unless you say otherwise |
 | `itemsDir` | Where item files go: `docs/items` unless you say otherwise |
 | `worktreesDir` | Where worktrees go: a folder beside the project unless you say otherwise |
@@ -257,6 +257,14 @@ These are optional. Clear work goes straight to the tracker.
 - **Ideas and proposals** live outside the list of work items: in `docs/ideas/` when you work alone, or for a team in YouTrack articles or GitHub Discussions. Say in your project's rules which one you use.
 - **Experiments** need no item. `rickshaw try pdf-reader` opens a branch `try/pdf-reader` in its own folder. Push it to share it. A teammate runs the same command to join, and `rickshaw try` lists them all.
 - **Real work:** at any time, finished or not, create an item and run `rickshaw start GH-24 --from pdf-reader`. The item continues from the experiment's commits, so nothing is built twice. It then gets the tests and the review that the experiment skipped. `rickshaw finish` removes the experiment too, unless it has gone on since.
+
+### Several items at once
+
+One lead can work on several unrelated items. While the project's folder is on one item, `rickshaw start GH-25` leaves it alone, uncommitted changes included, and gives GH-25 a folder of its own beside the project: `shop-worktrees/GH-25`. Nothing switches branches. `rickshaw lead` shows which item is in which folder. You need no second clone and no second lead.
+
+- **Trying it out:** run one copy of the application at a time, from the folder of the item you want to see. Stop it before you start it for another item.
+- **Files that git ignores,** such as `.env`, are not in the new folder. Rickshaw never copies them. The lead tells you which are missing and asks first.
+- **Finishing:** `rickshaw finish GH-25` runs in the project's own folder and removes the other one. It refuses if anything there would be lost. Ignored files count too, unless the project's folder has exactly the same: git would delete them without a word. Once you have saved what you need, `--delete-ignored` goes on.
 
 ### Several sessions open
 
