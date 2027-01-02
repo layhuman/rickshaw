@@ -162,7 +162,7 @@ Workers in `.rickshaw/project.json` are for the whole team. Put your own in `.ri
 
 `maxParts` and `atOnce` count the items in this folder of the project and its worktrees. A second clone counts for itself.
 
-To see what the workers of an item are doing, run `rickshaw watch GH-24` in a terminal. It shows each file they open or change, each command and what they say, until they have stopped. Stopping `watch` with Ctrl+C does not stop the workers. A Claude worker's log also names its session, which you can open with `claude --resume <session>` in the worktree once the worker has stopped.
+To see what the workers are doing, run `rickshaw watch` in a terminal. Without an ID it follows the started workers of all open items, naming each part in full, such as `GH-24-p1`; `rickshaw watch GH-24` follows one item. It shows each file they open or change, each command and what they say, until they have stopped. Stopping `watch` with Ctrl+C does not stop the workers. A Claude worker's log also names its session, which you can open with `claude --resume <session>` in the worktree once the worker has stopped.
 
 Rickshaw cannot see a worker that it did not start, such as one you gave the prompt yourself. For its part, `rickshaw status GH-24` and `rickshaw wait GH-24` show "not started by Rickshaw" and how long ago something last changed: a commit or an uncommitted file, but not a file that git ignores. Without an ID, both commands cover the parts of all open items the same way. A long time does not prove that the worker has stopped, so look in its window.
 
@@ -262,7 +262,7 @@ These are optional. Clear work goes straight to the tracker.
 
 One lead can work on several unrelated items. While the project's folder is on one item, `rickshaw start GH-25` leaves it alone, uncommitted changes included, and gives GH-25 a folder of its own beside the project: `shop-worktrees/GH-25`. Nothing switches branches. `rickshaw lead` shows which item is in which folder. You need no second clone and no second lead.
 
-- **Seeing and waiting:** `rickshaw status` without an ID lists the parts of all open items, and `rickshaw wait` without an ID returns as soon as any part of any item is ready or blocked, naming the item.
+- **Seeing and waiting:** `rickshaw status` without an ID lists the parts of all open items and how many part slots are in use, `rickshaw watch` without an ID follows the started workers of all open items, and `rickshaw wait` without an ID returns as soon as any part of any item is ready or blocked, naming the item.
 - **Trying it out:** run one copy of the application at a time, from the folder of the item you want to see. Stop it before you start it for another item.
 - **Files that git ignores,** such as `.env`, are not in the new folder. Rickshaw never copies them. The lead tells you which are missing and asks first.
 - **Finishing:** `rickshaw finish GH-25` runs in the project's own folder and removes the other one. It refuses if anything there would be lost. Ignored files count too, unless the project's folder has exactly the same: git would delete them without a word. Once you have saved what you need, `--delete-ignored` goes on.

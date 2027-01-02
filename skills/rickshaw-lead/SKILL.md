@@ -28,7 +28,7 @@ Unless the project's own rules say otherwise, make each commit one complete step
 Each item has its own folder: the main checkout, or the worktree that `rickshaw start` named. `rickshaw lead` lists them. Everything below then applies to each item by itself: its own plan, approval, review and pull request.
 
 - Plain git works on whatever branch the current folder has. So name the folder in every git command that changes something, such as `git -C <folder> merge --no-ff ready/<part>`, edit files only there, and run the project's checks there. The commands of `rickshaw` that take an ID work from any folder, except `finish`, which runs in the main checkout.
-- `rickshaw status` without an ID lists the parts of all items here, and `rickshaw wait` without an ID returns as soon as any part of any item is ready or blocked. While workers build one item, start, plan or review another instead of waiting idle.
+- `rickshaw status` without an ID lists the parts of all items here and how many part slots are in use, and `rickshaw wait` without an ID returns as soon as any part of any item is ready or blocked. While workers build one item, start, plan or review another instead of waiting idle.
 - If your tool asks for permission for each file outside the project, suggest to the user that they allow the folder of the worktrees once.
 - Files that git ignores, such as `.env`, are not in a new worktree. If the application needs some, the project's rules should say which. Tell the user which ones are missing, and ask before you copy them from the main checkout. Never commit them, and never copy them into the worktree of a part.
 
@@ -71,7 +71,7 @@ For each part, run `rickshaw part <ID> <number>`. It creates the worktree and pr
 - **A worker you can start yourself with your own tool:** give it the printed prompt. The worktree already exists, so do not let your tool create another.
 - **A worker in another tool:** give the user the prompt to paste, and tell them which folder to open. If that tool makes its own worktrees, add `--branch-only`.
 
-Then run `rickshaw wait` in the background: without an ID when several items are under way, or `rickshaw wait <ID> --any` for one item. Tell the user what you are waiting for. While it waits, move on to start, plan or review another item if there is one, instead of sitting idle. If you used `--worker`, also tell them that `rickshaw watch <ID>` in a terminal shows the work as it happens. If you cannot wait in the background, ask the user to tell you when a worker stops.
+Then run `rickshaw wait` in the background: without an ID when several items are under way, or `rickshaw wait <ID> --any` for one item. Tell the user what you are waiting for. While it waits, move on to start, plan or review another item if there is one, instead of sitting idle. If you used `--worker`, also tell them that `rickshaw watch` in a terminal shows the work as it happens, without an ID across all items or with `<ID>` for one item. If you cannot wait in the background, ask the user to tell you when a worker stops.
 
 | Exit code | Meaning | What to do |
 | :--- | :--- | :--- |
