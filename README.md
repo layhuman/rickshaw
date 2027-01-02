@@ -83,7 +83,7 @@ To ask a teammate something, or to answer, `rickshaw speak <ID> <file> [--to <lo
 - A mention waits until you comment on the item, or the item is Live or Dropped.
 - An answer waits until you reply, or the item is Merged, Staged, Live or Dropped. After 14 days it is hidden; `rickshaw inbox --all` shows it.
 
-On GitHub, anyone may comment on a public issue. `show` and `inbox` mark a comment as "from outside the team" unless GitHub names its author as owner, member or collaborator of the repository, and such a comment never hides a teammate's in `inbox`. Comments hidden on GitHub are left out, and `inbox` also looks at open issues that are not on the board. No comment counts as approval to push or merge.
+On GitHub, anyone may comment on a public issue. `show` and `inbox` mark a comment as "from outside the team" unless GitHub names its author as owner, member or collaborator of the repository, and such a comment never hides a teammate's in `inbox`. `inbox` shows one comment for each item; `rickshaw show` has them all. Comments hidden on GitHub are left out, and `inbox` also looks at open issues that are not on the board. No comment counts as approval to push or merge.
 
 ### YouTrack
 

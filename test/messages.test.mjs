@@ -58,6 +58,14 @@ test("mentions are logins after an @, in lower case, each once, outside code and
   assert.deepEqual(mentionsOf("```\n@ann\n```\nRun `npm i @types/node` or ``@bob`` and ask @cem"), ["cem"]);
 });
 
+test("a long run of punctuation in a mention takes linear time", () => {
+  const name = `a${"-".repeat(128_000)}a`;
+  const started = Date.now();
+  assert.deepEqual(mentionsOf(`@${name}@`), [name]);
+  // Quadratic time takes far longer than this, and linear time a few milliseconds.
+  assert.ok(Date.now() - started < 5000);
+});
+
 test("speak mentions those named with --to who are not in the text yet", (t) => {
   const { tracker, seed, say } = team(t);
   const id = seed({ title: "Link" });
@@ -186,6 +194,30 @@ test("answers older than 14 days are hidden, unless --all is given; mentions and
   const old = team(t);
   for (const title of ["One", "Two"]) old.seed({ title, comments: [note("ben", "@ana?"), note("ana", "Yes.", "2026-01-01")] });
   assert.equal(old.inbox("ben"), `${NOTHING}(2 older answers hidden; run \`rickshaw inbox --all\` to show them.)\n`);
+});
+
+test("an old answer does not hide a fresh one, unless --all is given", (t) => {
+  const { seed, inbox } = team(t);
+  const asked = note("ben", "@ana?", "2026-11-01");
+  const outside = (text, created) => ({ ...note("eve", text, created), isOutside: true });
+  seed({ title: "Fresh from outside", comments: [asked, note("ana", "Old.", "2026-12-02"), outside("New.", "2027-01-01")] });
+
+  const shown = inbox("ben");
+  assert.match(shown, /eve \(2027-01-01\), from outside the team: New\./);
+  assert.doesNotMatch(shown, /hidden|Old\./);
+  const all = inbox("ben", "--all");
+  assert.match(all, /ana \(2026-12-02\): Old\./);
+  assert.doesNotMatch(all, /New\./);
+
+  const old = team(t);
+  old.seed({ title: "Both old", comments: [asked, note("ana", "Old.", "2026-12-02"), outside("Older.", "2026-12-01")] });
+  assert.equal(old.inbox("ben"), `${NOTHING}(1 older answer hidden; run \`rickshaw inbox --all\` to show them.)\n`);
+});
+
+test("an author's name is shown on one line, without control characters", (t) => {
+  const { seed, inbox } = team(t);
+  seed({ title: "Name", comments: [note("a\r\nn\u001b\u009ba\u2028b", "@ben hi")] });
+  assert.match(inbox("ben"), /\n {4}a n a b \(2027-01-01\): @ben hi\n$/);
 });
 
 test("what counts as a question is in my last run of comments, whatever the case of logins", (t) => {
