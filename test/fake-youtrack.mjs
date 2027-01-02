@@ -78,8 +78,10 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
   function answer(method, path, body, actor) {
     const { pathname, searchParams } = new URL(path, "https://x/");
     if (pathname === "/users/me") return { login: actor };
-    if (pathname === `/admin/projects/${project}`) return { id: "0-1" };
-    if (pathname === `/admin/projects/${project}/customFields`) {
+    // Compared with a real server on 2027-01-02: `admin/projects/<key>` finds the project whatever the case, and `shortName` has YouTrack's own spelling.
+    const isPath = (expected) => pathname.toLowerCase() === expected.toLowerCase();
+    if (isPath(`/admin/projects/${project}`)) return { id: "0-1", shortName: project };
+    if (isPath(`/admin/projects/${project}/customFields`)) {
       return [{ $type: "SimpleProjectCustomField", field: { name: "Due" } }, ...(types ? [{ $type: "EnumProjectCustomField", field: { name: "Type" }, bundle: { values: types.map((name) => ({ name, archived: false })) } }] : []), { $type: stateType, field: { name: "State" }, bundle: hasBundle ? { values: states.map(([name, isResolved = false, archived = false]) => ({ name, isResolved, archived })) } : null }, ...(assigneeType ? [{ $type: "UserProjectCustomField", field: { name: "Assignee", fieldType: { id: assigneeType } }, bundle: { values: [{ $type: "ProjectTeam", name: "Team" }] } }] : [])];
     }
     if (pathname === "/issues" && method === "POST") {

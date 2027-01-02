@@ -4,7 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ITEM, commit, git, planSecond, planned, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
+import { newItemFile } from "../lib/items.mjs";
+import { ITEM, commit, fakeTool, git, planSecond, planned, project, rickshaw, rickshawLater, treeOf, write } from "./helpers.mjs";
 
 function work(root, part, file = `${part}.txt`) {
   const tree = treeOf(root, part);
@@ -23,6 +24,23 @@ test("a part gets a worktree on its own branch and a prompt for the worker", (t)
   assert.ok(fs.existsSync(path.join(tree, "installed")));
   assert.ok(result.out.includes(tree));
   assert.match(result.out, /worker for part 1 of GH-24/);
+});
+
+test("a worker started with a key in mixed case is followed by the item's ID", (t) => {
+  fakeTool(t, "kilo", "");
+  const root = project(t, {
+    tracker: { type: "youtrack", url: "https://acme.youtrack.cloud", project: "ShopClone1" },
+    workers: { glm: { tool: "kilo", model: "zai/glm-flash", commands: [] } },
+  });
+  git(root, "switch", "-q", "-c", "ShopClone1-3-link");
+  const text = newItemFile({ id: "ShopClone1-3", title: "Link", url: "u", body: "Broken." })
+    .replace("## Acceptance checks\n", "## Acceptance checks\n\n- It works.\n")
+    .replace("## Plan\n", "## Plan\n\n### Part 1: link\nDo it.\n");
+  write(root, "docs/items/ShopClone1-3.md", text);
+  commit(root, "plan");
+  const result = rickshaw(root, "part", "shopclone1-3", "1", "--worker", "glm");
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /rickshaw watch ShopClone1-3$/m);
 });
 
 test("with --branch-only the worker brings its own worktree", (t) => {
