@@ -105,6 +105,74 @@ test("YouTrack: the order is priority first, then age, over more than one page",
   assert.deepEqual([...ids.slice(0, 3), ids.at(-1)], ["WEB-203", "WEB-1", "WEB-2", "WEB-205"]);
 });
 
+/** Items with the given priorities, and what the stand-in was asked to write. */
+function ranked(priorities, options) {
+  const { tracker, fake } = make(options);
+  priorities.forEach((priority, i) => fake.add({ title: `n${i + 1}`, priority }));
+  const writes = () => fake.calls.filter(([method]) => method === "POST");
+  const values = () => fake.issues.map((issue) => issue.priority);
+  return { tracker, fake, writes, values };
+}
+
+test("YouTrack: ordering writes only the named item, and changes its priority no more than needed", () => {
+  for (const [priorities, id, side, other, value] of [
+    // The other item's value, where the numbers then give the order.
+    [["Minor", "Major"], "WEB-1", "above", "WEB-2", "Major"],
+    [["Major", "Critical"], "WEB-2", "below", "WEB-1", "Major"],
+    // Otherwise the nearest value beyond it.
+    [["Major", "Minor"], "WEB-2", "above", "WEB-1", "Critical"],
+    [["Critical", "Major"], "WEB-1", "below", "WEB-2", "Normal"],
+    // No value comes after every value.
+    [["Major", null], "WEB-2", "above", "WEB-1", "Critical"],
+    [[null, null], "WEB-2", "above", "WEB-1", "Minor"],
+  ]) {
+    const { tracker, writes, values } = ranked(priorities);
+    assert.deepEqual(tracker.prioritize(id, { [side]: other }), { changed: true, priority: value }, `${priorities}: ${id} ${side} ${other}`);
+    assert.deepEqual(writes(), [["POST", `issues/${id}?fields=idReadable`, { customFields: [{ name: "Priority", $type: "SingleEnumIssueCustomField", value: { name: value } }] }]]);
+    const order = tracker.list().map((item) => item.id);
+    assert.equal(order.indexOf(id) < order.indexOf(other), side === "above");
+    assert.equal(values()[Number(other.slice(4)) - 1], priorities[Number(other.slice(4)) - 1]);
+  }
+});
+
+test("YouTrack: an item that is on the wanted side keeps its priority", () => {
+  const { tracker, writes } = ranked(["Critical", "Minor", "Minor"]);
+  assert.deepEqual(tracker.prioritize("WEB-1", { above: "WEB-3" }), { changed: false, priority: "Critical" });
+  assert.deepEqual(tracker.prioritize("WEB-3", { below: "WEB-2" }), { changed: false, priority: "Minor" });
+  assert.equal(writes().length, 0);
+});
+
+test("YouTrack: archived priorities are not set", () => {
+  const priorities = [["Critical"], ["Major", true], ["Normal"]];
+  const { tracker, values } = ranked(["Normal", "Major"], { priorities });
+  assert.deepEqual(tracker.prioritize("WEB-1", { above: "WEB-2" }), { changed: true, priority: "Critical" });
+  assert.deepEqual(values(), ["Critical", "Major"]);
+});
+
+test("YouTrack: where no priority gives the order, nothing changes, and the reason is said", () => {
+  for (const [priorities, id, side, other, why] of [
+    [["Show-stopper", "Show-stopper"], "WEB-2", "above", "WEB-1", /WEB-1 is Show-stopper, no value of "Priority" is higher/],
+    [["Minor", "Minor"], "WEB-1", "below", "WEB-2", /WEB-2 is Minor, no value of "Priority" is lower/],
+    [["Minor", null], "WEB-1", "below", "WEB-2", /WEB-2 has no priority, which comes after every value/],
+  ]) {
+    const { tracker, writes } = ranked(priorities);
+    assert.throws(() => tracker.prioritize(id, { [side]: other }), (error) => /so nothing was changed/.test(error.message) && why.test(error.message) && /rickshaw prioritize/.test(error.message));
+    assert.equal(writes().length, 0);
+  }
+});
+
+test("YouTrack: without a Priority field for one value from a list, nothing changes", () => {
+  for (const options of [{ priorities: null }, { priorityType: "EnumMultiProjectCustomField" }]) {
+    const { tracker, writes } = ranked(["Minor", "Major"], options);
+    assert.throws(() => tracker.prioritize("WEB-1", { above: "WEB-2" }), /no "Priority" field with a single value from a list, so nothing was changed\. Add one/);
+    assert.equal(writes().length, 0);
+  }
+  const { tracker, fake, writes } = ranked([false, "Major"]);
+  assert.throws(() => tracker.prioritize("WEB-1", { above: "WEB-2" }), /WEB-1 has no "Priority" field.*Check the field/);
+  assert.equal(writes().length, 0);
+  assert.equal(fake.issues[0].priority, false);
+});
+
 test("YouTrack: claiming never pushes out someone who was faster", () => {
   const { tracker, seed } = make();
   const id = seed({ title: "x", assignees: ["ana"] });

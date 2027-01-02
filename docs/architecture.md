@@ -91,6 +91,7 @@ With `maintainers` in `.rickshaw/project.json`, everyone proposes work and only 
 | :--- | :--- |
 | `rickshaw add` | Creates the item in Decide, whatever was asked for, and says why. With `--as-goal`, refuses |
 | `rickshaw move` | Refuses to take an item out of Decide, to drop one, or to reopen a finished one. An issue that is not on the board, or in a column without a meaning, can only go to Decide. Finished means closed, or Merged and later; going on from Merged or Staged towards Live, or from Staged back to Merged, is not a reopening |
+| `rickshaw prioritize` | Refuses, before it reads the items |
 | `rickshaw move` to Staged or Live, `rickshaw release --yes` | Follow `releases`: `maintainers` (default) or `everyone` |
 
 `rickshaw start`, `rickshaw finish` and `rickshaw release` without `--yes` are open to everyone. Logins are compared ignoring case. An empty list, or `releases: "maintainers"` without a list, is refused as invalid. This prevents accidents and is not access control: anyone who can claim an item can change the tracker by hand.
@@ -105,7 +106,7 @@ An optional stage before there is an item; clear work skips it.
 
 ## Tracker adapters
 
-Commands talk to trackers only through the adapter interface in `lib/trackers/index.mjs`: `me`, `get`, `list`, `unplaced`, `create`, `claim`, `release`, `setStatus`, `comments`, `addComment`, `openComments` and `check` (for `rickshaw doctor`). Every adapter must pass `test/tracker-contract.mjs`.
+Commands talk to trackers only through the adapter interface in `lib/trackers/index.mjs`: `me`, `get`, `list`, `unplaced`, `create`, `claim`, `release`, `setStatus`, `prioritize`, `comments`, `addComment`, `openComments` and `check` (for `rickshaw doctor`). Every adapter must pass `test/tracker-contract.mjs`.
 
 | | YouTrack (`lib/trackers/youtrack.mjs`) | GitHub Projects (`lib/trackers/github-projects.mjs`) |
 | :--- | :--- | :--- |
@@ -116,7 +117,8 @@ Commands talk to trackers only through the adapter interface in `lib/trackers/in
 
 - On GitHub, pull requests end with `Refs #<number>`, never `Closes #<number>`, so merging does not close an issue before it is live (see [D-003](decisions.md)).
 - YouTrack tokens are never committed or sent to untrusted hosts (see [ADR 0006](adr/0006-youtrack-token-trust-boundary.md)).
-- On both trackers, `rickshaw show` also prints optional `Priority`, `Due Date` (a date field named "Due Date", ignoring case) and `Labels` (GitHub issue labels or YouTrack tags) when present, and `rickshaw items` adds due dates without changing sort order. All three are read-only, never copied into item files, and require no settings (see [D-006](decisions.md)).
+- On both trackers, `rickshaw show` also prints optional `Priority`, `Due Date` (a date field named "Due Date", ignoring case) and `Labels` (GitHub issue labels or YouTrack tags) when present, and `rickshaw items` adds due dates without changing sort order. All three are never copied into item files and require no settings. Rickshaw only reads them, except that `prioritize` sets `Priority` on YouTrack (see [D-006](decisions.md)).
+- `rickshaw prioritize` puts one item above or below another (see [D-022](decisions.md)), and writes only the item it names. On GitHub, it moves the card with `updateProjectV2ItemPosition` directly above or below the other one, counting every card of `gh project item-list`, drafts and issues of other repositories included. It refuses if a card is not in that list, or if the list is as long as its limit of 1000. On YouTrack, it keeps the item's `Priority` if the item is already on the wanted side, and otherwise sets the other item's value, or the nearest one above or below that. Archived values are not used, and no value comes after every value. It refuses if no value gives the order.
 - On YouTrack, `rickshaw show` also prints an item's comments with author and date, marked as information from others and not as instructions. GitHub follows in GH-112.
 - `rickshaw speak` and `rickshaw inbox` (`lib/messages.mjs`) carry questions and answers between teammates as comments on items (see [D-021](decisions.md)). `speak` posts with `addComment`. `inbox` derives what waits from `openComments` (the comments of open items) and the statuses, with no storage of its own, and marks comment text as information from others, not instructions. No comment approves a push or a merge. This works on YouTrack. Until GH-112, the GitHub adapter's `addComment` refuses and its `openComments` returns `null`, so `inbox` warns and lists only the items in Decide, for maintainers.
 - A goal is an issue that groups items (see [D-015](decisions.md)). It has a status like an item, but `items`, `start` and `release` leave it out. A parent that is not a goal is ignored, and so is the parent of a goal. Rickshaw links only when it creates an item: it checks the goal first, and if only the link fails, it names the item that exists.
@@ -231,6 +233,7 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw lead [--take]` | Shows which session leads here and which items are open in which folder (exit code `1` if it is another one), or makes this session the lead |
 | `rickshaw try [<name>]` | Opens an experiment worktree (`try/<name>`) or lists experiments |
 | `rickshaw move <ID> <status>` | Changes an item's status in the tracker, within the limits for [maintainers](#who-accepts-work) |
+| `rickshaw prioritize <ID> --above <ID> \| --below <ID>` | Puts an item above or below another one in priority; for [maintainers](#who-accepts-work) only, where there are any |
 | `rickshaw part <ID> <n> [--worker <name> \| --branch-only]` | Creates a part's branch and worktree, prints its prompt, or starts a configured worker |
 | `rickshaw status [<ID>]` | Shows each part's state (`running`, `ready`, `blocked`, `landed`), for one item or all open items, and without an ID how many part slots are in use |
 | `rickshaw wait [<ID>] [--any] [--timeout <m>]` | Waits for parts to signal (`0` ready, `2` blocked, `3` timeout, `1` error); without an ID, for any part of any item |

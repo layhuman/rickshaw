@@ -151,7 +151,7 @@ You need not say how to build it. If you do not know the answer to an important 
 
 If your project names [maintainers](../README.md#maintainers), only they accept work. Anyone else's items start in Decide, and a maintainer moves them to Todo or drops them.
 
-The order of work is yours too. On GitHub Projects it is the order of the cards on the board. New items may land at the end, so move them where they belong. In YouTrack it is the Priority field.
+The order of work is yours too. On GitHub Projects it is the order of the cards on the board. In YouTrack it is the Priority field. New items may not land where they belong, so say where they go: "Put GH-24 above GH-19". The agent runs `rickshaw prioritize`, which on YouTrack sets the Priority of the first item. Where your project names maintainers, only they can. You can also move cards or set the field yourself.
 
 ### Group items under a goal
 

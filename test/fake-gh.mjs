@@ -10,9 +10,9 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   const find = (number) => issues.find((issue) => issue.number === Number(number));
 
-  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [], parent = null, stateReason = null }) {
+  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [], parent = null, stateReason = null, archived = false }) {
     const number = issues.length + 1;
-    issues.push({ number, title, body, column, onBoard, assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], parent, stateReason, url: `https://github.com/${repo}/issues/${number}` });
+    issues.push({ number, title, body, column, onBoard, archived,assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], parent, stateReason, url: `https://github.com/${repo}/issues/${number}` });
     return number;
   }
 
@@ -36,6 +36,14 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     },
   });
   const otherBoard = { id: "x", project: { id: "other", number: project, owner: { login: "someone" }, field: null }, fieldValueByName: { name: "Live" } };
+
+  // The order of the cards. A draft and an issue of another repository are on the board too.
+  const order = ["cardDraft", "cardOther"];
+  /** The order, with the cards that have joined the board since at the end. */
+  function board() {
+    for (const issue of issues) if (issue.onBoard && !order.includes(`card${issue.number}`)) order.push(`card${issue.number}`);
+    return order;
+  }
 
   function gh(args, input) {
     calls.push(args);
@@ -84,6 +92,13 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
         data: { repository: { issueOrPullRequest: { ...issue, id: `issue${issue.number}`, parent, assignees: { nodes: issue.assignees.map((login) => ({ login })) }, labels: { nodes: issue.labels.map((name) => ({ name })) }, projectItems: { nodes: [otherBoard, ...(issue.onBoard ? [card(issue)] : [])] } } } },
       });
     }
+    if (command === "api graphql" && fields.query.includes("updateProjectV2ItemPosition")) {
+      const cards = board();
+      if (fields.project !== "board" || !cards.includes(fields.item) || (fields.after && !cards.includes(fields.after))) throw new CliError("gh: Could not resolve to a node");
+      cards.splice(cards.indexOf(fields.item), 1);
+      cards.splice(fields.after ? cards.indexOf(fields.after) + 1 : 0, 0, fields.item);
+      return "{}";
+    }
     if (command === "api graphql") {
       find(fields.item.replace("card", "")).column = fields.option.replace("option:", "");
       return "{}";
@@ -93,13 +108,20 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
       return "{}";
     }
     if (command === "project item-list") {
-      const cards = issues.filter((issue) => issue.onBoard).map((issue) => ({
-        content: { type: "Issue", number: issue.number, title: issue.title, repository: repo },
-        ...(issue.column && { status: issue.column }),
-        ...(issue.assignees.length > 0 && { assignees: issue.assignees }),
-        ...(issue.due && { [issue.dueKey]: issue.due }),
-      }));
-      return JSON.stringify({ items: [{ content: { type: "DraftIssue", title: "a note" } }, { content: { type: "Issue", number: 1, repository: "acme/other" } }, ...cards] });
+      const others = { cardDraft: { type: "DraftIssue", title: "a note" }, cardOther: { type: "Issue", number: 1, repository: "acme/other" } };
+      const cards = board().flatMap((id) => {
+        if (others[id]) return [{ id, content: others[id] }];
+        const issue = find(id.replace("card", ""));
+        if (!issue.onBoard || issue.archived) return [];
+        return [{
+          id,
+          content: { type: "Issue", number: issue.number, title: issue.title, repository: repo },
+          ...(issue.column && { status: issue.column }),
+          ...(issue.assignees.length > 0 && { assignees: issue.assignees }),
+          ...(issue.due && { [issue.dueKey]: issue.due }),
+        }];
+      });
+      return JSON.stringify({ items: cards.slice(0, Number(flag("--limit"))) });
     }
     if (command === "issue list") return JSON.stringify(issues.filter((issue) => issue.state === "OPEN").map(({ number, title }) => ({ number, title })));
     if (command === "issue create") {

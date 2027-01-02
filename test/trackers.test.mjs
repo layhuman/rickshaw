@@ -37,6 +37,62 @@ test("GitHub Projects refuses to post comments, and says that it does not read t
   assert.equal(tracker.openComments(), null);
 });
 
+/** A board with a draft and another repository's issue on top, and issues 1 to `count` below them. */
+function board(count) {
+  const { tracker, fake } = github();
+  for (let i = 1; i <= count; i += 1) fake.add({ title: `n${i}`, column: "Todo" });
+  const cards = () => JSON.parse(fake.gh(["project", "item-list", "1", "--owner", "acme", "--limit", "1000", "--format", "json"])).items.map((item) => item.id);
+  const writes = () => fake.calls.filter((args) => args.join(" ").includes("mutation"));
+  return { tracker, fake, cards, writes };
+}
+
+test("GitHub Projects: the card lands directly above or below, counting cards that are not items", () => {
+  const { tracker, cards, writes } = board(3);
+  assert.deepEqual(cards(), ["cardDraft", "cardOther", "card1", "card2", "card3"]);
+  tracker.prioritize("GH-3", { above: "GH-1" });
+  assert.deepEqual(cards(), ["cardDraft", "cardOther", "card3", "card1", "card2"]);
+  tracker.prioritize("GH-3", { below: "GH-1" });
+  assert.deepEqual(cards(), ["cardDraft", "cardOther", "card1", "card3", "card2"]);
+  assert.equal(writes().length, 2);
+  // Directly there already: nothing is sent.
+  assert.deepEqual(tracker.prioritize("GH-3", { below: "GH-1" }), { changed: false });
+  assert.deepEqual(tracker.prioritize("GH-3", { above: "GH-2" }), { changed: false });
+  assert.equal(writes().length, 2);
+});
+
+test("GitHub Projects: a card goes to the top without a card before it", () => {
+  const fake = fakeGh();
+  fake.add({ title: "a", column: "Todo" });
+  fake.add({ title: "b", column: "Todo" });
+  // Without the other two cards, as on a board of items only.
+  const gh = (args, input) => {
+    const answer = fake.gh(args, input);
+    return args[1] === "item-list" ? JSON.stringify({ items: JSON.parse(answer).items.filter((item) => /\d$/.test(item.id)) }) : answer;
+  };
+  const tracker = githubProjects(SETTINGS, gh);
+  assert.deepEqual(tracker.prioritize("GH-1", { above: "GH-2" }), { changed: false });
+  tracker.prioritize("GH-2", { above: "GH-1" });
+  assert.deepEqual(tracker.list().map((item) => item.id), ["GH-2", "GH-1"]);
+  assert.ok(!fake.calls.find((args) => args.join(" ").includes("updateProjectV2ItemPosition")).some((arg) => arg.startsWith("after=")));
+});
+
+test("GitHub Projects: a card that is not on the board, or archived, is refused", () => {
+  const { tracker, fake, writes } = board(1);
+  fake.add({ title: "Loose" });
+  fake.add({ title: "Old", column: "Live", archived: true });
+  for (const [id, side, other] of [["GH-2", "above", "GH-1"], ["GH-1", "below", "GH-2"], ["GH-3", "above", "GH-1"], ["GH-1", "above", "GH-3"]]) {
+    const wrong = id === "GH-1" ? other : id;
+    assert.throws(() => tracker.prioritize(id, { [side]: other }), { message: new RegExp(`^${wrong} is not on the board, or its card is archived, so nothing was changed\\..*rickshaw move ${wrong} <status>`) });
+  }
+  assert.equal(writes().length, 0);
+});
+
+test("GitHub Projects: a board too long to read whole is left alone", () => {
+  const { tracker, writes } = board(998);
+  assert.throws(() => tracker.prioritize("GH-3", { above: "GH-1" }), /1000 cards or more.*nothing was changed/);
+  assert.equal(writes().length, 0);
+});
+
 test("a column that the project uses for another status is not taken for its own name", () => {
   const { tracker, fake } = github({ Merged: "Staged" });
   const number = fake.add({ title: "x", column: "Staged" });
