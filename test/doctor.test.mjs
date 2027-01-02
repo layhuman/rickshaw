@@ -8,7 +8,9 @@ import { doctor } from "../lib/doctor.mjs";
 import { CliError, run } from "../lib/run.mjs";
 import { githubProjects } from "../lib/trackers/github-projects.mjs";
 import { openTracker } from "../lib/trackers/index.mjs";
+import { youtrack } from "../lib/trackers/youtrack.mjs";
 import { fakeGh } from "./fake-gh.mjs";
+import { fakeYoutrack } from "./fake-youtrack.mjs";
 import { SETTINGS, git, project, rickshaw, write } from "./helpers.mjs";
 
 const YOUTRACK = { type: "youtrack", url: "https://acme.youtrack.cloud", project: "WEB" };
@@ -149,6 +151,18 @@ test("with YouTrack, gh is optional, and a missing token is a problem", async (t
   const missing = await check({ tracker: openTracker });
   assert.equal(missing.code, 1);
   assert.match(having(missing.out, "problem").join(), /YOUTRACK_TOKEN is not set\. Make a permanent token/);
+});
+
+test("a YouTrack key spelled unlike YouTrack's own is a problem that names the right spelling", async (t) => {
+  const fake = fakeYoutrack({ project: "ShopClone1" });
+  const run = (key) => setUp(t, { settings: { tracker: { ...YOUTRACK, project: key } }, tracker: (config) => youtrack(config.tracker, fake.send), env: { YOUTRACK_TOKEN: "s3cret" } }).check();
+  const wrong = await run("SHOPCLONE1");
+  assert.equal(wrong.code, 1, wrong.out);
+  assert.match(having(wrong.out, "problem").join(), /spells the project's key ShopClone1, not SHOPCLONE1\..*Finish the team's open items first\..*"tracker\.project".*"ShopClone1".*old spelling are not found afterwards/);
+  const right = await run("ShopClone1");
+  assert.doesNotMatch(right.out, /spells the project's key/);
+  const unknown = await run("ShopClone2");
+  assert.match(having(unknown.out, "problem").join(), /ShopClone2 does not exist.*spelled exactly as in YouTrack's IDs, capitals and small letters included/);
 });
 
 test("doctor sends no request to an address that is not trusted, and never shows a token", async (t) => {

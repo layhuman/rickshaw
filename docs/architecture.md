@@ -35,6 +35,8 @@ See [ADR 0003](adr/0003-one-file-per-item-and-tracker-as-status-source.md) for t
 
 An item file is named after its tracker ID: `SHOP-360.md` for YouTrack, `GH-142.md` for GitHub issue 142. IDs always come from the tracker, so two people cannot create the same one.
 
+A YouTrack key may be in mixed case, such as `ShopClone1`. IDs, branches, worktrees and item files spell it exactly as `tracker.project` does, which must be YouTrack's own spelling; a typed ID or part name in any case becomes that. So no two names differ only in case, which Windows and macOS could not keep apart. A branch counts as a part only if its key is in capitals or spelled that way, so that one such as `fix-12-p3` is left alone.
+
 `rickshaw start` creates the file on the item's branch from the tracker issue and links back to the issue. From then on the file is the record. In live mode it stays short and the lead completes it from the diff at the end.
 
 An item file holds:

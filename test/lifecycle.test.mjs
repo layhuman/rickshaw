@@ -4,8 +4,73 @@ import path from "node:path";
 import { test } from "node:test";
 import { main } from "../lib/cli.mjs";
 import { add, finish, items, move, prioritize, release, show, start } from "../lib/lifecycle.mjs";
-import { commit, git, project, write } from "./helpers.mjs";
+import { loadConfig } from "../lib/config.mjs";
+import { Git } from "../lib/git.mjs";
+import { inbox, speak } from "../lib/messages.mjs";
+import { youtrack } from "../lib/trackers/youtrack.mjs";
+import { fakeYoutrack } from "./fake-youtrack.mjs";
+import { commit, git, project, rickshaw, treeOf, write } from "./helpers.mjs";
 import { FILE, branches, finished, printed, setUp } from "./lifecycle-setup.mjs";
+
+test("with a key in mixed case, an item goes from start through a part to finish, and other branches stay", (t) => {
+  const columns = { Decide: "On hold", Todo: "Open", Doing: "In Progress", Live: "Done", Dropped: "Canceled" };
+  const root = project(t, { tracker: { type: "youtrack", url: "https://acme.youtrack.cloud", project: "ShopClone1", columns } });
+  const fake = fakeYoutrack({ project: "ShopClone1" });
+  for (const title of ["One", "Two", "Link"]) fake.add({ title });
+  const as = (login) => {
+    const config = loadConfig(root);
+    return { git: Git.open(root), config, tracker: youtrack(config.tracker, fake.sendAs(login)), mergedPullRequest: () => [] };
+  };
+  const ok = (cwd, ...args) => {
+    const { code, out, err } = rickshaw(cwd, ...args);
+    assert.equal(code, 0, err);
+    return out;
+  };
+  const file = "docs/items/ShopClone1-3.md";
+  const edit = (from, to) => write(root, file, fs.readFileSync(path.join(root, file), "utf8").replace(from, to));
+
+  start(["shopclone1-3"], as("ben"));
+  assert.equal(git(root, "branch", "--show-current"), "ShopClone1-3-link");
+  assert.ok(fs.readdirSync(path.join(root, "docs/items")).includes("ShopClone1-3.md"));
+  edit("## Acceptance checks\n", "## Acceptance checks\n\n- It works.\n");
+  edit("## Plan\n", "## Plan\n\n### Part 1: link\nDo it.\n");
+  commit(root, "plan");
+  // The user's own branches, which only look like parts, and a part of another item.
+  for (const name of ["fix-12-a", "fix-12-p3", "ready/fix-12-p3", "ShopClone1-2-a", "ShopClone1-2-p1", "ready/ShopClone1-2-p1"]) git(root, "branch", name);
+
+  assert.match(ok(root, "part", "SHOPCLONE1-3", "1"), /worker for part 1 of ShopClone1-3/);
+  const tree = treeOf(root, "ShopClone1-3-p1");
+  assert.equal(git(tree, "branch", "--show-current"), "ShopClone1-3-p1");
+  write(tree, "link.txt", "link");
+  commit(tree, "work");
+  ok(tree, "done");
+  assert.match(ok(root, "status", "#3"), /ShopClone1-3-p1 {2}ready/);
+  assert.match(ok(root, "wait", "3"), /ShopClone1-3-p1 {2}ready/);
+  assert.match(rickshaw(root, "stop", "shopclone1-3-p1").err, /no worker for ShopClone1-3-p1,/);
+  write(root, "../findings.md", "Again.\n");
+  assert.match(ok(root, "return", "SHOPCLONE1-3-P1", "../findings.md"), /ShopClone1-3/);
+  ok(tree, "done");
+  git(root, "merge", "-q", "--no-ff", "-m", "land", "ready/ShopClone1-3-p1");
+  const status = ok(root, "status");
+  assert.match(status, /ShopClone1-3-p1 {2}landed/);
+  assert.doesNotMatch(status, /fix-12/);
+
+  assert.match(printed(t, () => show(["#3"], as("ben"))), /^ShopClone1-3 {2}Link/);
+  write(root, "../message.md", "Which one?\n");
+  printed(t, () => speak(["shopclone1-3", path.join(root, "../message.md"), "--to", "ana"], as("ben")));
+  assert.match(printed(t, () => inbox([], as("ana"))), /ShopClone1-3 {2}Link[\s\S]*Which one\?/);
+
+  edit("## Outcome\n", "## Outcome\n\nFixed.\n");
+  commit(root, "outcome");
+  git(root, "branch", "-f", "main", "HEAD");
+  // What git ignores in a part's worktree goes with it, without --delete-ignored.
+  fs.appendFileSync(path.join(root, ".git/info/exclude"), "cache.txt\n");
+  write(tree, "cache.txt", "made again");
+  finish(["shopclone1-3"], as("ben"));
+  assert.equal(fs.existsSync(tree), false);
+  assert.deepEqual(branches(root), ["ShopClone1-2-a", "ShopClone1-2-p1", "fix-12-a", "fix-12-p3", "main", "ready/ShopClone1-2-p1", "ready/fix-12-p3"]);
+  assert.equal(fake.issues[2].state, "Merged");
+});
 
 test("a project's hook that fails after a switch is reported, and does not stop start, --resume or finish", (t) => {
   const { root, tracker, context } = setUp(t);
