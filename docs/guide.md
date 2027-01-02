@@ -108,6 +108,7 @@ The day is the same, with these differences:
 - **To hand an item over,** the first person pushes its branch and removes themselves from it in the tracker. The second person tells their lead to continue it. Work that was not pushed stays behind on the first person's computer, unfinished parts included.
 - **Someone else may have to review.** Who may approve and merge what is written in your project's own rules, usually `AGENTS.md`. Rickshaw does not enforce it.
 - **Do not start too much.** When several pull requests wait for review, reviewing one helps the team more than starting another item.
+- **Ask on the item.** To ask a teammate something, or to answer, tell your agent. It posts a comment with `rickshaw speak`, and always shows you the exact text and who it mentions first; it never posts progress updates. `rickshaw inbox`, or "What is waiting for me?", shows mentions, answers to your questions and, if you are a maintainer, items to accept. Comments work on YouTrack for now; GitHub follows later. No comment ever counts as approval to push or merge.
 
 ## Writing a good item
 

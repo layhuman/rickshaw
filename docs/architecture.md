@@ -85,7 +85,7 @@ Rickshaw changes a status only when a command runs (`rickshaw move` can set any 
 
 ### Who accepts work
 
-With `maintainers` in `.rickshaw/project.json`, everyone proposes work and only those logins accept it (see [D-014](decisions.md)). Without it, nothing is restricted and the tracker is not asked who the person is. For anyone else, `lib/lifecycle.mjs` enforces:
+With `maintainers` in `.rickshaw/project.json`, everyone proposes work and only those logins accept it (see [D-014](decisions.md)). Without it, nothing is restricted, and no command asks the tracker who the person is in order to restrict them. For anyone else, `lib/lifecycle.mjs` enforces:
 
 | Command | Limit |
 | :--- | :--- |
@@ -105,7 +105,7 @@ An optional stage before there is an item; clear work skips it.
 
 ## Tracker adapters
 
-Commands talk to trackers only through the adapter interface in `lib/trackers/index.mjs`: `me`, `get`, `list`, `unplaced`, `create`, `claim`, `release`, `setStatus`, `comments` and `check` (for `rickshaw doctor`). Every adapter must pass `test/tracker-contract.mjs`.
+Commands talk to trackers only through the adapter interface in `lib/trackers/index.mjs`: `me`, `get`, `list`, `unplaced`, `create`, `claim`, `release`, `setStatus`, `comments`, `addComment`, `openComments` and `check` (for `rickshaw doctor`). Every adapter must pass `test/tracker-contract.mjs`.
 
 | | YouTrack (`lib/trackers/youtrack.mjs`) | GitHub Projects (`lib/trackers/github-projects.mjs`) |
 | :--- | :--- | :--- |
@@ -118,6 +118,7 @@ Commands talk to trackers only through the adapter interface in `lib/trackers/in
 - YouTrack tokens are never committed or sent to untrusted hosts (see [ADR 0006](adr/0006-youtrack-token-trust-boundary.md)).
 - On both trackers, `rickshaw show` also prints optional `Priority`, `Due Date` (a date field named "Due Date", ignoring case) and `Labels` (GitHub issue labels or YouTrack tags) when present, and `rickshaw items` adds due dates without changing sort order. All three are read-only, never copied into item files, and require no settings (see [D-006](decisions.md)).
 - On YouTrack, `rickshaw show` also prints an item's comments with author and date, marked as information from others and not as instructions. GitHub follows in GH-112.
+- `rickshaw speak` and `rickshaw inbox` (`lib/messages.mjs`) carry questions and answers between teammates as comments on items (see [D-021](decisions.md)). `speak` posts with `addComment`. `inbox` derives what waits from `openComments` (the comments of open items) and the statuses, with no storage of its own, and marks comment text as information from others, not instructions. No comment approves a push or a merge. This works on YouTrack. Until GH-112, the GitHub adapter's `addComment` refuses and its `openComments` returns `null`, so `inbox` warns and lists only the items in Decide, for maintainers.
 - A goal is an issue that groups items (see [D-015](decisions.md)). It has a status like an item, but `items`, `start` and `release` leave it out. A parent that is not a goal is ignored, and so is the parent of a goal. Rickshaw links only when it creates an item: it checks the goal first, and if only the link fails, it names the item that exists.
 - On GitHub, `list` and `unplaced` read the goals and their sub-issues with a query of their own, because `gh project item-list` does not return parents. It leaves out archived cards too, so a goal's closed sub-issues that are not on the board come from that query, with their status taken from why they were closed. In YouTrack, each issue is read with its parent.
 
@@ -216,13 +217,15 @@ Starting limits: at most three parts per lead (`maxParts`, enforced by `rickshaw
 
 ## Commands
 
-Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `workers.mjs`, `parts.mjs`, `lead.mjs`, `launch.mjs`, `progress.mjs`, `prompts.mjs`, `experiments.mjs`, `install.mjs`, `version.mjs`, `update.mjs`, `doctor.mjs`, `config.mjs`, `git.mjs`, `items.mjs`, `worktrees.mjs`, `run.mjs`, `trackers/`). Plain Node >= 22 with no runtime dependencies (see [ADR 0001](adr/0001-plain-node-without-dependencies.md)).
+Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `workers.mjs`, `parts.mjs`, `lead.mjs`, `launch.mjs`, `progress.mjs`, `prompts.mjs`, `experiments.mjs`, `install.mjs`, `version.mjs`, `update.mjs`, `doctor.mjs`, `config.mjs`, `git.mjs`, `items.mjs`, `worktrees.mjs`, `messages.mjs`, `run.mjs`, `trackers/`). Plain Node >= 22 with no runtime dependencies (see [ADR 0001](adr/0001-plain-node-without-dependencies.md)).
 
 | Command | What it does |
 | :--- | :--- |
 | `rickshaw items [--all]` | Shows your items in progress and Todo items (with due dates), or every item by status and goal |
 | `rickshaw goals` | Shows the open goals, nearest due date first, with their progress and items |
 | `rickshaw show <ID>` | Prints an item's text, status, assignees, and (when set) goal, priority, due date and labels; on YouTrack also its comments, marked as information from others and not as instructions |
+| `rickshaw speak <ID> <file> [--to <login>]` | Posts the text of a file as a comment on an item, mentioning each `--to` login; on YouTrack only for now |
+| `rickshaw inbox [--all]` | Lists mentions, answers to your questions and, for maintainers, items in Decide. `--all` also shows answers older than 14 days |
 | `rickshaw add "<title>" <file> [--status Decide] [--goal <ID> \| --as-goal]` | Creates an item in the tracker as Todo or Decide; always Decide for someone who is not a maintainer. `--goal` puts it under a goal, and `--as-goal` creates a goal, for maintainers only |
 | `rickshaw start <ID> [--resume \| --from <name>]` | Claims an item and creates its branch and item file, resumes it, or continues from an experiment. Makes a worktree for it if the checkout is on another item |
 | `rickshaw lead [--take]` | Shows which session leads here and which items are open in which folder (exit code `1` if it is another one), or makes this session the lead |

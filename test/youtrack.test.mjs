@@ -29,7 +29,62 @@ function make(options) {
   };
 }
 
-trackerContract("YouTrack", make, { hasLoose: false, hasComments: true });
+trackerContract("YouTrack", make, { hasLoose: false, hasComments: true, hasMessaging: true });
+
+test("YouTrack: a comment is posted to the item, and refused for one that is not there", () => {
+  const { tracker, seed, fake } = make();
+  const id = seed({ title: "x" });
+  tracker.addComment(id, "Hello");
+  assert.deepEqual(fake.calls, [["POST", "issues/WEB-1/comments?fields=id", { text: "Hello" }]]);
+  assert.throws(() => tracker.addComment("GH-1", "Hello"), /IDs here look like WEB-24/);
+  assert.equal(fake.calls.length, 1);
+  assert.throws(() => tracker.addComment("WEB-9", "Hello"), { message: "WEB-9 does not exist, or you may not see it." });
+});
+
+test("YouTrack: the comments of open items are read over more than one page, without the deleted ones, oldest first", () => {
+  const { tracker, fake } = make();
+  const day = (n) => Date.UTC(2026, 11, n);
+  for (let i = 1; i <= 205; i += 1) fake.add({ title: `n${i}`, comments: [{ author: "ana", created: day(1), text: `c${i}` }] });
+  fake.add({ title: "Closed", state: "Done", comments: [{ author: "ana", created: day(1), text: "Done." }] });
+  fake.add({ title: "All deleted", comments: [{ author: "ana", created: day(1), text: "Gone.", deleted: true }] });
+  fake.add({
+    title: "Mixed",
+    state: "On hold",
+    comments: [
+      { author: "ben", created: day(30), text: "Second." },
+      { author: "ana", created: day(29), text: "First." },
+      { author: "ana", created: day(28), text: "Gone.", deleted: true },
+    ],
+  });
+  const found = tracker.openComments();
+  assert.equal(found.length, 206);
+  assert.deepEqual(found[204].comments, [{ author: "ana", created: "2026-12-01", text: "c205" }]);
+  assert.deepEqual(found.at(-1), {
+    id: "WEB-208",
+    title: "Mixed",
+    status: "Decide",
+    comments: [
+      { author: "ana", created: "2026-12-29", text: "First." },
+      { author: "ben", created: "2026-12-30", text: "Second." },
+    ],
+  });
+  const asked = fake.calls.map(([method, path]) => [method, new URL(path, "https://x/").searchParams]);
+  assert.deepEqual(asked.map(([method, params]) => [method, params.get("query"), params.get("$skip")]), [
+    ["GET", "project: {WEB} #Unresolved has: comments sort by: {issue id} asc", "0"],
+    ["GET", "project: {WEB} #Unresolved has: comments sort by: {issue id} asc", "200"],
+  ]);
+});
+
+test("YouTrack: a question and its answer reach the other account", () => {
+  const { tracker: ben, seed, fake } = make();
+  const ana = youtrack(TRACKER, fake.sendAs("ana"));
+  const id = seed({ title: "x" });
+  ben.addComment(id, "@ana which one?");
+  ana.addComment(id, "@ben the new one.");
+  assert.deepEqual([ben.me(), ana.me()], ["ben", "ana"]);
+  assert.deepEqual(ana.openComments()[0].comments.map(({ author, text }) => [author, text]), [["ben", "@ana which one?"], ["ana", "@ben the new one."]]);
+});
+
 
 test("the stand-in for YouTrack returns only what a request asks for, as the real server does", () => {
   const { fake, seed } = make();
