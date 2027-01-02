@@ -4,7 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { main } from "../lib/cli.mjs";
 import { add, finish, items, move, prioritize, release, show, start } from "../lib/lifecycle.mjs";
-import { commit, git, write } from "./helpers.mjs";
+import { commit, git, project, write } from "./helpers.mjs";
 import { FILE, branches, finished, printed, setUp } from "./lifecycle-setup.mjs";
 
 test("a project's hook that fails after a switch is reported, and does not stop start, --resume or finish", (t) => {
@@ -286,7 +286,7 @@ test("prioritize changes the order that items shows, and says what it did", (t) 
 test("prioritize refuses unclear arguments before it asks the tracker", (t) => {
   const { tracker, context } = setUp(t);
   tracker.prioritize = tracker.me = () => assert.fail("asked the tracker");
-  for (const args of [[], ["1"], ["--above", "1"], ["1", "--above", "2", "--below", "3"], ["1", "2", "--above", "3"]]) {
+  for (const args of [[], ["1"], ["--above", "1"], ["1", "--above", "2", "--below", "3"], ["1", "2", "--above", "3"], ["1", "--above", "2", "--above", "3"], ["1", "--below", "2", "--below", "3"]]) {
     assert.throws(() => prioritize(args, context()), /either --above or --below, so nothing was changed: `rickshaw prioritize GH-5 --above GH-3`/);
   }
   assert.throws(() => prioritize(["1", "--below", "#1"], context()), /GH-1 cannot be below itself.*Name another item/);
@@ -311,6 +311,16 @@ test("the command line knows prioritize, and the help names it", async (t) => {
   const text = help.mock.calls.map((call) => call.arguments[0]).join("");
   help.mock.restore();
   assert.match(text, /prioritize <ID> --above <ID>/);
+
+  // In a throwaway project, and refused for its arguments, so no tracker is asked.
+  const root = project(t);
+  t.mock.method(process, "cwd", () => root);
+  const errors = t.mock.method(process.stderr, "write", () => true);
+  const code = await main(["prioritize", "1"]);
+  const refused = errors.mock.calls.map((call) => call.arguments[0]).join("");
+  errors.mock.restore();
+  assert.equal(code, 1);
+  assert.match(refused, /either --above or --below, so nothing was changed: `rickshaw prioritize GH-5 --above GH-3`/);
 });
 
 test("a closed issue is finished, whatever its column says", (t) => {

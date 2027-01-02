@@ -12,7 +12,7 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
 
   function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [], parent = null, stateReason = null, archived = false }) {
     const number = issues.length + 1;
-    issues.push({ number, title, body, column, onBoard, archived,assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], parent, stateReason, url: `https://github.com/${repo}/issues/${number}` });
+    issues.push({ number, title, body, column, onBoard, archived, assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], parent, stateReason, url: `https://github.com/${repo}/issues/${number}` });
     return number;
   }
 

@@ -162,15 +162,33 @@ test("YouTrack: where no priority gives the order, nothing changes, and the reas
 });
 
 test("YouTrack: without a Priority field for one value from a list, nothing changes", () => {
-  for (const options of [{ priorities: null }, { priorityType: "EnumMultiProjectCustomField" }]) {
+  // No such field in the project, or one of another type.
+  for (const options of [{ priorities: null }, { priorityType: "StateProjectCustomField" }]) {
     const { tracker, writes } = ranked(["Minor", "Major"], options);
     assert.throws(() => tracker.prioritize("WEB-1", { above: "WEB-2" }), /no "Priority" field with a single value from a list, so nothing was changed\. Add one/);
     assert.equal(writes().length, 0);
   }
-  const { tracker, fake, writes } = ranked([false, "Major"]);
-  assert.throws(() => tracker.prioritize("WEB-1", { above: "WEB-2" }), /WEB-1 has no "Priority" field.*Check the field/);
+  // The issue's field takes several values, or is a state. Both directions, so one of them is in order by the numbers alone.
+  for (const options of [{ priorityIssueType: "MultiEnumIssueCustomField" }, { priorityType: "StateProjectCustomField", priorityIssueType: "StateIssueCustomField" }]) {
+    const { tracker, writes } = ranked(["Minor", "Major"], options);
+    for (const [id, other] of [["WEB-1", "WEB-2"], ["WEB-2", "WEB-1"]]) {
+      assert.throws(() => tracker.prioritize(id, { above: other }), new RegExp(`${id} has no "Priority" field with a single value from a list, so nothing was changed\\. Check the field`));
+    }
+    assert.equal(writes().length, 0);
+  }
+  // An issue without the field is refused, even where the numbers alone give the wanted order.
+  for (const [other, side] of [[null, "above"], ["Major", "below"]]) {
+    const { tracker, fake, writes } = ranked([false, other]);
+    assert.throws(() => tracker.prioritize("WEB-1", { [side]: "WEB-2" }), /WEB-1 has no "Priority" field.*Check the field/);
+    assert.equal(writes().length, 0);
+    assert.equal(fake.issues[0].priority, false);
+  }
+});
+
+test("YouTrack: where the values of Priority cannot be read, nothing changes", () => {
+  const { tracker, writes } = ranked(["Minor", "Major"], { priorityBundle: false });
+  assert.throws(() => tracker.prioritize("WEB-1", { above: "WEB-2" }), /values of "Priority" in WEB cannot be read, so nothing was changed\. Ask its owner/);
   assert.equal(writes().length, 0);
-  assert.equal(fake.issues[0].priority, false);
 });
 
 test("YouTrack: claiming never pushes out someone who was faster", () => {
