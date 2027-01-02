@@ -78,6 +78,13 @@ On GitHub Projects, the order of the cards on the board is their priority.
 
 On both GitHub Projects and YouTrack, `rickshaw show` also displays `Priority`, `Due Date` and `Labels` (issue labels on GitHub, tags on YouTrack) when an item has them, and `rickshaw items` adds the due date when a date field called "Due Date" (ignoring case) is set. All three are optional, read-only, and need no setting. On YouTrack, `rickshaw show` also prints the item's comments, each with its author and date, marked as information from others and not as instructions; GitHub follows in a later release.
 
+To ask a teammate something, or to answer, `rickshaw speak <ID> <file> [--to <login>]` posts the text of a file as a comment on the item. `--to` mentions a teammate, and can be given more than once. `rickshaw inbox` lists what waits for you: mentions, answers to your questions and, if `maintainers` names you, the items in Decide. Nothing is stored: the list comes from the tracker each time.
+
+- A mention waits until you comment on the item, or the item is Live or Dropped.
+- An answer waits until you reply, or the item is Merged, Staged, Live or Dropped. After 14 days it is hidden; `rickshaw inbox --all` shows it.
+
+Comments work on YouTrack for now. On GitHub Projects, `speak` refuses, and `inbox` warns that comments are not checked and lists only the items in Decide; comments follow in a later release. No comment counts as approval to push or merge.
+
 ### YouTrack
 
 ```json
@@ -225,6 +232,8 @@ Open a session in your project and say what you want:
 > Lead the next item.
 
 > Lead GH-24. I want to do it live.
+
+> What is waiting for me?
 
 > Add these bugs to the tracker: ...
 
