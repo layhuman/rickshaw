@@ -158,9 +158,11 @@ test("a YouTrack key spelled unlike YouTrack's own is a problem that names the r
   const run = (key) => setUp(t, { settings: { tracker: { ...YOUTRACK, project: key } }, tracker: (config) => youtrack(config.tracker, fake.send), env: { YOUTRACK_TOKEN: "s3cret" } }).check();
   const wrong = await run("SHOPCLONE1");
   assert.equal(wrong.code, 1, wrong.out);
-  assert.match(having(wrong.out, "problem").join(), /spells the project's key ShopClone1, not SHOPCLONE1\..*"tracker\.project".*"ShopClone1".*keep the old spelling/);
+  assert.match(having(wrong.out, "problem").join(), /spells the project's key ShopClone1, not SHOPCLONE1\..*Finish the items that are open here first\..*"tracker\.project".*"ShopClone1".*old spelling are not found afterwards/);
   const right = await run("ShopClone1");
   assert.doesNotMatch(right.out, /spells the project's key/);
+  const unknown = await run("ShopClone2");
+  assert.match(having(unknown.out, "problem").join(), /ShopClone2 does not exist.*spelled exactly as in YouTrack's IDs, capitals and small letters included/);
 });
 
 test("doctor sends no request to an address that is not trusted, and never shows a token", async (t) => {
