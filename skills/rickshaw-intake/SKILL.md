@@ -78,7 +78,7 @@ The tracker may be public. Leave out passwords, customer data and anything else 
 2. For each item, write its text to a file outside the repository and run `rickshaw add "<title>" <file>`, with `--status Decide` and `--goal <ID>` where they apply. Create a new goal first, with `--as-goal`, because its items need its ID. For an issue that exists but is not on the board, run `rickshaw move <ID> Todo`, or Decide. If the project has maintainers and the user is not one of them, only Decide works.
 3. If a command fails, check with `rickshaw items --all` what was created before you run it again, and for a goal with `rickshaw goals`.
 4. If there is a plan, fill in the IDs of its items. If the draft is in the first item's text, correct it there with the tracker's own tool.
-5. Give the user the IDs, and say which items are in Decide because a maintainer has to accept them. The order of the board is the priority, and new items may land at the end. Tell the user which ones to move, and where.
+5. Give the user the IDs, and say which items are in Decide because a maintainer has to accept them. The order of `rickshaw items --all` is the priority, and new items may not be where they belong. Say which ones you would move, and where, and ask. After the user has said which items go where, and only with their yes, run `rickshaw prioritize <ID> --above <other ID>`, or `--below`. Never change a priority by your own judgement. On YouTrack this sets the item's Priority: tell the user which value it set. If the project has maintainers and the user is not one of them, the command refuses, so name the wish to them for a maintainer.
 
 ## When a question is answered
 

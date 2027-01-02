@@ -2,7 +2,8 @@
 // Compared with a real server on 2026-12-23. Like that one, it returns only the fields that a request asks for,
 // adds `$type` to every object, and has custom fields that the adapter does not know.
 export const STATES = [["Open"], ["In Progress"], ["In Review"], ["On hold"], ["Done", true], ["Canceled", true], ["Merged"], ["Staged"], ["Backlog"], ["Old", false, true]];
-const PRIORITIES = ["Critical", "Normal"];
+/** Highest first, as `[name, archived?]`; the ordinal is the place in the list. */
+export const PRIORITIES = [["Show-stopper"], ["Critical"], ["Major"], ["Normal"], ["Minor"]];
 
 /** Splits top-level comma-separated field specs, keeping nested `a(b,c)` together. */
 function splitFields(fields) {
@@ -35,10 +36,18 @@ function only(value, fields) {
   return kept;
 }
 
-export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]", hasBundle = true, types = ["Task", "Goal"], linkFails = false, now = () => Date.UTC(2027, 0, 1) } = {}) {
+export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]", hasBundle = true, types = ["Task", "Goal"], linkFails = false, priorities = PRIORITIES, priorityType = "EnumProjectCustomField", priorityIssueType = "SingleEnumIssueCustomField", priorityBundle = true, now = () => Date.UTC(2027, 0, 1) } = {}) {
   const issues = [];
   const calls = [];
   const resolves = (name) => states.some(([state, isResolved]) => state === name && isResolved);
+  // Without the project's field, as for someone who may not see it, the issues still show their values.
+  const ordinalOf = (name) => (priorities ?? PRIORITIES).findIndex(([priority]) => priority === name);
+  // A field with several values has the same type in the project as one with a single value. Only the issue's differs.
+  const priorityValue = (name) => {
+    const value = name && { name, ordinal: ordinalOf(name) };
+    if (priorityIssueType !== "MultiEnumIssueCustomField") return value;
+    return value ? [value] : [];
+  };
 
   function add({ title, body = null, state = "Open", assignee = null, priority = "Normal", due = null, dueName = "Due Date", dueType = "DateIssueCustomField", dueFieldType = "date", tags = [], extraFields = [], type = "Task", parent = null, comments = [] }) {
     const id = `${project}-${issues.length + 1}`;
@@ -66,7 +75,7 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
     customFields: [
       ...(issue.dueName ? [{ name: issue.dueName, $type: issue.dueType, projectCustomField: { field: { fieldType: { id: issue.dueFieldType } } }, value: issue.due }] : []),
       { name: "Reviewers", $type: "MultiUserIssueCustomField", value: [] },
-      ...(issue.priority === false ? [] : [{ name: "Priority", $type: "SingleEnumIssueCustomField", value: issue.priority && { name: issue.priority, ordinal: PRIORITIES.indexOf(issue.priority) } }]),
+      ...(issue.priority === false ? [] : [{ name: "Priority", $type: priorityIssueType, value: priorityValue(issue.priority) }]),
       { name: "Type", $type: "SingleEnumIssueCustomField", value: issue.type && { name: issue.type } },
       { name: "State", $type: "StateIssueCustomField", value: { name: issue.state } },
       { name: "Assignee", $type: "SingleUserIssueCustomField", value: issue.assignee && { login: issue.assignee } },
@@ -82,7 +91,7 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
     const isPath = (expected) => pathname.toLowerCase() === expected.toLowerCase();
     if (isPath(`/admin/projects/${project}`)) return { id: "0-1", shortName: project };
     if (isPath(`/admin/projects/${project}/customFields`)) {
-      return [{ $type: "SimpleProjectCustomField", field: { name: "Due" } }, ...(types ? [{ $type: "EnumProjectCustomField", field: { name: "Type" }, bundle: { values: types.map((name) => ({ name, archived: false })) } }] : []), { $type: stateType, field: { name: "State" }, bundle: hasBundle ? { values: states.map(([name, isResolved = false, archived = false]) => ({ name, isResolved, archived })) } : null }, ...(assigneeType ? [{ $type: "UserProjectCustomField", field: { name: "Assignee", fieldType: { id: assigneeType } }, bundle: { values: [{ $type: "ProjectTeam", name: "Team" }] } }] : [])];
+      return [{ $type: "SimpleProjectCustomField", field: { name: "Due" } }, ...(priorities ? [{ $type: priorityType, field: { name: "Priority" }, bundle: priorityBundle ? { values: priorities.map(([name, archived = false], ordinal) => ({ name, archived, ordinal })) } : null }] : []), ...(types ? [{ $type: "EnumProjectCustomField", field: { name: "Type" }, bundle: { values: types.map((name) => ({ name, archived: false })) } }] : []), { $type: stateType, field: { name: "State" }, bundle: hasBundle ? { values: states.map(([name, isResolved = false, archived = false]) => ({ name, isResolved, archived })) } : null }, ...(assigneeType ? [{ $type: "UserProjectCustomField", field: { name: "Assignee", fieldType: { id: assigneeType } }, bundle: { values: [{ $type: "ProjectTeam", name: "Team" }] } }] : [])];
     }
     if (pathname === "/issues" && method === "POST") {
       if (body.project.id !== "0-1") return null;
@@ -121,6 +130,10 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
     for (const field of body?.customFields ?? []) {
       if (field.name === "State") issue.state = field.value.name;
       if (field.name === "Assignee") issue.assignee = field.value?.login ?? null;
+      if (field.name === "Priority") {
+        if (field.$type !== priorityIssueType || ordinalOf(field.value.name) === -1) return null;
+        issue.priority = field.value.name;
+      }
     }
     return show(issue);
   }

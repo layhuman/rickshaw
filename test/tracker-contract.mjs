@@ -59,6 +59,31 @@ export function trackerContract(name, make, { hasLoose = true } = {}) {
     ]);
   });
 
+  test(`${name}: puts an item above or below another one, and leaves the rest in their order`, () => {
+    const { tracker, seed } = make();
+    const [a, b, c] = ["A", "B", "C"].map((title) => seed({ title, status: "Todo" }));
+    const ids = () => tracker.list().map((item) => item.id);
+    for (const [id, side, other] of [[c, "above", a], [c, "below", b], [a, "below", b], [b, "below", a]]) {
+      const before = ids();
+      assert.equal(tracker.prioritize(id, { [side]: other }).changed, true, `${id} ${side} ${other}`);
+      const after = ids();
+      assert.equal(after.indexOf(id) < after.indexOf(other), side === "above", `${id} ${side} ${other}: ${after}`);
+      assert.deepEqual(after.filter((one) => one !== id), before.filter((one) => one !== id));
+      assert.equal(tracker.prioritize(id, { [side]: other }).changed, false);
+      assert.deepEqual(ids(), after);
+    }
+  });
+
+  test(`${name}: refuses to order an item by one that does not exist, and changes nothing`, () => {
+    const { tracker, seed } = make();
+    const id = seed({ title: "A", status: "Todo" });
+    const before = tracker.list();
+    const missing = id.replace(/\d+$/, "99");
+    assert.throws(() => tracker.prioritize(id, { above: missing }), /does not exist/);
+    assert.throws(() => tracker.prioritize(missing, { below: id }), /does not exist/);
+    assert.deepEqual(tracker.list(), before);
+  });
+
   test(`${name}: creates an item with the status asked for`, () => {
     const { tracker } = make();
     for (const status of ["Todo", "Decide"]) {
