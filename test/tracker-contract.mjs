@@ -8,8 +8,9 @@ import { STATUSES } from "../lib/config.mjs";
 /**
  * @param hasLoose whether an issue can exist without a place on the board
  * @param hasComments whether the adapter reads issue comments
+ * @param hasMessaging whether the adapter posts comments, and lists those of the open items
  */
-export function trackerContract(name, make, { hasLoose = true, hasComments = false } = {}) {
+export function trackerContract(name, make, { hasLoose = true, hasComments = false, hasMessaging = false } = {}) {
   test(`${name}: reads an item`, () => {
     const { tracker, seed } = make();
     const id = seed({ title: "Link", body: "Broken.", status: "Todo", assignees: ["ana"] });
@@ -136,5 +137,25 @@ export function trackerContract(name, make, { hasLoose = true, hasComments = fal
       { author: "ana", created: "2026-12-29", text: "First note." },
       { author: "ben", created: "2026-12-30", text: "Second note." },
     ]);
+  });
+
+  if (hasMessaging) test(`${name}: posts a comment as me, which is read back`, () => {
+    const { tracker, seed } = make();
+    const id = seed({ title: "Ask", status: "Doing" });
+    const text = "@ana which one?\n\nThe old or the new.";
+    tracker.addComment(id, text);
+    const [posted, ...rest] = tracker.comments(id);
+    assert.deepEqual([posted.author, posted.text, rest.length], [tracker.me(), text, 0]);
+    assert.deepEqual(tracker.openComments(), [{ id, title: "Ask", status: "Doing", comments: [posted] }]);
+  });
+
+  if (hasMessaging) test(`${name}: lists the comments of open items only, and only of items that have some`, () => {
+    const { tracker, seed } = make();
+    const comments = [{ author: "ana", created: "2026-12-29", text: "Note." }];
+    seed({ title: "Quiet", status: "Todo" });
+    const merged = seed({ title: "Merged", status: "Todo", comments });
+    tracker.setStatus(merged, "Merged");
+    for (const status of ["Live", "Dropped"]) tracker.setStatus(seed({ title: status, status: "Todo", comments }), status);
+    assert.deepEqual(tracker.openComments(), [{ id: merged, title: "Merged", status: "Merged", comments }]);
   });
 }

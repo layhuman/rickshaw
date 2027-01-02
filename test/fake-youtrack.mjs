@@ -35,7 +35,7 @@ function only(value, fields) {
   return kept;
 }
 
-export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]", hasBundle = true, types = ["Task", "Goal"], linkFails = false } = {}) {
+export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", stateType = "StateProjectCustomField", assigneeType = "user[1]", hasBundle = true, types = ["Task", "Goal"], linkFails = false, now = () => Date.UTC(2027, 0, 1) } = {}) {
   const issues = [];
   const calls = [];
   const resolves = (name) => states.some(([state, isResolved]) => state === name && isResolved);
@@ -72,11 +72,12 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
       { name: "Assignee", $type: "SingleUserIssueCustomField", value: issue.assignee && { login: issue.assignee } },
       ...issue.extraFields,
     ],
+    comments: issue.comments,
   });
 
-  function answer(method, path, body) {
+  function answer(method, path, body, actor) {
     const { pathname, searchParams } = new URL(path, "https://x/");
-    if (pathname === "/users/me") return { login };
+    if (pathname === "/users/me") return { login: actor };
     if (pathname === `/admin/projects/${project}`) return { id: "0-1" };
     if (pathname === `/admin/projects/${project}/customFields`) {
       return [{ $type: "SimpleProjectCustomField", field: { name: "Due" } }, ...(types ? [{ $type: "EnumProjectCustomField", field: { name: "Type" }, bundle: { values: types.map((name) => ({ name, archived: false })) } }] : []), { $type: stateType, field: { name: "State" }, bundle: hasBundle ? { values: states.map(([name, isResolved = false, archived = false]) => ({ name, isResolved, archived })) } : null }, ...(assigneeType ? [{ $type: "UserProjectCustomField", field: { name: "Assignee", fieldType: { id: assigneeType } }, bundle: { values: [{ $type: "ProjectTeam", name: "Team" }] } }] : [])];
@@ -85,7 +86,12 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
       if (body.project.id !== "0-1") return null;
       return { idReadable: add({ title: body.summary, body: body.description, state: body.customFields.find((field) => field.name === "State").value.name, type: body.customFields.find((field) => field.name === "Type")?.value.name }), id: `3-${project}-${issues.length}` };
     }
-    if (pathname === "/issues") return issues.slice(Number(searchParams.get("$skip")), Number(searchParams.get("$skip")) + Number(searchParams.get("$top"))).map(show);
+    if (pathname === "/issues") {
+      const query = searchParams.get("query") ?? "";
+      const found = issues.filter((issue) => !(query.includes("#Unresolved") && resolves(issue.state)) && !(query.includes("has: comments") && issue.comments.length === 0));
+      const skip = Number(searchParams.get("$skip"));
+      return found.slice(skip, skip + Number(searchParams.get("$top"))).map(show);
+    }
     const link = /^\/issues\/([^/]+)\/links\/165-3s\/issues$/.exec(pathname);
     if (link && method === "POST") {
       const child = !linkFails && issues.find(({ id }) => body.id === `3-${id}`);
@@ -101,6 +107,13 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
       const top = searchParams.has("$top") ? Number(searchParams.get("$top")) : target.comments.length;
       return target.comments.slice(skip, skip + top);
     }
+    if (commentsMatch && method === "POST") {
+      const target = issues.find((one) => one.id === commentsMatch[1]);
+      if (!target) return null;
+      const comment = { $type: "IssueComment", id: `4-${target.id}-${target.comments.length + 1}`, author: { $type: "User", login: actor }, created: now(), text: body.text, deleted: false };
+      target.comments.push(comment);
+      return comment;
+    }
     const issue = issues.find((one) => pathname === `/issues/${one.id}`);
     if (!issue) return null;
     for (const field of body?.customFields ?? []) {
@@ -110,11 +123,12 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
     return show(issue);
   }
 
-  function send(method, path, body) {
+  /** Requests with the token of another account. */
+  const sendAs = (actor) => (method, path, body) => {
     calls.push([method, path, body]);
-    const found = answer(method, path, body);
+    const found = answer(method, path, body, actor);
     return found ? { status: 200, text: JSON.stringify(only(found, new URL(path, "https://x/").searchParams.get("fields") ?? "")) } : { status: 404, text: '{"error":"Not Found","error_description":"Entity not found"}' };
-  }
+  };
 
-  return { send, add, issues, calls };
+  return { send: sendAs(login), sendAs, add, issues, calls };
 }
