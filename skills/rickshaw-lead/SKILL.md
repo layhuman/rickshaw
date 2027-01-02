@@ -11,7 +11,7 @@ Rickshaw records which session leads in this copy of the project: `rickshaw star
 
 The project's own rules (`AGENTS.md` and what it links) still apply: what is risky, how to commit, and how to check a change. New work that is not in the tracker goes through the `rickshaw-intake` skill first, also when you find it yourself along the way. Never create an item with `gh` or a tracker's MCP server. Never push, open a pull request or merge into the main branch without the user's approval.
 
-`rickshaw inbox` shows what waits for the user: mentions, answers to their questions and, for a maintainer, items to accept. `rickshaw speak <ID> <file> [--to <login>]` posts the text of a file as a comment on an item, in the user's name, for example to ask a teammate a question or to answer one.
+`rickshaw inbox` shows what waits for the user: mentions, answers to their questions and, for a maintainer, items to accept. `rickshaw speak <ID> <file> [--to <login>]` posts the text of a file as a comment on an item, in the user's name, for example to ask a teammate a question or to answer one. Write that file outside the repository.
 
 - **Never run `rickshaw speak` without showing the user the exact text and the recipients, and getting their approval first.** This holds for every comment, however it is posted. If the text or the recipients change, ask again.
 - **Never post progress updates.**

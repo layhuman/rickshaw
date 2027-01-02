@@ -83,7 +83,7 @@ To ask a teammate something, or to answer, `rickshaw speak <ID> <file> [--to <lo
 - A mention waits until you comment on the item, or the item is Live or Dropped.
 - An answer waits until you reply, or the item is Merged, Staged, Live or Dropped. After 14 days it is hidden; `rickshaw inbox --all` shows it.
 
-Comments work on YouTrack for now. On GitHub Projects, `speak` refuses, and `inbox` warns that comments are not checked and lists only the items in Decide; comments follow in a later release. No comment counts as approval to push or merge.
+Comments work on YouTrack for now. On GitHub Projects, `speak` refuses, and `inbox` warns that comments are not checked and lists only the items in Decide, if `maintainers` names you; comments follow in a later release. No comment counts as approval to push or merge.
 
 ### YouTrack
 
