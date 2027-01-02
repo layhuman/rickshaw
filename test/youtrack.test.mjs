@@ -70,8 +70,8 @@ test("YouTrack: the comments of open items are read over more than one page, wit
   });
   const asked = fake.calls.map(([method, path]) => [method, new URL(path, "https://x/").searchParams]);
   assert.deepEqual(asked.map(([method, params]) => [method, params.get("query"), params.get("$skip")]), [
-    ["GET", "project: {WEB} #Unresolved has: comments", "0"],
-    ["GET", "project: {WEB} #Unresolved has: comments", "200"],
+    ["GET", "project: {WEB} #Unresolved has: comments sort by: {issue id} asc", "0"],
+    ["GET", "project: {WEB} #Unresolved has: comments sort by: {issue id} asc", "200"],
   ]);
 });
 

@@ -55,7 +55,7 @@ const note = (author, text, created = "2027-01-01") => ({ author, text, created 
 test("mentions are logins after an @, in lower case, each once, outside code and email addresses", () => {
   assert.deepEqual(mentionsOf("@Ann, @ann. and (@s.mueller) @ann-b- @a @x_"), ["ann", "s.mueller", "ann-b", "a", "x_"]);
   assert.deepEqual(mentionsOf("Write to a@b.com or first.last@b.com."), []);
-  assert.deepEqual(mentionsOf("```\n@ann\n```\nRun `npm i @types/node` and ask @cem"), ["cem"]);
+  assert.deepEqual(mentionsOf("```\n@ann\n```\nRun `npm i @types/node` or ``@bob`` and ask @cem"), ["cem"]);
 });
 
 test("speak mentions those named with --to who are not in the text yet", (t) => {
