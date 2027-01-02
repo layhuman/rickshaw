@@ -1,5 +1,5 @@
-/** A tracker in memory. */
-export function fakeTracker(me = "ben") {
+/** A tracker in memory. `today` dates the comments it posts; `as(login)` is the same tracker for another account. */
+export function fakeTracker(me = "ben", { today = "2027-01-01" } = {}) {
   const items = new Map();
   const seed = ({ title, body = "", status = "Todo", assignees = [], open = true, priority, due, labels, goal, isGoal, comments = [] }) => {
     const id = `GH-${items.size + 1}`;
@@ -15,7 +15,7 @@ export function fakeTracker(me = "ben") {
     return id;
   };
   const about = ({ isGoal, goal }) => (isGoal ? { isGoal } : items.get(goal)?.isGoal ? { goal } : {});
-  const tracker = {
+  const as = (me) => ({
     check: () => [{ level: "ok", text: "in memory" }],
     me: () => me,
     get(id) {
@@ -24,6 +24,8 @@ export function fakeTracker(me = "ben") {
       return { ...item, ...(parent ? { goal: { id: parent, title: items.get(parent).title } } : {}) };
     },
     comments: (id) => structuredClone(items.get(id).comments),
+    addComment: (id, text) => void items.get(id).comments.push({ author: me, created: today, text }),
+    openComments: () => [...items.values()].filter((item) => item.open && item.comments.length > 0).map(({ id, title, status, comments }) => ({ id, title, status, comments: structuredClone(comments) })),
     list: () => [...items.values()].filter((item) => item.status !== null).map(({ id, title, status, assignees, due, open, ...rest }) => ({ id, title, status, assignees: [...assignees], ...(due ? { due } : {}), ...about(rest), ...(rest.isGoal ? { open } : {}) })),
     unplaced: () => [...items.values()].filter((item) => item.status === null && item.open).map(({ id, title, ...rest }) => ({ id, title, ...about(rest) })),
     create: ({ title, body, status, goal, isGoal }) => seed({ title, body, status, goal, isGoal }),
@@ -33,6 +35,6 @@ export function fakeTracker(me = "ben") {
       items.get(id).status = status;
       if (status === "Live" || status === "Dropped") items.get(id).open = false;
     },
-  };
-  return { tracker, seed, rival: (id, login) => items.get(id).assignees.push(login) };
+  });
+  return { tracker: as(me), as, seed, rival: (id, login) => items.get(id).assignees.push(login) };
 }

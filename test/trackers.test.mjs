@@ -20,7 +20,7 @@ function github(columns = {}) {
 
 const RENAMED = { "In Review": "Done (not deployed)", Merged: "Staged", Staged: "Merged" };
 
-trackerContract("fake tracker", fakeTracker, { hasComments: true });
+trackerContract("fake tracker", fakeTracker, { hasComments: true, hasMessaging: true });
 trackerContract("GitHub Projects", github);
 trackerContract("GitHub Projects with renamed columns", () => github(RENAMED));
 
@@ -28,6 +28,13 @@ test("GitHub Projects returns an empty comment list until GitHub comments are ad
   const { tracker, seed } = github();
   const id = seed({ title: "No comments yet" });
   assert.deepEqual(tracker.comments(id), []);
+});
+
+test("GitHub Projects refuses to post comments, and says that it does not read them", () => {
+  const { tracker, seed } = github();
+  const id = seed({ title: "Ask" });
+  assert.throws(() => tracker.addComment(id, "Hello"), { name: "Error", message: /not supported on GitHub Projects yet\. It works on YouTrack/ });
+  assert.equal(tracker.openComments(), null);
 });
 
 test("a column that the project uses for another status is not taken for its own name", () => {
