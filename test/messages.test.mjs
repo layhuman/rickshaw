@@ -137,10 +137,18 @@ test("an answer stops waiting when the item is merged, and a mention only when i
   }
 });
 
-test("a mention in the answer still counts on a merged item", (t) => {
+test("an answer that mentions the asker is cleared by a merge too, unlike a plain mention", (t) => {
+  for (const status of ["Merged", "Staged"]) {
+    const { tracker, seed, inbox } = team(t);
+    const id = seed({ title: "Link", status: "Doing", comments: [note("ben", "@ana which?"), note("ana", "@ben try it.")] });
+    assert.match(inbox("ben"), /Answers to your questions:\n {2}GH-1 /);
+    tracker.setStatus(id, status);
+    assert.equal(inbox("ben"), NOTHING, status);
+  }
+
   const { seed, inbox } = team(t);
-  seed({ title: "Link", status: "Merged", comments: [note("ben", "@ana which?"), note("ana", "@ben try it.")] });
-  assert.match(inbox("ben"), /Mentions \(waiting for your reply\)/);
+  seed({ title: "Note", status: "Merged", comments: [note("ana", "@ben try it.")] });
+  assert.match(inbox("ben"), /Mentions \(waiting for your reply\):\n {2}GH-1 /);
 });
 
 test("answers older than 14 days are hidden, unless --all is given; mentions and undated answers are not", (t) => {
@@ -190,6 +198,13 @@ test("maintainers see the items to accept, and nobody else does", (t) => {
     seed({ title: "Accepted", status: "Todo" });
     assert.equal(inbox("ben"), sees ? "Items to accept (Decide):\n  GH-1  Idea\n  GH-2  Aim (goal)\n" : NOTHING);
   }
+});
+
+test("a closed goal that is still in Decide is not an item to accept", (t) => {
+  const { tracker, seed, inbox } = team(t, { ...CONFIG, maintainers: ["ben"] });
+  seed({ title: "Dead aim", status: "Decide", isGoal: true, open: false });
+  assert.ok(tracker.list().some((item) => item.status === "Decide"));
+  assert.equal(inbox("ben"), NOTHING);
 });
 
 test("on YouTrack, two accounts ask and answer each other", (t) => {

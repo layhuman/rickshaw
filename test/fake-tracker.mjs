@@ -16,7 +16,7 @@ export function fakeTracker(me = "ben", { today = "2027-01-01" } = {}) {
   };
   const about = ({ isGoal, goal }) => (isGoal ? { isGoal } : items.get(goal)?.isGoal ? { goal } : {});
   const as = (me) => ({
-    check:() => [{ level: "ok", text: "in memory" }],
+    check: () => [{ level: "ok", text: "in memory" }],
     me: () => me,
     get(id) {
       const { goal, comments, ...item } = structuredClone(items.get(id));
