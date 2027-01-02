@@ -175,7 +175,7 @@ A worker's brief gives the goal, allowed files, documents to update, an example 
 
 - **Stopped without a signal:** A `--worker` process that exits without signalling (quota, crash, timeout or refused command) counts as `blocked` and names its log. For workers Rickshaw did not start, `status` and `wait` report "not started by Rickshaw" and how long ago its branch or uncommitted files last changed.
 - **`rickshaw stop <part>`:** Writes a stop request in shared `.git` metadata so the supervisor terminates the worker and its child processes cleanly while keeping commits and uncommitted files in the worktree. On Linux, worker subprocesses carry an environment marker so detached children are also ended; on macOS and Windows, detached background processes may keep running.
-- **`rickshaw watch <ID>`:** Streams timestamped plain-text progress from started workers' logs.
+- **`rickshaw watch [<ID>]`:** Streams timestamped plain-text progress from started workers' logs, for one item or across all open items.
 - **Review and code ownership:** The lead re-runs checks itself and judges the diff with `rickshaw-review` (blockers, should-fix, nits; findings go back via `rickshaw return`). A part that fails review twice is escalated to the user to reassign or take over. Code the lead writes itself, and any risky change, must be reviewed by a fresh session or subagent (see [D-008](decisions.md)).
 
 ### Two ways to work on an item
@@ -229,9 +229,9 @@ Implemented in `bin/rickshaw.mjs` and `lib/` (`cli.mjs`, `lifecycle.mjs`, `worke
 | `rickshaw try [<name>]` | Opens an experiment worktree (`try/<name>`) or lists experiments |
 | `rickshaw move <ID> <status>` | Changes an item's status in the tracker, within the limits for [maintainers](#who-accepts-work) |
 | `rickshaw part <ID> <n> [--worker <name> \| --branch-only]` | Creates a part's branch and worktree, prints its prompt, or starts a configured worker |
-| `rickshaw status [<ID>]` | Shows each part's state (`running`, `ready`, `blocked`, `landed`), for one item or all open items |
+| `rickshaw status [<ID>]` | Shows each part's state (`running`, `ready`, `blocked`, `landed`), for one item or all open items, and without an ID how many part slots are in use |
 | `rickshaw wait [<ID>] [--any] [--timeout <m>]` | Waits for parts to signal (`0` ready, `2` blocked, `3` timeout, `1` error); without an ID, for any part of any item |
-| `rickshaw watch <ID>` | Streams live progress of started workers |
+| `rickshaw watch [<ID>]` | Streams live progress of started workers, for one item or all open items |
 | `rickshaw stop <part>` | Stops a started worker and its helpers while keeping its work |
 | `rickshaw return <part> <file> [--worker <name>]` | Clears a part's signal and sends findings or an answer back |
 | `rickshaw done`, `rickshaw blocked "<question>"` | Worker signal commands run from a part's worktree |
