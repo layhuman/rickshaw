@@ -1,6 +1,6 @@
 # Messaging through the tracker
 
-Status: active
+Status: carried out
 
 ## Goal
 A team asks, answers and accepts work from their own chat sessions.
@@ -15,7 +15,7 @@ A team asks, answers and accepts work from their own chat sessions.
 ## Items, in order
 1. GH-110: Show an item's comments
 2. GH-111: Ask a teammate and list what waits for you
-3. GH-112: Support comments, ask and inbox on GitHub
+3. GH-112: Support comments, speak and inbox on GitHub
 
 ## Not covered
 Chat between live sessions, and a board of Rickshaw's own.
