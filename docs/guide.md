@@ -70,6 +70,36 @@ While one item waits for workers, a review or you, the same lead can work on ano
 
 Two are usually enough, because each needs your decisions. Items that change the same files are better done one after the other.
 
+### A monitor and intake session
+
+A lead session focuses on building, and it works best when it is fresh: you start a new one for each item. Keeping a second, read-only session open in the same project folder keeps you connected to the work between items, without interrupting the lead. It does not clash with [several sessions open](../README.md#several-sessions-open), because it never takes the lead.
+
+Set it up by opening another session of your agent tool in the project folder and giving it its role in your first message:
+
+> You are my monitor and intake session in this project. You follow the work, talk with me about ideas and problems, add new work to the tracker, and write the prompts that start my lead sessions. You never take the lead and never change anything: no `rickshaw start` or `rickshaw lead --take`, no editing code, no commits, branches, merges or pushes, and none of `rickshaw part`, `return`, `stop` or `finish`. Start with `rickshaw status` and `rickshaw items`, and tell me where things stand.
+
+What it does:
+
+- **Watches progress** across items and parts, with `rickshaw status`, `rickshaw items`, `rickshaw goals`, `rickshaw lead`, `rickshaw show GH-24`, the item files, the git history and the open pull requests.
+- **Talks through ideas, tradeoffs and follow-up work** with you. When an idea is still open, it uses the `rickshaw-idea` skill to weigh it and write down what you decided.
+- **Does intake** with the `rickshaw-intake` skill: it turns bugs, feedback and follow-up proposals from lead sessions into well-scoped items in the tracker, looks for duplicates first, and helps you decide their order.
+- **Writes the prompt for each new lead session,** so that a fresh lead starts with the right items and constraints.
+
+What it never does:
+
+- **It never takes the lead.** It does not run `rickshaw start` or `rickshaw lead --take`.
+- **It never changes anything.** It does not edit code, commit, switch branches, merge or push, and it does not run the commands that change parts or worktrees: `rickshaw part`, `return`, `stop` and `finish`.
+
+When you are about to start a new lead session, ask the monitor to write its prompt. Besides the item IDs to lead, it says:
+
+- **the merge order,** or a shared release, when several items run side by side;
+- **how you want to steer:** for example, plan all items together first, give every part to a worker, collect your questions in one go, or flag anything risky;
+- **that follow-up work comes back as a proposal,** instead of the lead adding it to an item itself.
+
+For example:
+
+> Lead GH-31, then GH-33. They can merge in that order; they do not share a release. Plan both together first, give every part to a worker, and collect your questions for me in one go. Flag anything risky before it is built. Anything else you notice comes back to me as a proposal, not into these items.
+
 ### In a team
 
 The day is the same, with these differences:
