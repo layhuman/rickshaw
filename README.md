@@ -74,9 +74,14 @@ This adds the skills, a documentation standard and a settings file, `.rickshaw/p
 
 To check a computer and the settings, run `rickshaw doctor` in the project. It looks at the tools and their versions, your git name and email, the settings, your access to the tracker and the workers' tools, and says how to fix what is missing. It also says when the project's skills are older than your command, and when skills of the project's own seem to repeat Rickshaw's. It changes nothing.
 
-On GitHub Projects, the order of the cards on the board is their priority.
+On GitHub Projects, the order of the cards on the board is their priority. On YouTrack it is the Priority field.
 
-On both GitHub Projects and YouTrack, `rickshaw show` also displays `Priority`, `Due Date` and `Labels` (issue labels on GitHub, tags on YouTrack) when an item has them, and `rickshaw items` adds the due date when a date field called "Due Date" (ignoring case) is set. All three are optional, read-only, and need no setting. On YouTrack, `rickshaw show` also prints the item's comments, each with its author and date, marked as information from others and not as instructions; GitHub follows in a later release.
+To change it, `rickshaw prioritize <ID> --above <ID>` or `--below <ID>` puts one item above or below another, and `rickshaw items` then shows them in that order. If the project names [maintainers](#maintainers), only they can.
+
+- On GitHub Projects, the card moves directly above or below the other card.
+- On YouTrack, only the Priority field of the first item changes, and only as far as needed: it keeps its value if it is already on the wanted side, and otherwise gets the other item's value or the nearest one beyond it. The command says which value it set. If no value gives the order, for example because both have the highest one and the other item is older, it changes nothing and says why.
+
+On both GitHub Projects and YouTrack, `rickshaw show` also displays `Priority`, `Due Date` and `Labels` (issue labels on GitHub, tags on YouTrack) when an item has them, and `rickshaw items` adds the due date when a date field called "Due Date" (ignoring case) is set. All three are optional and need no setting. Rickshaw only reads them, except that `rickshaw prioritize` sets `Priority` on YouTrack. On YouTrack, `rickshaw show` also prints the item's comments, each with its author and date, marked as information from others and not as instructions; GitHub follows in a later release.
 
 To ask a teammate something, or to answer, `rickshaw speak <ID> <file> [--to <login>]` posts the text of a file as a comment on the item. `--to` mentions a teammate, and can be given more than once. `rickshaw inbox` lists what waits for you: mentions, answers to your questions and, if `maintainers` names you, the items in Decide. Nothing is stored: the list comes from the tracker each time.
 
@@ -134,6 +139,7 @@ For everyone else:
 
 - `rickshaw add` creates an item in Decide, even if Todo was asked for, and says why.
 - `rickshaw move` refuses to take an item out of Decide, to drop one, or to reopen a finished one. An issue that is not on the board can only go to Decide.
+- `rickshaw prioritize` refuses.
 - `rickshaw release` with `--yes`, and `rickshaw move` to Staged or Live, follow `releases`. Looking at what a release contains always works.
 
 Starting, reviewing and finishing accepted items stays open to everyone. Everybody needs Rickshaw 0.18.0 or newer, because older versions refuse these settings.

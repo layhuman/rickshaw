@@ -1,3 +1,5 @@
+import { CliError } from "../lib/run.mjs";
+
 /** A tracker in memory. `today` dates the comments it posts; `as(login)` is the same tracker for another account. */
 export function fakeTracker(me = "ben", { today = "2027-01-01" } = {}) {
   const items = new Map();
@@ -34,6 +36,22 @@ export function fakeTracker(me = "ben", { today = "2027-01-01" } = {}) {
     setStatus(id, status) {
       items.get(id).status = status;
       if (status === "Live" || status === "Dropped") items.get(id).open = false;
+    },
+    prioritize(id, { above, below }) {
+      const other = above ?? below;
+      for (const one of [id, other]) {
+        if (!items.has(one)) throw new CliError(`${one} does not exist.`);
+        if (items.get(one).status === null) throw new CliError(`${one} is not on the board, so nothing was changed.`);
+      }
+      // The order of the map is the order of the board.
+      const order = [...items.keys()];
+      const rest = order.filter((one) => one !== id);
+      rest.splice(rest.indexOf(other) + (above ? 0 : 1), 0, id);
+      if (rest.every((one, i) => one === order[i])) return { changed: false };
+      const moved = rest.map((one) => [one, items.get(one)]);
+      items.clear();
+      for (const [one, item] of moved) items.set(one, item);
+      return { changed: true };
     },
   });
   return { tracker: as(me), as, seed, rival: (id, login) => items.get(id).assignees.push(login) };

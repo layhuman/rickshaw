@@ -3,8 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { main } from "../lib/cli.mjs";
-import { add, finish, items, move, release, show, start } from "../lib/lifecycle.mjs";
-import { commit, git, write } from "./helpers.mjs";
+import { add, finish, items, move, prioritize, release, show, start } from "../lib/lifecycle.mjs";
+import { commit, git, project, write } from "./helpers.mjs";
 import { FILE, branches, finished, printed, setUp } from "./lifecycle-setup.mjs";
 
 test("a project's hook that fails after a switch is reported, and does not stop start, --resume or finish", (t) => {
@@ -269,6 +269,58 @@ test("move leaves accepting, dropping, reopening and releasing to the maintainer
     given.config.maintainers = ["BEN"];
     for (const id of Object.values(ids)) for (const to of statuses) printed(t, () => move([id, to], given));
   }
+});
+
+test("prioritize changes the order that items shows, and says what it did", (t) => {
+  const { seed, tracker, context } = setUp(t);
+  seed({ title: "Second" });
+  assert.equal(printed(t, () => prioritize(["2", "--above", "1"], context())), "GH-2 is now above GH-1.\n");
+  assert.match(printed(t, () => items([], context())), /GH-2 {2}Second\n {2}GH-1 {2}Fix the link/);
+  assert.equal(printed(t, () => prioritize(["GH-2", "--above", "#1"], context())), "GH-2 is already above GH-1, so nothing was changed.\n");
+  assert.equal(printed(t, () => prioritize(["2", "--below", "1"], context())), "GH-2 is now below GH-1.\n");
+  assert.match(printed(t, () => items([], context())), /GH-1 {2}Fix the link\n {2}GH-2 {2}Second/);
+  tracker.prioritize = () => ({ changed: true, priority: "Critical" });
+  assert.equal(printed(t, () => prioritize(["2", "--above", "1"], context())), "GH-2 is now above GH-1. Its priority is Critical.\n");
+});
+
+test("prioritize refuses unclear arguments before it asks the tracker", (t) => {
+  const { tracker, context } = setUp(t);
+  tracker.prioritize = tracker.me = () => assert.fail("asked the tracker");
+  for (const args of [[], ["1"], ["--above", "1"], ["1", "--above", "2", "--below", "3"], ["1", "2", "--above", "3"], ["1", "--above", "2", "--above", "3"], ["1", "--below", "2", "--below", "3"]]) {
+    assert.throws(() => prioritize(args, context()), /either --above or --below, so nothing was changed: `rickshaw prioritize GH-5 --above GH-3`/);
+  }
+  assert.throws(() => prioritize(["1", "--below", "#1"], context()), /GH-1 cannot be below itself.*Name another item/);
+  assert.throws(() => prioritize(["1", "--above", "nonsense"], context()), /not an item ID/);
+});
+
+test("prioritize is for maintainers, where there are any", (t) => {
+  const { tracker, ids, context } = withMaintainers(t, { maintainers: ["ann"] });
+  const change = t.mock.method(tracker, "prioritize");
+  const order = () => tracker.list().map((item) => item.id).join(" ");
+  const before = order();
+  assert.throws(() => prioritize([ids.Todo, "--above", ids.Decide], context()), /Only maintainers may change the priority of items .* nothing was changed\. Ask one of them: ann\./);
+  assert.equal(change.mock.callCount(), 0);
+  assert.equal(order(), before);
+  printed(t, () => prioritize([ids.Todo, "--above", ids.Decide], { ...context(), config: { ...context().config, maintainers: ["BEN"] } }));
+  assert.notEqual(order(), before);
+});
+
+test("the command line knows prioritize, and the help names it", async (t) => {
+  const help = t.mock.method(process.stdout, "write", () => true);
+  await main(["help"]);
+  const text = help.mock.calls.map((call) => call.arguments[0]).join("");
+  help.mock.restore();
+  assert.match(text, /prioritize <ID> --above <ID>/);
+
+  // In a throwaway project, and refused for its arguments, so no tracker is asked.
+  const root = project(t);
+  t.mock.method(process, "cwd", () => root);
+  const errors = t.mock.method(process.stderr, "write", () => true);
+  const code = await main(["prioritize", "1"]);
+  const refused = errors.mock.calls.map((call) => call.arguments[0]).join("");
+  errors.mock.restore();
+  assert.equal(code, 1);
+  assert.match(refused, /either --above or --below, so nothing was changed: `rickshaw prioritize GH-5 --above GH-3`/);
 });
 
 test("a closed issue is finished, whatever its column says", (t) => {
