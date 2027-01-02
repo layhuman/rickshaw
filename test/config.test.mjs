@@ -21,6 +21,12 @@ test("every problem in the settings is reported at once", () => {
   });
 });
 
+test("a YouTrack key may be in mixed case, but holds only letters and digits", () => {
+  const check = (key) => checkConfig({ ...SETTINGS, tracker: { type: "youtrack", url: "https://acme.youtrack.cloud", project: key } });
+  for (const key of ["SHOP", "ShopClone1", "shop"]) assert.equal(check(key).tracker.project, key);
+  for (const key of [undefined, "", "1Shop", "Shop-Clone", "Shop Clone", "Shop_1", "../Shop", "Shop.*"]) assert.throws(() => check(key), /"tracker\.project" must be the project's key exactly as YouTrack shows it/, String(key));
+});
+
 test("columns must be a list of names", () => {
   for (const columns of [null, "Done"]) assert.throws(() => checkConfig({ ...SETTINGS, tracker: { ...SETTINGS.tracker, columns } }), /"tracker\.columns" must be/);
 });

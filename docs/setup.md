@@ -40,7 +40,7 @@ Change nothing yet. Try things out in a temporary copy.
 
 Show in a few lines what you found. Then ask only what it does not answer:
 
-- Which tracker: GitHub Projects or YouTrack? Is there a board, and may you use it? For GitHub, its owner and number, and the repository; for YouTrack, its address and the project's key; for both, the names of the columns or states and what each one means here. Compare them with the table in [step 5](#5-connect-the-tracker), and ask about every status that has no place.
+- Which tracker: GitHub Projects or YouTrack? Is there a board, and may you use it? For GitHub, its owner and number, and the repository; for YouTrack, its address and the project's key, spelled as YouTrack shows it in its IDs; for both, the names of the columns or states and what each one means here. Compare them with the table in [step 5](#5-connect-the-tracker), and ask about every status that has no place.
 - If the check command hides failures, or an area has no check: may you repair that, as step 3 says?
 - Does one person work on this, or a team? Who else needs access? For a team: may everyone accept new work and record releases, or only [maintainers](../README.md#maintainers)? If only they, which logins in the tracker?
 - If changes go straight to the main branch today: Rickshaw uses a branch for each item, and normally a pull request. Is that all right?
