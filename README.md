@@ -97,6 +97,7 @@ Comments work on YouTrack for now. On GitHub Projects, `speak` refuses, and `inb
 ```
 
 - **Token.** Each person makes a permanent token in their YouTrack profile, under Account Security, with the scope YouTrack. They put it in `YOUTRACK_TOKEN` in their shell's environment, never in the project. A YouTrack MCP server is separate: agents can use it, but the `rickshaw` command cannot.
+- **Key.** `project` is the project's key, spelled exactly as YouTrack shows it in its IDs, capitals and small letters included, such as `SHOP` or `ShopClone1`. IDs can be typed in any case; branches, worktrees and item files use that spelling. `rickshaw doctor` reports one that differs only in case.
 - **Your own server.** The token is sent to `url`, which is a shared setting. For an address outside `youtrack.cloud`, each person therefore also sets `YOUTRACK_URL` to the same address.
 - **States.** The names in `columns` are those of the State field. Only the states for Live and Dropped may count as resolved. Every agile board needs a column for each state, or it does not show those cards.
 - **Priority** is the Priority field, then the issue number. The order of cards on a board is not used.

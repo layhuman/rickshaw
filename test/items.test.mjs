@@ -1,11 +1,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { branchName, hasBrief, itemBranches, newItemFile, parseId, parsePart, section } from "../lib/items.mjs";
+import { branchName, hasBrief, itemBranches, newItemFile, parseId, parsePart, section, typedPart } from "../lib/items.mjs";
 
 test("item IDs are read in the forms people type", () => {
   for (const text of ["24", "#24", "gh-24", "GH-24"]) assert.equal(parseId(text), "GH-24");
   assert.equal(parseId("web-360"), "WEB-360");
   for (const text of ["", "GH-", "GH-0", "GH-24-p1", "../x", undefined]) assert.throws(() => parseId(text), /not an item ID/);
+});
+
+test("a key in mixed case keeps the settings' spelling, however it is typed", () => {
+  for (const text of ["3", "#3", "shopclone1-3", "SHOPCLONE1-3", "ShopClone1-3"]) assert.equal(parseId(text, "ShopClone1"), "ShopClone1-3", text);
+  assert.equal(parseId("web-3", "ShopClone1"), "WEB-3");
+  for (const text of ["shopclone1-3-p2", "SHOPCLONE1-3-P2", "ShopClone1-3-p2"]) assert.equal(typedPart(text, "ShopClone1")?.name, "ShopClone1-3-p2", text);
+  assert.equal(typedPart("gh-24-P1").name, "GH-24-p1");
+  for (const text of [undefined, "", "ShopClone1-3", "3-p1", "ShopClone1-3-p0"]) assert.equal(typedPart(text, "ShopClone1"), null, String(text));
+});
+
+test("only the project's own spelling, or capitals, makes a branch a part", () => {
+  assert.deepEqual(parsePart("ShopClone1-3-p2", "ShopClone1"), { name: "ShopClone1-3-p2", id: "ShopClone1-3", number: 2 });
+  assert.equal(parsePart("SHOP-3-p2", "ShopClone1").id, "SHOP-3");
+  for (const name of ["shopclone1-3-p2", "Shopclone1-3-p2", "fix-12-p3", "ShopClone1-3-P2"]) assert.equal(parsePart(name, "ShopClone1"), null, name);
+  for (const name of ["fix-12-p3", "gh-24-p1"]) assert.equal(parsePart(name), null, name);
+  assert.deepEqual(itemBranches("ShopClone1-3", ["ShopClone1-3-a", "ShopClone1-3-p1", "ShopClone1-30-b"]), ["ShopClone1-3-a"]);
 });
 
 test("branches of an item and of its parts are told apart", () => {
