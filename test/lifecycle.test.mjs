@@ -56,6 +56,8 @@ test("with a key in mixed case, an item goes from start through a part to finish
   assert.doesNotMatch(status, /fix-12/);
 
   assert.match(printed(t, () => show(["#3"], as("ben"))), /^ShopClone1-3 {2}Link/);
+  assert.equal(printed(t, () => prioritize(["shopclone1-3", "--above", "#1"], as("ben"))), "ShopClone1-3 is now above ShopClone1-1. Its priority is Major.\n");
+  assert.deepEqual(fake.issues.map((issue) => issue.priority), ["Normal", "Normal", "Major"]);
   write(root, "../message.md", "Which one?\n");
   printed(t, () => speak(["shopclone1-3", path.join(root, "../message.md"), "--to", "ana"], as("ben")));
   assert.match(printed(t, () => inbox([], as("ana"))), /ShopClone1-3 {2}Link[\s\S]*Which one\?/);
