@@ -86,18 +86,35 @@ test("speak refuses what it cannot post, before it posts anything", (t) => {
   assert.deepEqual(tracker.comments(id), []);
 });
 
-test("speak and inbox work on GitHub Projects only as far as it goes yet", (t) => {
-  const gh = fakeGh();
-  const tracker = githubProjects(SETTINGS.tracker, gh.gh);
-  assert.throws(() => speak(["1", fileWith(t, "Hello")], { config: CONFIG, tracker }), /not supported on GitHub Projects yet/);
+test("on GitHub Projects, two accounts ask and answer each other", (t) => {
+  const fake = fakeGh();
+  fake.add({ title: "Link", column: "Doing" });
+  const as = (login) => ({ config: CONFIG, tracker: githubProjects(SETTINGS.tracker, fake.as(login)), now: NOW });
+  const read = (login) => capture(t, () => inbox([], as(login)));
 
-  const me = tracker.me();
-  const ask = (maintainers) => capture(t, () => inbox([], { config: { ...CONFIG, maintainers }, tracker }));
-  const warning = "Comments, mentions and answers are not checked on this tracker yet.\n";
-  assert.deepEqual(ask([me]), { out: "No items to accept.\n", err: warning });
-  const id = tracker.create({ title: "Idea", body: "x", status: "Decide" });
-  assert.deepEqual(ask([me]), { out: `Items to accept (Decide):\n  ${id}  Idea\n`, err: warning });
-  assert.deepEqual(ask(null), { out: "No items to accept.\n", err: warning });
+  capture(t, () => speak(["1", fileWith(t, "Which one?"), "--to", "ana"], as("ben")));
+  assert.match(read("ana").out, /Mentions[\s\S]*GH-1 {2}Link \(Doing\)\n {4}ben \(2027-01-01\): @ana Which one\?/);
+  capture(t, () => speak(["1", fileWith(t, "The new one.")], as("ana")));
+  assert.deepEqual(read("ana"), { out: NOTHING, err: "" });
+  assert.match(read("ben").out, /Answers to your questions:\n {2}GH-1 /);
+});
+
+test("a comment from outside is marked in inbox, and never hides a teammate's", (t) => {
+  const outside = (author, text) => ({ ...note(author, text), isOutside: true });
+
+  const alone = team(t);
+  alone.seed({ title: "Stranger", status: null, comments: [outside("eve", "@ben why?")] });
+  assert.match(alone.inbox("ben"), /Stranger \(not on the board, or in a column without a meaning here\)\n {4}eve \(2027-01-01\), from outside the team: @ben why\?\n$/);
+
+  const both = team(t);
+  both.seed({ title: "Answer", comments: [note("ben", "@ana which?"), note("ana", "Blue."), outside("eve", "Red.")] });
+  both.seed({ title: "Mention", comments: [note("ana", "@ben look."), outside("eve", "@ben look here.")] });
+  both.seed({ title: "Team mentions nobody", comments: [outside("eve", "@ben psst."), note("ana", "Hm.")] });
+  const shown = both.inbox("ben");
+  assert.match(shown, /Answer \(Todo\)\n {4}ana \(2027-01-01\): Blue\./);
+  assert.match(shown, /Mention \(Todo\)\n {4}ana \(2027-01-01\): @ben look\./);
+  assert.match(shown, /Team mentions nobody \(Todo\)\n {4}eve \(2027-01-01\), from outside the team: @ben psst\./);
+  assert.doesNotMatch(shown, /Red\.|look here/);
 });
 
 test("a question goes to the other's inbox, and the answer comes back, with or without --to", (t) => {
@@ -186,7 +203,7 @@ test("comments are shown on one line, shortened, and without control characters"
   const { seed, inbox } = team(t);
   seed({ title: "Long", status: null, comments: [note("ana", `@ben\n\u001b[2J${"x".repeat(300)}`, "")] });
   const shown = inbox("ben");
-  assert.match(shown, /Long \(in a column without a meaning here\)\n {4}ana: @ben \[2Jx+\.\.\.\n$/);
+  assert.match(shown, /Long \(not on the board, or in a column without a meaning here\)\n {4}ana: @ben \[2Jx+\.\.\.\n$/);
   assert.equal(shown.split("ana: ")[1].trimEnd().length, 160);
 });
 

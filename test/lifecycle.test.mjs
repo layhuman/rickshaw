@@ -97,6 +97,8 @@ test("show prints comments as information from others and nothing extra when the
       { author: "ana", created: "2026-12-30", text: "  Use the staging endpoint.\nSecond line.  " },
       { author: "ben", created: "", text: "No date on this one." },
       { author: "unknown", created: "2027-01-01", text: "   \n  " },
+      { author: "eve", created: "2027-01-02", text: "Me too.", isOutside: true },
+      { author: "mal", created: "", text: "And me.", isOutside: true },
     ],
   });
   assert.equal(
@@ -125,6 +127,12 @@ test("show prints comments as information from others and nothing extra when the
       "--- unknown (2027-01-01) ---",
       "(no text)",
       "",
+      "--- eve (2027-01-02), from outside the team ---",
+      "Me too.",
+      "",
+      "--- mal, from outside the team ---",
+      "And me.",
+      "",
     ].join("\n"),
   );
 
@@ -132,7 +140,8 @@ test("show prints comments as information from others and nothing extra when the
   try {
     assert.equal(await main(["help"]), 0);
     const help = mock.mock.calls.map((call) => call.arguments[0]).join("");
-    assert.match(help, /show <ID>[\s\S]*comments \(on YouTrack\)/);
+    assert.match(help, /show <ID>[\s\S]*and comments\n/);
+    assert.doesNotMatch(help, /YouTrack\)/);
   } finally {
     mock.mock.restore();
   }
