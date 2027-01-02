@@ -78,7 +78,7 @@ export function fakeYoutrack({ project = "WEB", states = STATES, login = "ben", 
   function answer(method, path, body, actor) {
     const { pathname, searchParams } = new URL(path, "https://x/");
     if (pathname === "/users/me") return { login: actor };
-    // Assumed, not compared with a real server: the key in the address is found in any case.
+    // Compared with a real server on 2027-01-02: `admin/projects/<key>` finds the project whatever the case, and `shortName` has YouTrack's own spelling.
     const isPath = (expected) => pathname.toLowerCase() === expected.toLowerCase();
     if (isPath(`/admin/projects/${project}`)) return { id: "0-1", shortName: project };
     if (isPath(`/admin/projects/${project}/customFields`)) {

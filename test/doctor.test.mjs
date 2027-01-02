@@ -158,7 +158,7 @@ test("a YouTrack key spelled unlike YouTrack's own is a problem that names the r
   const run = (key) => setUp(t, { settings: { tracker: { ...YOUTRACK, project: key } }, tracker: (config) => youtrack(config.tracker, fake.send), env: { YOUTRACK_TOKEN: "s3cret" } }).check();
   const wrong = await run("SHOPCLONE1");
   assert.equal(wrong.code, 1, wrong.out);
-  assert.match(having(wrong.out, "problem").join(), /spells the project's key ShopClone1, not SHOPCLONE1\..*Finish the items that are open here first\..*"tracker\.project".*"ShopClone1".*old spelling are not found afterwards/);
+  assert.match(having(wrong.out, "problem").join(), /spells the project's key ShopClone1, not SHOPCLONE1\..*Finish the team's open items first\..*"tracker\.project".*"ShopClone1".*old spelling are not found afterwards/);
   const right = await run("ShopClone1");
   assert.doesNotMatch(right.out, /spells the project's key/);
   const unknown = await run("ShopClone2");
