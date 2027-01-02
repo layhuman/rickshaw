@@ -135,6 +135,110 @@ test("watch leaves out parts that have landed", (t) => {
   assert.match(out, /GH-24-p1 {2}landed/);
 });
 
+/** Works until the test writes `go` in its worktree. */
+const WAITS = `console.log("working on " + (prompt.includes("GH-24") ? "24" : "25"));
+for (let i = 0; i < 1200 && !fs.existsSync("go"); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+console.log("the end");`;
+const twoWorkers = { workers: { glm: GLM, other: GLM } };
+/** A log line without the time that stands before it. */
+const untimed = (line) => line.replace(/^(GH-\d+-p\d+ {2})\d\d:\d\d:\d\d /, "$1");
+const hasLine = (out, line) => out.split("\n").map(untimed).includes(line);
+const release = (root, ...parts) => {
+  for (const part of parts) write(treeOf(root, part), "go", "");
+};
+
+test("watch without an ID follows the workers of all items, and names each part in full", async (t) => {
+  fakeTool(t, "kilo", WAITS);
+  const root = planned(t, twoWorkers);
+  planSecond(root);
+  assert.equal(rickshaw(root, "part", "24", "1", "--worker", "glm").code, 0);
+  assert.equal(rickshaw(root, "part", "25", "1", "--worker", "other").code, 0);
+  let isReleased = false;
+  const { code, out, err } = await rickshawLater(root, "watch", (text) => {
+    if (isReleased || !text.includes("working on 24") || !text.includes("working on 25")) return;
+    isReleased = true;
+    release(root, "GH-24-p1", "GH-25-p1");
+  });
+  assert.equal(code, 0, err);
+  const lines = out.split("\n").map(untimed);
+  for (const line of ["GH-24-p1  working on 24", "GH-24-p1  the end", "GH-25-p1  working on 25", "GH-25-p1  the end"]) {
+    assert.equal(lines.filter((one) => one === line).length, 1, `${line}\n${out}`);
+  }
+  assert.match(out, /^GH-24-p1 {2}glm, started \d\d:\d\d:\d\d$/m);
+  assert.match(out, /^GH-25-p1 {2}other, started \d\d:\d\d:\d\d$/m);
+  assert.doesNotMatch(out, /^p1 /m);
+  assert.match(out, /No started worker is running\.\nGH-24-p1 {2}blocked: [^\n]*\nGH-25-p1 {2}blocked: /);
+});
+
+test("watch without an ID picks up a worker that is started on another item while it watches", async (t) => {
+  fakeTool(t, "kilo", WAITS);
+  const root = planned(t, twoWorkers);
+  planSecond(root);
+  assert.equal(rickshaw(root, "part", "24", "1", "--worker", "glm").code, 0);
+  let isStarted = false;
+  let isReleased = false;
+  const { code, out, err } = await rickshawLater(root, "watch", (text) => {
+    if (!isStarted && hasLine(text, "GH-24-p1  working on 24")) {
+      isStarted = true;
+      assert.equal(rickshaw(root, "part", "25", "1", "--worker", "other").code, 0);
+    }
+    if (!isReleased && hasLine(text, "GH-25-p1  working on 25")) {
+      isReleased = true;
+      release(root, "GH-24-p1", "GH-25-p1");
+    }
+  });
+  assert.equal(code, 0, err);
+  assert.ok(hasLine(out, "GH-25-p1  the end"), out);
+});
+
+test("watch without an ID leaves out parts that have landed or are left over", (t) => {
+  fakeTool(t, "kilo", `console.log("old news");${WORKS}`);
+  const root = planned(t, settings());
+  planSecond(root);
+  rickshaw(root, "part", "24", "1", "--worker", "glm");
+  rickshaw(root, "wait", "24", "--timeout", "0.5");
+  // watch ends when the worker has stopped, so that the next one may start.
+  assert.match(rickshaw(root, "watch").out, /GH-24-p1 {2}[\d:]+ old news[\s\S]*GH-24-p1 {2}ready/);
+  git(root, "merge", "-q", "--no-ff", "-m", "land", "ready/GH-24-p1");
+  rickshaw(root, "part", "25", "1", "--branch-only");
+  const landed = rickshaw(root, "watch").out;
+  assert.doesNotMatch(landed, /old news/);
+  assert.match(landed, /GH-24-p1 {2}landed[^\n]*\nGH-25-p1 {2}running/);
+
+  // GH-25 is finished, and its part is left over.
+  git(root, "switch", "-q", "GH-25-image");
+  const file = path.join(root, "docs/items/GH-25.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  git(root, "commit", "-qam", "outcome");
+  git(root, "switch", "-q", "GH-24-link");
+  git(root, "branch", "-f", "main", "GH-25-image");
+  const { code, out } = rickshaw(root, "watch");
+  assert.equal(code, 0);
+  assert.match(out, /GH-24-p1 {2}landed/);
+  assert.doesNotMatch(out, /GH-25/);
+});
+
+test("watch without an ID says so when there are no parts, and takes at most one item", (t) => {
+  const root = planned(t);
+  planSecond(root);
+  assert.match(rickshaw(root, "watch").err, /There are no parts yet/);
+  const two = rickshaw(root, "watch", "24", "25");
+  assert.equal(two.code, 1);
+  assert.match(two.err, /at most one item/);
+
+  // Only a left-over part is there.
+  rickshaw(root, "part", "25", "1", "--branch-only");
+  git(root, "switch", "-q", "GH-25-image");
+  const file = path.join(root, "docs/items/GH-25.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  git(root, "commit", "-qam", "outcome");
+  git(root, "switch", "-q", "GH-24-link");
+  git(root, "branch", "-f", "main", "GH-25-image");
+  const refused = rickshaw(root, "watch");
+  assert.equal(refused.code, 1);
+  assert.match(refused.err, /There are no parts yet/);
+});
+
 test("a worker that left something running still counts as stopped", { skip: process.platform === "win32" }, (t) => {
   fakeTool(t, "kilo", `const { spawn } = await import("node:child_process");
 spawn("sleep", ["20"], { stdio: "inherit", detached: true }).unref();
