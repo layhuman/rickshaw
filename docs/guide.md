@@ -64,11 +64,41 @@ While one item waits for workers, a review or you, the same lead can work on ano
 - **Each item has its own folder.** The first stays where it is. The next one gets a folder beside the project, and the lead tells you which. To see where everything is, run `rickshaw lead`.
 - **Try one at a time.** Run the application from the folder of the item you want to see, and stop it before you start it for the other. Both use the same local database and services, if you have any.
 - **Say which item you mean.** Each has its own plan, its own approvals and its own pull request. A yes for one is not a yes for the other.
-- **One does not wait for the other.** While workers build one item, the lead starts or plans the next instead of sitting idle. `rickshaw status` without an ID shows the parts of all items at once.
+- **One does not wait for the other.** While workers build one item, the lead starts or plans the next instead of sitting idle. `rickshaw status` without an ID shows the parts of all items at once and how many part slots are in use, and `rickshaw watch` without an ID follows the workers of all items.
 - **Your agent tool may ask for permission** each time the lead works in the other folder. Allow the folder of the worktrees once: in Claude Code, with `/add-dir`.
 - **When one is finished,** its folder is removed. The lead first asks whether you need anything in it that git does not keep, such as settings or a local database.
 
 Two are usually enough, because each needs your decisions. Items that change the same files are better done one after the other.
+
+### A monitor and intake session
+
+A lead session focuses on building, and it works best when it is fresh: you start a new one for each item. Keeping a second, read-only session open in the same project folder keeps you connected to the work between items, without interrupting the lead. It does not clash with [several sessions open](../README.md#several-sessions-open), because it never takes the lead.
+
+Set it up by opening another session of your agent tool in the project folder and giving it its role in your first message:
+
+> You are my monitor and intake session in this project. You follow the work, talk with me about ideas and problems, add new work to the tracker, and write the prompts that start my lead sessions. You never take the lead and never change anything: no `rickshaw start` or `rickshaw lead --take`, no editing code, no commits, branches, merges or pushes, and none of `rickshaw part`, `return`, `stop` or `finish`. Start with `rickshaw status` and `rickshaw items`, and tell me where things stand.
+
+What it does:
+
+- **Watches progress** across items and parts, with `rickshaw status`, `rickshaw items`, `rickshaw goals`, `rickshaw lead`, `rickshaw show GH-24`, the item files, the git history and the open pull requests.
+- **Talks through ideas, tradeoffs and follow-up work** with you. When an idea is still open, it uses the `rickshaw-idea` skill to weigh it and write down what you decided.
+- **Does intake** with the `rickshaw-intake` skill: it turns bugs, feedback and follow-up proposals from lead sessions into well-scoped items in the tracker, looks for duplicates first, and helps you decide their order.
+- **Writes the prompt for each new lead session,** so that a fresh lead starts with the right items and constraints.
+
+What it never does:
+
+- **It never takes the lead.** It does not run `rickshaw start` or `rickshaw lead --take`.
+- **It never changes anything.** It does not edit code, commit, switch branches, merge or push, and it does not run the commands that change parts or worktrees: `rickshaw part`, `return`, `stop` and `finish`.
+
+When you are about to start a new lead session, ask the monitor to write its prompt. Besides the item IDs to lead, it says:
+
+- **the merge order,** or a shared release, when several items run side by side;
+- **how you want to steer:** for example, plan all items together first, give every part to a worker, collect your questions in one go, or flag anything risky;
+- **that follow-up work comes back as a proposal,** instead of the lead adding it to an item itself.
+
+For example:
+
+> Lead GH-31, then GH-33. They can merge in that order; they do not share a release. Plan both together first, give every part to a worker, and collect your questions for me in one go. Flag anything risky before it is built. Anything else you notice comes back to me as a proposal, not into these items.
 
 ### In a team
 
@@ -229,8 +259,8 @@ If an answer worries you, say so and let the lead deal with it. You do not have 
 
 You need not watch. If you want to look, open a terminal in the project:
 
-- `rickshaw status` shows the state of each part: with an item ID, such as `rickshaw status GH-24`, for that item; without one, across all items at once. `running` means only that no signal has come yet. For a worker that Rickshaw did not start, it also says when something last changed in its folder. `ready` means ready for review, `blocked` that the worker needs something, and `landed` that the part is merged into the item's branch.
-- `rickshaw watch GH-24` shows what the workers from the settings are doing, as it happens. Ctrl+C stops watching, not the workers.
+- `rickshaw status` shows the state of each part: with an item ID, such as `rickshaw status GH-24`, for that item; without one, across all items at once, saying how many part slots are in use. `running` means only that no signal has come yet. For a worker that Rickshaw did not start, it also says when something last changed in its folder. `ready` means ready for review, `blocked` that the worker needs something, and `landed` that the part is merged into the item's branch.
+- `rickshaw watch` shows what the workers from the settings are doing, as it happens: without an ID across all items, or `rickshaw watch GH-24` for one item. Ctrl+C stops watching, not the workers.
 
 For a worker you started yourself, look in its own window.
 

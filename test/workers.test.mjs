@@ -354,7 +354,7 @@ const namesIn = (text) => [...text.matchAll(/^(GH-\d+-p\d+) /gm)].map((found) =>
 test("status without an ID lists the parts of all items, from any checkout", (t) => {
   const root = planned(t, { maxParts: 10, skipped: "SKIPPED" });
   planSecond(root);
-  assert.equal(rickshaw(root, "status").out.trim(), "No parts.");
+  assert.equal(rickshaw(root, "status").out.trim(), "0 of 10 part slots in use\nNo parts.");
   rickshaw(root, "part", "25", "1");
   rickshaw(root, "part", "24", "2");
   rickshaw(root, "part", "24", "1");
@@ -389,7 +389,7 @@ test("status and wait without an ID leave out parts that are left over", async (
   git(root, "switch", "-q", "GH-24-link");
   assert.deepEqual(namesIn(rickshaw(root, "status").out), ["GH-25-p1"]);
   git(root, "branch", "-f", "main", "GH-25-image");
-  assert.equal(rickshaw(root, "status").out.trim(), "No parts.");
+  assert.equal(rickshaw(root, "status").out.trim(), "0 of 3 part slots in use\nNo parts.");
   const waited = rickshaw(root, "wait", "--timeout", "0.01");
   assert.equal(waited.code, 1);
   assert.match(waited.err, /no parts/);
@@ -398,8 +398,44 @@ test("status and wait without an ID leave out parts that are left over", async (
   git(root, "branch", "-f", "main", "GH-24-link");
   assert.deepEqual(namesIn(rickshaw(root, "status").out), ["GH-25-p1"]);
   git(root, "branch", "-D", "GH-25-image");
-  assert.equal(rickshaw(root, "status").out.trim(), "No parts.");
+  assert.equal(rickshaw(root, "status").out.trim(), "0 of 3 part slots in use\nNo parts.");
   assert.equal(rickshaw(root, "wait").code, 1);
+});
+
+const slotsOf = (cwd) => rickshaw(cwd, "status").out.split(/\r?\n/)[0];
+
+test("status without an ID says how many part slots are in use, counted as part counts them", (t) => {
+  const root = planned(t, { maxParts: 4 });
+  planSecond(root);
+  rickshaw(root, "part", "24", "1");
+  rickshaw(root, "part", "24", "2");
+  rickshaw(root, "part", "24", "3");
+  rickshaw(root, "part", "25", "1");
+  rickshaw(work(root, "GH-24-p1"), "done");
+  rickshaw(treeOf(root, "GH-24-p2"), "blocked", "Which colour?");
+  // Running, ready and blocked all take a slot, as the refusal of another part shows.
+  for (const cwd of [root, treeOf(root, "GH-24-p3"), treeOf(root, "GH-25-p1")]) assert.equal(slotsOf(cwd), "4 of 4 part slots in use");
+  assert.match(rickshaw(root, "part", "24", "4").err, /limit/);
+
+  git(root, "merge", "-q", "--no-ff", "-m", "land", "ready/GH-24-p1");
+  assert.equal(slotsOf(root), "3 of 4 part slots in use");
+  assert.doesNotMatch(rickshaw(root, "status", "24").out, /slot/);
+
+  // GH-25 is finished, and its part is left over.
+  git(root, "switch", "-q", "GH-25-image");
+  const file = path.join(root, "docs/items/GH-25.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Outcome\n", "## Outcome\n\nDone.\n"));
+  commit(root, "outcome");
+  git(root, "switch", "-q", "GH-24-link");
+  git(root, "branch", "-f", "main", "GH-25-image");
+  assert.equal(slotsOf(root), "2 of 4 part slots in use");
+});
+
+test("with one part slot, status speaks of one slot", (t) => {
+  const root = planned(t, { maxParts: 1 });
+  assert.equal(slotsOf(root), "0 of 1 part slot in use");
+  rickshaw(root, "part", "24", "1");
+  assert.equal(slotsOf(root), "1 of 1 part slot in use");
 });
 
 test("wait without an ID returns for any part of any item", async (t) => {
