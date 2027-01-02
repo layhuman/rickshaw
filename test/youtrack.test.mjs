@@ -29,7 +29,7 @@ function make(options) {
   };
 }
 
-trackerContract("YouTrack", make, { hasLoose: false, hasComments: true, hasMessaging: true });
+trackerContract("YouTrack", make, { hasLoose: false });
 
 test("YouTrack: a comment is posted to the item, and refused for one that is not there", () => {
   const { tracker, seed, fake } = make();
