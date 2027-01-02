@@ -10,9 +10,18 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   const find = (number) => issues.find((issue) => issue.number === Number(number));
 
-  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [], parent = null, stateReason = null, archived = false }) {
+  /** A comment as GitHub sends it. Its author is a teammate unless `association` says otherwise. */
+  const commentNode = ({ author, created, text, association = "MEMBER", minimized = false }) => ({
+    author: author === null ? null : { login: author },
+    authorAssociation: association,
+    createdAt: created ? `${created}T23:30:00Z` : null,
+    body: text,
+    isMinimized: minimized,
+  });
+
+  function add({ title, body = "", column = null, onBoard = column !== null, assignees = [], state = "OPEN", priority = null, priorityName = "Priority", priorityAsText = false, due = null, dueName = "Due Date", dueKey = "due date", labels = [], parent = null, stateReason = null, archived = false, comments = [] }) {
     const number = issues.length + 1;
-    issues.push({ number, title, body, column, onBoard, archived, assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], parent, stateReason, url: `https://github.com/${repo}/issues/${number}` });
+    issues.push({ number, title, body, column, onBoard, archived, assignees: [...assignees], state, priority, priorityName, priorityAsText, due, dueName, dueKey, labels: [...labels], parent, stateReason, comments: comments.map(commentNode), url: `https://github.com/${repo}/issues/${number}` });
     return number;
   }
 
@@ -45,13 +54,13 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     return order;
   }
 
-  function gh(args, input) {
+  function gh(args, input, login = "ben") {
     calls.push(args);
     const flag = (name) => args[args.indexOf(name) + 1];
     const fields = Object.fromEntries(args.flatMap((arg, i) => (["-f", "-F"].includes(args[i - 1]) ? [[arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)]] : [])));
     const command = args.slice(0, 2).join(" ");
     if (failure) throw new CliError(failure);
-    if (command === "api user") return "ben";
+    if (command === "api user") return login;
     if (command === "api -i") return `HTTP/2.0 200 OK\r\nContent-Type: application/json\r\n${scopes === null ? "" : `X-Oauth-Scopes: ${scopes}\r\n`}\r\n{"login":"ben"}`;
     if (command === "api graphql" && fields.query.includes("viewerPermission")) {
       if (`${fields.repoOwner}/${fields.repo}` !== repo) throw new CliError("gh: Could not resolve to a Repository with the name 'x'.");
@@ -81,6 +90,27 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     if (command === "label create") {
       repoLabels.push(args[2]);
       return "";
+    }
+    if (command === "api graphql" && fields.query.includes("comments(last:")) {
+      const from = Number(fields.cursor ?? 0);
+      const last = Number(/comments\(last: (\d+)/.exec(fields.query)[1]);
+      const open = issues.filter((issue) => issue.state === "OPEN");
+      const nodes = open.slice(from, from + page).map((issue) => ({
+        number: issue.number,
+        title: issue.title,
+        projectItems: { nodes: [otherBoard, ...(issue.onBoard ? [card(issue)] : [])] },
+        comments: { pageInfo: { hasPreviousPage: issue.comments.length > last }, nodes: issue.comments.slice(-last) },
+      }));
+      return JSON.stringify({ data: { repository: { issues: { pageInfo: { hasNextPage: from + page < open.length, endCursor: String(from + page) }, nodes } } } });
+    }
+    if (command === "api graphql" && fields.query.includes("comments(first:")) {
+      const issue = find(fields.number);
+      if (!issue) throw new CliError(`gh: Could not resolve to an issue or pull request with the number of ${fields.number}.`);
+      if (issue.headRefName) return JSON.stringify({ data: { repository: { issueOrPullRequest: { headRefName: issue.headRefName } } } });
+      const from = Number(fields.cursor ?? 0);
+      const to = from + Number(/comments\(first: (\d+)/.exec(fields.query)[1]);
+      const comments = { pageInfo: { hasNextPage: to < issue.comments.length, endCursor: String(to) }, nodes: issue.comments.slice(from, to) };
+      return JSON.stringify({ data: { repository: { issueOrPullRequest: { comments } } } });
     }
     if (command === "api graphql" && fields.query.startsWith("query")) {
       const issue = find(fields.number);
@@ -130,6 +160,12 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
       if (labels.length < wanted.length) throw new CliError(`could not add label: '${wanted}' not found`);
       return `Creating issue in ${repo}\n${issues[add({ title: flag("--title"), body: input, labels }) - 1].url}`.split("\n").at(-1);
     }
+    if (command === "issue comment") {
+      // GitHub takes comments on pull requests too.
+      if (flag("--body-file") !== "-") throw new Error("The text of a comment belongs on standard input.");
+      (find(args[2]).comments ??= []).push(commentNode({ author: login, created: "2027-01-01", text: input }));
+      return "";
+    }
     if (command === "issue edit") {
       const issue = find(args[2]);
       if (args.includes("--add-assignee")) issue.assignees = [...new Set([...issue.assignees, "ben"])];
@@ -142,5 +178,7 @@ export function fakeGh({ owner = "acme", repo = "acme/shop", project = 1, column
     }
     throw new Error(`Unexpected call: gh ${args.join(" ")}`);
   }
-  return { gh, add, addPullRequest, calls, issues, repoLabels };
+  /** The same GitHub, for another account. */
+  const as = (login) => (args, input) => gh(args, input, login);
+  return { gh, as, add, addPullRequest, calls, issues, repoLabels };
 }

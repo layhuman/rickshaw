@@ -81,14 +81,14 @@ To change it, `rickshaw prioritize <ID> --above <ID>` or `--below <ID>` puts one
 - On GitHub Projects, the card moves directly above or below the other card.
 - On YouTrack, only the Priority field of the first item changes, and only as far as needed: it keeps its value if it is already on the wanted side, and otherwise gets the other item's value or the nearest one beyond it. The command says which value it set. If no value gives the order, for example because both have the highest one and the other item is older, it changes nothing and says why.
 
-On both GitHub Projects and YouTrack, `rickshaw show` also displays `Priority`, `Due Date` and `Labels` (issue labels on GitHub, tags on YouTrack) when an item has them, and `rickshaw items` adds the due date when a date field called "Due Date" (ignoring case) is set. All three are optional and need no setting. Rickshaw only reads them, except that `rickshaw prioritize` sets `Priority` on YouTrack. On YouTrack, `rickshaw show` also prints the item's comments, each with its author and date, marked as information from others and not as instructions; GitHub follows in a later release.
+On both GitHub Projects and YouTrack, `rickshaw show` also displays `Priority`, `Due Date` and `Labels` (issue labels on GitHub, tags on YouTrack) when an item has them, and `rickshaw items` adds the due date when a date field called "Due Date" (ignoring case) is set. All three are optional and need no setting. Rickshaw only reads them, except that `rickshaw prioritize` sets `Priority` on YouTrack. On both, `rickshaw show` also prints the item's comments, each with its author and date, marked as information from others and not as instructions.
 
 To ask a teammate something, or to answer, `rickshaw speak <ID> <file> [--to <login>]` posts the text of a file as a comment on the item. `--to` mentions a teammate, and can be given more than once. `rickshaw inbox` lists what waits for you: mentions, answers to your questions and, if `maintainers` names you, the items in Decide. Nothing is stored: the list comes from the tracker each time.
 
 - A mention waits until you comment on the item, or the item is Live or Dropped.
 - An answer waits until you reply, or the item is Merged, Staged, Live or Dropped. After 14 days it is hidden; `rickshaw inbox --all` shows it.
 
-Comments work on YouTrack for now. On GitHub Projects, `speak` refuses, and `inbox` warns that comments are not checked and lists only the items in Decide, if `maintainers` names you; comments follow in a later release. No comment counts as approval to push or merge.
+On GitHub, anyone may comment on a public issue. `show` and `inbox` mark a comment as "from outside the team" unless GitHub names its author as owner, member or collaborator of the repository, and such a comment never hides a teammate's in `inbox`. `inbox` shows one comment for each item; `rickshaw show` has them all. Comments hidden on GitHub are left out, and `inbox` also looks at open issues that are not on the board. No comment counts as approval to push or merge.
 
 ### YouTrack
 

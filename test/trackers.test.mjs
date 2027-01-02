@@ -20,21 +20,81 @@ function github(columns = {}) {
 
 const RENAMED = { "In Review": "Done (not deployed)", Merged: "Staged", Staged: "Merged" };
 
-trackerContract("fake tracker", fakeTracker, { hasComments: true, hasMessaging: true });
+trackerContract("fake tracker", fakeTracker);
 trackerContract("GitHub Projects", github);
 trackerContract("GitHub Projects with renamed columns", () => github(RENAMED));
 
-test("GitHub Projects returns an empty comment list until GitHub comments are added", () => {
+const note = (author, text, more = {}) => ({ author, text, created: "2027-01-01", ...more });
+
+test("GitHub: a comment from someone outside the team is marked, and my own never is", () => {
   const { tracker, seed } = github();
-  const id = seed({ title: "No comments yet" });
-  assert.deepEqual(tracker.comments(id), []);
+  const id = seed({
+    title: "Public",
+    comments: [
+      ...["OWNER", "MEMBER", "COLLABORATOR"].map((association) => note("ana", association, { association })),
+      ...["CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "NONE", null, undefined].map((association) => note("eve", `${association}`, { association: association ?? null })),
+      note(null, "Deleted account."),
+      note("Ben", "Mine.", { association: "NONE" }),
+    ],
+  });
+  const read = tracker.comments(id);
+  assert.deepEqual(read.map((comment) => comment.isOutside ?? false), [false, false, false, true, true, true, true, true, true, false]);
+  assert.deepEqual(read[0], { author: "ana", created: "2027-01-01", text: "OWNER" });
+  assert.deepEqual(read.at(-2), { author: "unknown", created: "2027-01-01", text: "Deleted account.", isOutside: true });
+  assert.deepEqual(tracker.openComments()[0].comments, read);
 });
 
-test("GitHub Projects refuses to post comments, and says that it does not read them", () => {
+test("GitHub: hidden comments are left out, and a comment without a date has none", () => {
   const { tracker, seed } = github();
-  const id = seed({ title: "Ask" });
-  assert.throws(() => tracker.addComment(id, "Hello"), { name: "Error", message: /not supported on GitHub Projects yet\. It works on YouTrack/ });
-  assert.equal(tracker.openComments(), null);
+  const id = seed({ title: "Spam", comments: [note("ana", "Kept.", { created: "" }), note("eve", "Buy this.", { minimized: true })] });
+  seed({ title: "Only hidden", comments: [note("eve", "Spam.", { minimized: true })] });
+  assert.deepEqual(tracker.comments(id), [{ author: "ana", created: "", text: "Kept." }]);
+  assert.deepEqual(tracker.openComments().map((item) => item.id), [id]);
+});
+
+test("GitHub: every page of issues and of comments is read", () => {
+  const fake = fakeGh({ page: 2 });
+  const tracker = githubProjects(SETTINGS, fake.gh);
+  const many = Array.from({ length: 250 }, (_, i) => note("ana", `c${i}`));
+  fake.add({ title: "Long", column: "Doing", comments: many });
+  for (const title of ["Two", "Three", "Four"]) fake.add({ title, column: "Todo", comments: [note("ana", title)] });
+  fake.add({ title: "Exactly a page", column: "Todo", comments: many.slice(0, 100) });
+  const texts = many.map(({ text }) => text);
+
+  assert.deepEqual(tracker.comments("GH-1").map(({ text }) => text), texts);
+  fake.calls.length = 0;
+  const found = tracker.openComments();
+  assert.deepEqual(found.map((item) => item.id), ["GH-1", "GH-2", "GH-3", "GH-4", "GH-5"]);
+  assert.deepEqual(found[0].comments.map(({ text }) => text), texts);
+  assert.equal(found[4].comments.length, 100);
+  // Three pages of issues, and three of comments for the one issue with more than a page of them.
+  assert.equal(fake.calls.filter((args) => args[1] === "graphql").length, 6);
+});
+
+test("GitHub: open issues that are not on the board have comments too, without a status", () => {
+  const { tracker, seed } = github();
+  const id = seed({ title: "A stranger asks", status: null, comments: [note("eve", "@ben why?", { association: "NONE" })] });
+  assert.deepEqual(tracker.openComments(), [{ id, title: "A stranger asks", status: null, comments: [{ author: "eve", created: "2027-01-01", text: "@ben why?", isOutside: true }] }]);
+});
+
+test("GitHub: a comment goes to gh on standard input, and never to a pull request or a missing number", () => {
+  const fake = fakeGh();
+  const posted = [];
+  const tracker = githubProjects(SETTINGS, (args, input) => {
+    if (args[0] === "issue") posted.push({ args, input });
+    return fake.gh(args, input);
+  });
+  fake.add({ title: "Ask", column: "Doing" });
+  const number = fake.addPullRequest("GH-1-ask");
+  const text = "--help\n@ana `$(x)`?";
+  tracker.addComment("GH-1", text);
+  assert.deepEqual(posted, [{ args: ["issue", "comment", "1", "-R", "acme/shop", "--body-file", "-"], input: text }]);
+
+  assert.throws(() => tracker.addComment(`GH-${number}`, "Hello"), /is the pull request for the branch GH-1-ask/);
+  assert.throws(() => tracker.comments(`GH-${number}`), /is the pull request/);
+  assert.throws(() => tracker.addComment("GH-99", "Hello"), /GH-99 does not exist in acme\/shop/);
+  assert.throws(() => tracker.comments("GH-99"), /GH-99 does not exist in acme\/shop/);
+  assert.equal(posted.length, 1);
 });
 
 /** A board with a draft and another repository's issue on top, and issues 1 to `count` below them. */

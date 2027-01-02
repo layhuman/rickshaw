@@ -5,12 +5,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STATUSES } from "../lib/config.mjs";
 
-/**
- * @param hasLoose whether an issue can exist without a place on the board
- * @param hasComments whether the adapter reads issue comments
- * @param hasMessaging whether the adapter posts comments, and lists those of the open items
- */
-export function trackerContract(name, make, { hasLoose = true, hasComments = false, hasMessaging = false } = {}) {
+/** @param hasLoose whether an issue can exist without a place on the board */
+export function trackerContract(name, make, { hasLoose = true } = {}) {
   test(`${name}: reads an item`, () => {
     const { tracker, seed } = make();
     const id = seed({ title: "Link", body: "Broken.", status: "Todo", assignees: ["ana"] });
@@ -146,7 +142,7 @@ export function trackerContract(name, make, { hasLoose = true, hasComments = fal
     assert.ok(!tracker.list().some((item) => item.id === loose));
   });
 
-  if (hasComments) test(`${name}: reads an item's comments in chronological order, or an empty list`, () => {
+  test(`${name}: reads an item's comments in chronological order, or an empty list`, () => {
     const { tracker, seed } = make();
     const quiet = seed({ title: "Quiet", status: "Todo" });
     assert.deepEqual(tracker.comments(quiet), []);
@@ -164,7 +160,7 @@ export function trackerContract(name, make, { hasLoose = true, hasComments = fal
     ]);
   });
 
-  if (hasMessaging) test(`${name}: posts a comment as me, which is read back`, () => {
+  test(`${name}: posts a comment as me, which is read back`, () => {
     const { tracker, seed } = make();
     const id = seed({ title: "Ask", status: "Doing" });
     const text = "@ana which one?\n\nThe old or the new.";
@@ -174,7 +170,7 @@ export function trackerContract(name, make, { hasLoose = true, hasComments = fal
     assert.deepEqual(tracker.openComments(), [{ id, title: "Ask", status: "Doing", comments: [posted] }]);
   });
 
-  if (hasMessaging) test(`${name}: lists the comments of open items only, and only of items that have some`, () => {
+  test(`${name}: lists the comments of open items only, and only of items that have some`, () => {
     const { tracker, seed } = make();
     const comments = [{ author: "ana", created: "2026-12-29", text: "Note." }];
     seed({ title: "Quiet", status: "Todo" });
